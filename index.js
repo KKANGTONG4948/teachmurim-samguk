@@ -948,13 +948,19 @@
     return true;
   };
 
-  function walk(root) {
+  const candidates = new WeakMap();
+  const messageFor = root => {
+    const id = root.closest('.mes[mesid]')?.getAttribute('mesid');
+    return id == null ? null : ctx().chat[id];
+  };
+
+  function walk(root, pattern = re, pending = null) {
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         const p = n.parentElement;
-        if (!p || p.closest('.wx,.wx-n,.wx-fn,.wx-lookup,script,style,code,pre,textarea')) return NodeFilter.FILTER_REJECT;
-        re.lastIndex = 0;
-        return re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
+        if (!p || p.closest('.wx,.wx-candidate,.wx-n,.wx-fn,.wx-lookup,script,style,code,pre,textarea')) return NodeFilter.FILTER_REJECT;
+        pattern.lastIndex = 0;
+        return pattern.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
     });
     const nodes = [];
@@ -962,14 +968,19 @@
     nodes.forEach(n => {
       const t = n.nodeValue, f = document.createDocumentFragment();
       let last = 0, m;
-      re.lastIndex = 0;
-      while ((m = re.exec(t))) {
+      pattern.lastIndex = 0;
+      while ((m = pattern.exec(t))) {
         if (m.index > last) f.append(t.slice(last, m.index));
         const s = document.createElement('span');
-        s.className = 'wx';
+        s.className = pending ? 'wx-candidate' : 'wx';
         const key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
         s.dataset.k = key;
-        s.dataset.c = ALL[key][0];
+        if (pending) {
+          s.dataset.k = m[0];
+          s.tabIndex = 0;
+          s.setAttribute('role', 'button');
+          s.setAttribute('aria-label', m[0] + ' 문맥 풀이');
+        } else s.dataset.c = ALL[key][0];
         s.textContent = m[0];
         f.append(s);
         last = m.index + m[0].length;
@@ -1005,33 +1016,88 @@
     });
     el.insertBefore(fn, el.querySelector(':scope > .wx-lookup'));
   };
-  const run = () => { if (CFG.ON) document.querySelectorAll('#chat .mes_text').forEach(el => { walk(el); notes(el); ensureLookup(el); }); };
+  const run = () => {
+    if (!CFG.ON) return;
+    document.querySelectorAll('#chat .mes_text').forEach(el => {
+      const record = candidates.get(messageFor(el));
+      const pending = CFG.AUTO_SCAN && record?.text === messageFor(el)?.mes ? record?.terms : null;
+      for (const span of el.querySelectorAll('.wx-candidate')) {
+        const key = span.dataset.k;
+        if (!pending?.has(key) || ALL[key] || !categoryEnabled(pending.get(key).c)) {
+          span.replaceWith(document.createTextNode(span.textContent));
+        }
+      }
+      walk(el);
+      const keys = pending ? [...pending.keys()].filter(k => !ALL[k] && categoryEnabled(pending.get(k).c)) : [];
+      if (keys.length) walk(el, new RegExp(keys.sort((a, b) => b.length - a.length).map(esc).join('|'), 'g'), pending);
+      notes(el);
+      ensureLookup(el);
+    });
+  };
 
   const sheet = document.createElement('div');
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
 
-  // 탭 팝업은 'popup' 모드일 때만 동작 (위첨자+각주 모드에서는 팝업 차단)
-  document.addEventListener('click', e => {
-    if (!CFG.ON || CFG.MODE !== 'popup') {
-      sheet.classList.remove('show');
+  function openTerm(el) {
+    const key = el.dataset.k;
+    if (el.classList.contains('wx-candidate')) {
+      const root = el.closest('.mes_text');
+      const msg = messageFor(root);
+      const record = candidates.get(msg);
+      const data = record?.terms.get(key);
+      if (!CFG.AUTO_SCAN || record?.text !== msg?.mes || !data || !categoryEnabled(data.c)) return;
+      const position = el.getBoundingClientRect();
+      addExtra(key, data);
+      rebuild();
+      run();
+      if (ALL[key]) show(key, ALL[key], position);
       return;
     }
-    const el = e.target.closest('.wx');
-    if (!el) { sheet.classList.remove('show'); return; }
-    if (el.dataset.k && ALL[el.dataset.k]) show(el.dataset.k);
+    if (CFG.MODE === 'popup' && ALL[key]) show(key, ALL[key], el.getBoundingClientRect());
+  }
+  document.addEventListener('click', e => {
+    if (sheet.contains(e.target)) return;
+    const el = CFG.ON && e.target.closest('#chat .wx, #chat .wx-candidate');
+    if (el) openTerm(el);
+    else sheet.classList.remove('show');
   });
-  const show = k => {
-    const [c, h, m, note] = ALL[k];
+  document.addEventListener('keydown', e => {
+    if (e.key === 'Escape') sheet.classList.remove('show');
+    if (CFG.ON && (e.key === 'Enter' || e.key === ' ') && e.target.matches('#chat .wx-candidate')) {
+      e.preventDefault();
+      openTerm(e.target);
+    }
+  });
+  window.addEventListener('resize', () => sheet.classList.remove('show'));
+  document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) sheet.classList.remove('show'); }, true);
+  const show = (k, [c, h, m, note], rect) => {
     sheet.innerHTML =
       `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat">${H(c)}</span></div>` +
       `<div>${H(m)}</div>` + (note ? `<div class="wx-note">📝 ${H(note)}</div>` : '');
     sheet.classList.toggle('yellow', c === '삼국지');
     sheet.classList.add('show');
+    sheet.style.position = 'fixed';
+    sheet.style.transform = 'none';
+    const left = Math.max(8, Math.min(rect.left, innerWidth - sheet.offsetWidth - 8));
+    const below = rect.bottom + 6;
+    const top = below + sheet.offsetHeight <= innerHeight - 8 ? below : Math.max(8, rect.top - sheet.offsetHeight - 6);
+    sheet.style.left = left + 'px';
+    sheet.style.top = top + 'px';
   };
 
   let timer;
-  new MutationObserver(() => { clearTimeout(timer); timer = setTimeout(run, 250); })
+  new MutationObserver(records => {
+    const changed = records.some(({ target, addedNodes }) => {
+      const el = target.nodeType === 1 ? target : target.parentElement;
+      if (el?.closest('#chat .wx-lookup')) return false;
+      return !!el?.closest('#chat') || [...addedNodes].some(node =>
+        node.nodeType === 1 && (node.id === 'chat' || node.querySelector('#chat')));
+    });
+    if (!CFG.ON || !changed) return;
+    clearTimeout(timer);
+    timer = setTimeout(run, 250);
+  })
     .observe(document.body, { childList: true, subtree: true, characterData: true });
 
   // ── 모델 연동: 선택한 연결 프로필이 있으면 그 모델, 없으면 실리태번에 연결된 기본 모델 ──
@@ -1077,6 +1143,8 @@
   lookupStyle.textContent = `
     body.wx-off #chat .wx-lookup { display: none; }
     #chat .mes_text .wx-lookup { display: block; margin-top: .75rem; font-size: .875em; }
+    body:not(.wx-off):not(.wx-mode-note) #chat .mes_text .wx[data-k] { text-decoration: underline solid; text-underline-offset: .18em; border-bottom: 0; }
+    body:not(.wx-off) #chat .wx-candidate { color: #9b5ab6; text-decoration: underline dotted; text-underline-offset: .18em; font-weight: 700; cursor: pointer; }
     #chat .wx-lookup > summary { cursor: pointer; width: fit-content; }
     #chat .wx-lookup form { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
     #chat .wx-lookup input { flex: 1 1 8rem; min-width: 0; width: auto; margin: 0; }
@@ -1092,7 +1160,7 @@
     if (message.querySelector(':scope > .wx-lookup')) return;
     const details = document.createElement('details');
     details.className = 'wx-lookup';
-    details.innerHTML = '<summary>용어 찾기</summary><div class="wx-lookup-list"></div>' +
+    details.innerHTML = '<summary>직접 입력해 검색</summary><div class="wx-lookup-list"></div>' +
       '<form><input class="text_pole" aria-label="찾을 용어" placeholder="예: 원본초" maxlength="20" required>' +
       '<button type="submit">검색</button></form><div class="wx-lookup-result" role="status"></div>';
     const list = details.querySelector('.wx-lookup-list');
@@ -1159,21 +1227,23 @@
     if (!msg || msg.is_user) return;
     busy = true;
     try {
-      const text = msg.mes.replace(/<[^>]*>/g, ' ').slice(0, 3000);
+      const original = msg.mes;
+      const text = original.replace(/<[^>]*>/g, ' ').slice(0, 3000);
       const target = [
         CFG.WUXIA && '무협의 무공·경지·문파·호칭·병기',
         CFG.SAM && '삼국지의 본명·자·별칭·관직·계책·지명',
         CFG.XIAN && '선협의 경지·영기·술법·법보·단약·종문'
       ].filter(Boolean).join(', ');
       const arr = parse(await ask(SYS, `다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
-      let n = 0;
-      if (!Array.isArray(arr)) return;
+      if (!Array.isArray(arr) || ctx().chat[id] !== msg || msg.mes !== original) return;
+      const terms = new Map();
       arr.forEach(o => {
         if (!o || typeof o.k !== 'string' || !o.m || !CATS.includes(o.c) || !categoryEnabled(o.c)) return;
         const key = o.k.trim().replace(/\s+/g, ' ');
-        if (key && text.includes(key) && addExtra(key, o)) n++;
+        if (key.length >= 2 && key.length <= 20 && text.includes(key) && dictionaryText(o.m) && !ALL[key]) terms.set(key, o);
       });
-      if (n) { rebuild(); run(); }
+      candidates.set(msg, { text: original, terms });
+      run();
     } catch {} finally { busy = false; }
   }
   const { eventSource, eventTypes } = ctx();
@@ -1184,7 +1254,7 @@
     <div class="inline-drawer-content"><div class="wx-set">
       <div class="wx-card">
         <div class="wx-row"><div><b>무협 용어 사전 켜기</b><small>채팅의 색칠·용어 찾기·자동 분석</small></div><label class="wx-sw"><input type="checkbox" id="wx_on" aria-label="무협 용어 사전 켜기"><i></i></label></div>
-        <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델 호출 +1회</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+        <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델을 호출해 점선 후보 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
       </div>
       <div class="wx-lab">사용 모델</div>
       <div class="wx-card" style="padding:10px 12px">
@@ -1397,7 +1467,7 @@
     };
     onExtraChange = () => { renderExtra(); upd(); };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); redo(); };
-    q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
+    q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); run(); };
     q('wx_wuxia').onchange = e => { CFG.WUXIA = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_sam').onchange = e => { CFG.SAM = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
