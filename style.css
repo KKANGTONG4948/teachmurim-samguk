@@ -23,3 +23,49 @@
 
 body.wx-off .wx{color:inherit!important;border-bottom:0;font-weight:inherit;pointer-events:none}
 body.wx-off #wx-ask{display:none!important}
+
+.wx[data-c="삼국지"]{color:#d4a017}
+.wx-n[data-c="무공"]{color:#e5675c}
+.wx-n[data-c="경지"]{color:#e6a23c}
+.wx-n[data-c="문파"]{color:#5aa9e6}
+.wx-n[data-c="호칭"]{color:#b48ae6}
+.wx-n[data-c="병기"]{color:#9aa5b1}
+.wx-n[data-c="강호"]{color:#4cc38a}
+.wx-n[data-c="무림인"]{color:#e68ab8}
+.wx-n[data-c="삼국지"]{color:#d4a017}
+
+#wx-sheet.yellow{background:#fff3b0;color:#3b2f00;border-color:#e6c200}
+#wx-sheet.yellow .wx-cat{background:#ffe066;color:#3b2f00}
+#wx-sheet.yellow .wx-note{border-top-color:#d9b800}
+.wx-n{font-size:.65em;cursor:pointer;vertical-align:super;margin-left:1px;font-weight:600}
+.wx-fn{margin-top:.9em;padding-top:.5em;border-top:1px dashed rgba(128,128,128,.55);font-size:.82em;line-height:1.65;opacity:.92}
+body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
+
+.wx-set{display:flex;flex-direction:column;gap:12px;padding:6px 2px}
+.wx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 12px;border:1px solid var(--SmartThemeBorderColor,#3a3f4b);border-radius:12px}
+.wx-row b{display:block;font-size:.95rem}
+.wx-row small,.wx-foot small{opacity:.65;font-size:.8rem}
+.wx-sw{position:relative;width:46px;height:28px;flex:none}
+.wx-sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
+.wx-sw i{position:absolute;inset:0;border-radius:99px;background:rgba(128,128,128,.4);transition:.2s}
+.wx-sw i::after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;transition:.2s}
+.wx-sw input:checked+i{background:var(--SmartThemeEmColor,#e8799c)}
+.wx-sw input:checked+i::after{transform:translateX(18px)}
+.wx-lab{font-size:.78rem;opacity:.65;margin:2px 2px -4px}
+.wx-seg{display:flex;gap:3px;padding:3px;border-radius:12px;background:rgba(128,128,128,.18)}
+.wx-seg button{flex:1;padding:10px 6px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:.9rem;cursor:pointer}
+.wx-seg button.on{background:var(--SmartThemeBlurTintColor,#fff);box-shadow:0 1px 4px rgba(0,0,0,.25);font-weight:600}
+.wx-chips{display:flex;gap:8px}
+.wx-chip{flex:1;padding:10px;border-radius:12px;border:1px solid var(--SmartThemeBorderColor,#3a3f4b);background:transparent;color:inherit;opacity:.5;cursor:pointer}
+.wx-chip.on{opacity:1;border-color:var(--SmartThemeEmColor,#e8799c);font-weight:600}
+.wx-legend{display:flex;flex-wrap:wrap;gap:6px 14px;font-size:.85rem}
+.wx-legend .wx{cursor:default}
+.wx-foot{display:flex;flex-direction:column;gap:8px}
+.wx-btn{width:100%;padding:11px;border-radius:12px;border:1px solid var(--SmartThemeBorderColor,#3a3f4b);background:transparent;color:inherit;font-size:.9rem;cursor:pointer}
+
+.wx-add{display:flex;flex-direction:column;gap:8px}
+.wx-add .text_pole{width:100%;margin:0;box-sizing:border-box}
+.wx-add small{opacity:.7;font-size:.8rem;min-height:1em}
+.wx-mine{display:flex;flex-direction:column;gap:6px}
+.wx-mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--SmartThemeBorderColor,#3a3f4b);border-radius:10px;font-size:.9rem}
+.wx-mrow button{padding:6px 12px;border-radius:8px;border:1px solid var(--SmartThemeBorderColor,#3a3f4b);background:transparent;color:inherit;cursor:pointer}

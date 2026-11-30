@@ -98,23 +98,76 @@
     '객잔': ['강호','客棧','여관 겸 술집. 강호 정보와 싸움이 오가는 곳.'],
     '전장': ['강호','錢莊','환전·대출 등 금융업을 하는 곳.'],
     '탈명': ['무공','奪命','목숨을 뺏는다는 뜻(기술 이름에 자주 붙음).'],
-    '혈채': ['강호','血債','피로 갚아야 할 빚. 원한.']
+    '혈채': ['강호','血債','피로 갚아야 할 빚. 원한.'],
+    // ── 삼국지 ──
+    '도원결의': ['삼국지','桃園結義','유비·관우·장비가 복숭아밭에서 의형제를 맺은 일.'],
+    '삼고초려': ['삼국지','三顧草廬','유비가 제갈량을 군사로 모시려 초가를 세 번 찾아간 일. 인재를 얻으려는 정성.'],
+    '적벽대전': ['삼국지','赤壁大戰','208년 손권·유비 연합군이 조조의 대군을 화공으로 물리친 싸움.'],
+    '관도대전': ['삼국지','官渡大戰','200년 조조가 원소를 꺾고 북방 패권을 잡은 싸움.'],
+    '이릉대전': ['삼국지','夷陵大戰','222년 유비가 관우의 복수로 오를 쳤다가 육손에게 대패한 싸움.'],
+    '천하삼분지계': ['삼국지','天下三分之計','제갈량이 유비에게 제시한 전략. 천하를 셋으로 나눠 촉의 기반을 세우자는 구상.'],
+    '연환계': ['삼국지','連環計','여러 계책을 고리처럼 이어 쓰는 계략. 연의에서 왕윤이 초선으로 동탁과 여포를 갈라놓은 일이 대표적.'],
+    '고육지계': ['삼국지','苦肉之計','제 몸을 해쳐 적을 속이는 계책. 적벽에서 황개가 거짓 항복을 위해 매를 맞은 일.'],
+    '공성계': ['삼국지','空城計','성문을 열고 태연한 척해 적이 매복을 의심하게 하는 계책.','제갈량이 사마의에게 쓴 것으로 유명하지만 소설(연의)의 장면이에요.'],
+    '칠종칠금': ['삼국지','七縱七擒','제갈량이 남만의 맹획을 일곱 번 잡았다 풀어 주며 복종시킨 일.'],
+    '출사표': ['삼국지','出師表','제갈량이 북벌에 나서며 후주 유선에게 올린 글.'],
+    '북벌': ['삼국지','北伐','촉이 위를 치려고 북쪽으로 출병한 군사 행동. 제갈량의 여러 차례 출병.'],
+    '오장원': ['삼국지','五丈原','제갈량이 북벌 중 진중에서 병사한 곳.'],
+    '황건적': ['삼국지','黃巾賊','184년 장각이 일으킨 농민 반란군. 노란 두건이 표식.'],
+    '협천자': ['삼국지','挾天子','황제를 곁에 두고 그 권위로 제후를 호령하는 것. 조조의 방식.'],
+    '승상': ['삼국지','丞相','황제 아래 최고 행정 대신. 재상.'],
+    '대장군': ['삼국지','大將軍','군 최고 직위.'],
+    '도독': ['삼국지','都督','지역 군사를 총괄하는 사령관.'],
+    '태수': ['삼국지','太守','군(郡)을 다스리는 지방 장관.'],
+    '책사': ['삼국지','策士','계책을 내는 참모.'],
+    '주공': ['삼국지','主公','신하가 주군을 높여 부르는 말.'],
+    '황숙': ['삼국지','皇叔','황제의 숙부. 한 황실의 먼 친척인 유비를 높여 부른 호칭.'],
+    '후주': ['삼국지','後主','촉한의 두 번째 황제 유선.'],
+    '한실': ['삼국지','漢室','한나라 황실. 유비가 부흥을 내세운 명분.'],
+    '오호대장군': ['삼국지','五虎大將軍','촉의 다섯 명장 관우·장비·마초·황충·조운.'],
+    '와룡': ['삼국지','臥龍','누운 용. 제갈량의 별칭.'],
+    '봉추': ['삼국지','鳳雛','봉황의 새끼. 방통의 별칭.'],
+    '형주': ['삼국지','荊州','장강 중류의 요충지. 유비·손권·조조가 다툰 땅.'],
+    '익주': ['삼국지','益州','촉 지역(지금의 사천). 유비의 근거지.'],
+    '낙양': ['삼국지','洛陽','후한과 위의 수도.'],
+    '허도': ['삼국지','許都','조조가 헌제를 모셔 둔 도읍.'],
+    '건업': ['삼국지','建業','오나라의 수도.'],
+    '합비': ['삼국지','合肥','오와 위가 번번이 맞붙은 접경 요충지.'],
+    '호로관': ['삼국지','虎牢關','반동탁 연합군과 동탁군이 맞붙은 관문. 여포와 삼형제의 대결로 유명.'],
+    '팔진도': ['삼국지','八陣圖','제갈량이 만들었다는 진법.'],
+    '목우유마': ['삼국지','木牛流馬','제갈량이 군량 운반용으로 만들었다는 수레.'],
+    '청룡언월도': ['삼국지','靑龍偃月刀','관우의 무기. 초승달 모양 큰 칼날의 긴 도.'],
+    '장팔사모': ['삼국지','丈八蛇矛','장비의 무기. 뱀처럼 휜 날의 창.'],
+    '방천화극': ['삼국지','方天畫戟','여포의 무기. 창날 옆에 초승달 날이 달린 극.'],
+    '적토마': ['삼국지','赤兔馬','하루 천 리를 달린다는 명마. 여포를 거쳐 관우의 말이 됨.'],
+    '유비': ['삼국지','劉備','촉한을 세운 황제. 한 황실 후손을 자처했고 인덕으로 유명.'],
+    '관우': ['삼국지','關羽','유비의 의형제. 무용과 의리의 상징이며 훗날 관제로 신격화.'],
+    '조조': ['삼국지','曹操','위나라의 기틀을 닦은 군웅. 뛰어난 용병과 정치로 간웅이라 불림.'],
+    '손권': ['삼국지','孫權','오나라 황제. 아버지 손견과 형 손책의 강동 기반을 이음.'],
+    '제갈량': ['삼국지','諸葛亮','촉의 승상. 자는 공명, 별호는 와룡.'],
+    '여포': ['삼국지','呂布','천하제일의 용장. 주군을 거듭 배신해 신뢰받지 못함.'],
+    '사마의': ['삼국지','司馬懿','위의 장수·정치가. 제갈량의 숙적이며 훗날 진(晉) 건국의 토대를 닦음.'],
+    '주유': ['삼국지','周瑜','오의 도독. 적벽대전 승리의 주역.']
   };
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('wx_cfg') || '{}'); } catch {}
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: true }, saved);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true }, saved);
   const saveCfg = () => { try { localStorage.setItem('wx_cfg', JSON.stringify(CFG)); } catch {} };
   const ctx = () => SillyTavern.getContext();
-  const CATS = ['무공','경지','문파','호칭','병기','강호','무림인'];
+  const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지'];
   const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   let extra = {}, ALL, re;
   try { extra = JSON.parse(localStorage.getItem('wx_extra') || '{}'); } catch {}
+  let mine = {};
+  try { mine = JSON.parse(localStorage.getItem('wx_mine') || '{}'); } catch {}
   const rebuild = () => {
-    ALL = { ...extra, ...D };
+    const src = { ...extra, ...D, ...mine };
+    ALL = {};
+    Object.keys(src).forEach(k => { if (mine[k] || (src[k][0] === '삼국지' ? CFG.SAM : CFG.WUXIA)) ALL[k] = src[k]; });
     const keys = Object.keys(ALL).sort((a, b) => b.length - a.length);
-    re = new RegExp(keys.map(esc).join('|'), 'g');
+    re = keys.length ? new RegExp(keys.map(esc).join('|'), 'g') : /(?!)/g;
   };
   rebuild();
   const addExtra = (k, o) => {
@@ -128,7 +181,7 @@
     const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT, {
       acceptNode(n) {
         const p = n.parentElement;
-        if (!p || p.closest('.wx,script,style,code,pre,textarea')) return NodeFilter.FILTER_REJECT;
+        if (!p || p.closest('.wx,.wx-n,.wx-fn,script,style,code,pre,textarea')) return NodeFilter.FILTER_REJECT;
         re.lastIndex = 0;
         return re.test(n.nodeValue) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT;
       }
@@ -154,22 +207,49 @@
     });
   }
 
-  const run = () => { if (CFG.ON) document.querySelectorAll('#chat .mes_text').forEach(walk); };
+  const notes = el => {
+    const spans = el.querySelectorAll('.wx[data-k]');
+    const sig = CFG.MODE + '|' + [...spans].map(s => s.dataset.k).join(',');
+    if (el.dataset.wxSig === sig && (CFG.MODE !== 'note' || !spans.length || el.querySelector('.wx-fn'))) return;
+    el.dataset.wxSig = sig;
+    el.querySelectorAll('.wx-n,.wx-fn').forEach(x => x.remove());
+    if (CFG.MODE !== 'note' || !spans.length) return;
+    const order = [];
+    spans.forEach(s => {
+      const k = s.dataset.k;
+      let i = order.indexOf(k);
+      if (i < 0) { order.push(k); i = order.length - 1; }
+      const n = document.createElement('sup');
+      n.className = 'wx-n'; n.dataset.k = k; n.dataset.c = s.dataset.c; n.textContent = `[${i + 1}]`;
+      s.after(n);
+    });
+    const fn = document.createElement('div');
+    fn.className = 'wx-fn';
+    order.forEach((k, i) => {
+      const [, h, m] = ALL[k];
+      const r = document.createElement('div');
+      r.textContent = `[${i + 1}] ${k}${h ? `(${h})` : ''}: ${m}`;
+      fn.append(r);
+    });
+    el.append(fn);
+  };
+  const run = () => { if (CFG.ON) document.querySelectorAll('#chat .mes_text').forEach(el => { walk(el); notes(el); }); };
 
   const sheet = document.createElement('div');
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
 
   document.addEventListener('click', e => {
-    const el = e.target.closest('.wx');
+    const el = e.target.closest('.wx,.wx-n');
     if (!el) { sheet.classList.remove('show'); return; }
-    show(el.dataset.k);
+    if (el.dataset.k && ALL[el.dataset.k]) show(el.dataset.k);
   });
   const show = k => {
     const [c, h, m, note] = ALL[k];
     sheet.innerHTML =
       `<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-hanja">${H(h)}</span><span class="wx-cat">${H(c)}</span></div>` +
       `<div>${H(m)}</div>` + (note ? `<div class="wx-note">📝 ${H(note)}</div>` : '');
+    sheet.classList.toggle('yellow', c === '삼국지');
     sheet.classList.add('show');
   };
 
@@ -187,7 +267,7 @@
   const parse = (t, a, b) => {
     try { return JSON.parse(t.slice(t.indexOf(a), t.lastIndexOf(b) + 1)); } catch { return null; }
   };
-  const SYS = '너는 무협 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하고, 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
+  const SYS = '너는 무협·삼국지 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하고, 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
   // 1) 모르는 말을 드래그/길게 눌러 선택 → "무협 해석" 버튼
   const btn = document.createElement('button');
@@ -231,7 +311,7 @@
     busy = true;
     try {
       const text = msg.mes.replace(/<[^>]*>/g, ' ').slice(0, 3000);
-      const arr = parse(await ask(SYS, `다음 글에서 무협 고유 용어(무공·경지·문파·호칭·병기·강호 용어 등) 중 독자가 어려워할 것만 최대 8개 골라라. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","h":"한자","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
+      const arr = parse(await ask(SYS, `다음 글에서 무협·삼국지 고유 용어(무공·경지·문파·호칭·병기·강호, 삼국지 관직·계책·지명 등) 중 독자가 어려워할 것만 최대 8개 골라라. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","h":"한자","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
       let n = 0;
       (arr || []).forEach(o => { if (o && o.k && o.m && addExtra(String(o.k).replace(/\s+/g, ''), o)) n++; });
       if (n) { rebuild(); run(); }
@@ -242,27 +322,76 @@
 
   const panel = `<div class="inline-drawer">
     <div class="inline-drawer-toggle inline-drawer-header"><b>무협 용어 사전</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
-    <div class="inline-drawer-content">
-      <label class="checkbox_label"><input type="checkbox" id="wx_on"><span>용어 색칠·해석 사용 (내 메시지 + 봇 메시지)</span></label>
-      <label class="checkbox_label"><input type="checkbox" id="wx_auto"><span>새 답변에서 모르는 용어 자동 분석 (API 호출 +1)</span></label>
-      <div class="menu_button" id="wx_reset">학습한 용어 초기화</div>
-      <small id="wx_count"></small>
-    </div></div>`;
+    <div class="inline-drawer-content"><div class="wx-set">
+      <div class="wx-row"><div><b>용어 색칠·해석</b><small>내 메시지와 봇 메시지 모두</small></div><label class="wx-sw"><input type="checkbox" id="wx_on"><i></i></label></div>
+      <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델 호출 +1회</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+      <div class="wx-lab">표시 방식</div>
+      <div class="wx-seg" id="wx_mode"><button data-v="popup">탭하면 팝업</button><button data-v="note">위첨자 + 각주</button></div>
+      <div class="wx-lab">사전 선택</div>
+      <div class="wx-chips"><button class="wx-chip" id="wx_d1">무협</button><button class="wx-chip" id="wx_d2">삼국지</button></div>
+      <div class="wx-legend"><span class="wx" data-c="무공">무공</span><span class="wx" data-c="경지">경지</span><span class="wx" data-c="문파">문파</span><span class="wx" data-c="호칭">호칭</span><span class="wx" data-c="병기">병기</span><span class="wx" data-c="강호">강호</span><span class="wx" data-c="무림인">무림인</span><span class="wx" data-c="삼국지">삼국지</span></div>
+      <div class="wx-lab">내 용어 추가</div>
+      <div class="wx-add">
+        <input class="text_pole" id="wx_k" placeholder="용어 (예: 흡성대법)">
+        <select class="text_pole" id="wx_c">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
+        <input class="text_pole" id="wx_h" placeholder="한자 (선택)">
+        <textarea class="text_pole" id="wx_m" rows="2" placeholder="뜻"></textarea>
+        <input class="text_pole" id="wx_n" placeholder="각주 (선택)">
+        <button class="wx-btn" id="wx_add">추가</button>
+        <small id="wx_msg"></small>
+      </div>
+      <div class="wx-mine" id="wx_mine"></div>
+      <div class="wx-foot"><small id="wx_count"></small><button class="wx-btn" id="wx_reset">학습한 용어 초기화</button></div>
+    </div></div></div>`;
   const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
   if (host) {
     host.insertAdjacentHTML('beforeend', panel);
-    const on = document.getElementById('wx_on'), au = document.getElementById('wx_auto'), cnt = document.getElementById('wx_count');
-    const upd = () => { cnt.textContent = `내장 ${Object.keys(D).length}개 + 학습 ${Object.keys(extra).length}개`; };
-    on.checked = CFG.ON; au.checked = CFG.AUTO_SCAN; upd();
-    on.onchange = () => { CFG.ON = on.checked; saveCfg(); document.body.classList.toggle('wx-off', !CFG.ON); run(); };
-    au.onchange = () => { CFG.AUTO_SCAN = au.checked; saveCfg(); };
-    document.getElementById('wx_reset').onclick = () => {
-      extra = {};
-      try { localStorage.removeItem('wx_extra'); } catch {}
-      rebuild();
-      document.querySelectorAll('.wx').forEach(s => s.replaceWith(document.createTextNode(s.textContent)));
-      run(); upd();
+    const q = id => document.getElementById(id);
+    const upd = () => { q('wx_count').textContent = `내장 ${Object.keys(D).length}개 · 학습 ${Object.keys(extra).length}개 · 내 용어 ${Object.keys(mine).length}개`; };
+    const redo = () => {
+      document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(x => x.remove());
+      document.querySelectorAll('#chat .wx[data-k]').forEach(x => x.replaceWith(document.createTextNode(x.textContent)));
+      document.querySelectorAll('#chat .mes_text').forEach(m => { delete m.dataset.wxSig; });
+      rebuild(); run();
     };
+    const sync = () => {
+      q('wx_on').checked = CFG.ON; q('wx_auto').checked = CFG.AUTO_SCAN;
+      q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
+      q('wx_d1').classList.toggle('on', CFG.WUXIA); q('wx_d2').classList.toggle('on', CFG.SAM);
+      document.body.classList.toggle('wx-off', !CFG.ON);
+    };
+    q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); if (CFG.ON) redo(); };
+    q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
+    q('wx_mode').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v) { CFG.MODE = v; saveCfg(); sync(); redo(); } };
+    q('wx_d1').onclick = () => { CFG.WUXIA = !CFG.WUXIA; saveCfg(); sync(); redo(); };
+    q('wx_d2').onclick = () => { CFG.SAM = !CFG.SAM; saveCfg(); sync(); redo(); };
+    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); upd(); };
+    const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
+    const renderMine = () => {
+      const box = q('wx_mine');
+      box.textContent = '';
+      Object.keys(mine).forEach(k => {
+        const row = document.createElement('div');
+        row.className = 'wx-mrow';
+        const t = document.createElement('span');
+        t.textContent = `${k} · ${mine[k][0]}`;
+        const x = document.createElement('button');
+        x.textContent = '삭제';
+        x.onclick = () => { delete mine[k]; saveMine(); redo(); renderMine(); upd(); };
+        row.append(t, x);
+        box.append(row);
+      });
+    };
+    q('wx_add').onclick = () => {
+      const k = q('wx_k').value.replace(/\s+/g, ''), m = q('wx_m').value.trim(), msg = q('wx_msg');
+      if (k.length < 2 || !m) { msg.textContent = '용어(2글자 이상)와 뜻을 입력해 주세요.'; return; }
+      mine[k] = [q('wx_c').value, q('wx_h').value.trim(), m, q('wx_n').value.trim()];
+      saveMine();
+      ['wx_k', 'wx_h', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
+      msg.textContent = `"${k}" 추가됨`;
+      redo(); renderMine(); upd();
+    };
+    sync(); upd(); renderMine();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
   try { toastr.success('무협 용어 사전이 켜졌어요'); } catch {}
