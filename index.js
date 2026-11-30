@@ -108,7 +108,7 @@
     '천하삼분지계': ['삼국지','天下三分之計','제갈량이 유비에게 제시한 전략. 천하를 셋으로 나눠 촉의 기반을 세우자는 구상.'],
     '연환계': ['삼국지','連環計','여러 계책을 고리처럼 이어 쓰는 계략. 연의에서 왕윤이 초선으로 동탁과 여포를 갈라놓은 일이 대표적.'],
     '고육지계': ['삼국지','苦肉之計','제 몸을 해쳐 적을 속이는 계책. 적벽에서 황개가 거짓 항복을 위해 매를 맞은 일.'],
-    '공성계': ['삼국지','空城計','성문을 열고 태연한 척해 적이 매복을 의심하게 하는 계책.','제갈량이 사마의에게 쓴 것으로 유명하지만 소설(연의)의 장면이에요.'],
+    '공성계': ['삼국지','空城計','성문을 열고 태연한 척해 적이 매복을 의심하게 하는 계책.','제갈량이 사마의에게 쓴 것으로 유명하지만 소설(연의)의 장면.'],
     '칠종칠금': ['삼국지','七縱七擒','제갈량이 남만의 맹획을 일곱 번 잡았다 풀어 주며 복종시킨 일.'],
     '출사표': ['삼국지','出師表','제갈량이 북벌에 나서며 후주 유선에게 올린 글.'],
     '북벌': ['삼국지','北伐','촉이 위를 치려고 북쪽으로 출병한 군사 행동. 제갈량의 여러 차례 출병.'],
@@ -280,7 +280,7 @@
       return JSON.parse(t.slice(i, j + 1));
     } catch { return null; }
   };
-  const SYS = '너는 무협·삼국지 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하고, 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
+  const SYS = '너는 무협·삼국지 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
   // 1) 모르는 말을 드래그/길게 눌러 선택 → "용어 해석" 버튼
   const btn = document.createElement('button');
@@ -288,13 +288,28 @@
   btn.textContent = '🔍 용어 해석';
   document.body.append(btn);
   let sel = '', around = '', hideT;
+  const placeBtn = s => {
+    if (!s || !s.rangeCount) return;
+    const r = s.getRangeAt(0).getBoundingClientRect();
+    if (!r || (!r.width && !r.height)) return;
+    btn.classList.add('show');
+    const bw = btn.offsetWidth || 104, bh = btn.offsetHeight || 36;
+    const pad = 8;
+    let left = r.right - bw + 8;
+    if (left < pad) left = pad;
+    if (left + bw > innerWidth - pad) left = innerWidth - bw - pad;
+    let top = r.top - bh - 8;
+    if (top < pad) top = r.bottom + 8;
+    btn.style.left = Math.round(left) + 'px';
+    btn.style.top = Math.round(top) + 'px';
+  };
   document.addEventListener('selectionchange', () => {
     const s = getSelection(), t = s.toString().trim();
     const p = s.anchorNode && s.anchorNode.parentElement && s.anchorNode.parentElement.closest('.mes_text');
     if (p && t.length >= 2 && t.length <= 20) {
       clearTimeout(hideT);
       sel = t; around = p.textContent.slice(0, 600);
-      btn.classList.add('show');
+      placeBtn(s);
     } else {
       hideT = setTimeout(() => btn.classList.remove('show'), 500);
     }
