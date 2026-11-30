@@ -1,6 +1,6 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 탭하면 뜻/각주 팝업
 // 용어 추가: D 안에 '용어':['분류','한자','뜻','각주(선택)'] 한 줄 추가
-(() => {
+(() => { try {
   const D = {
     // ── 무공 ──
     '내공': ['무공','內功','몸 안의 기(氣)를 쌓고 다루는 힘. 무공의 동력원.','양이 곧 "배터리 용량", 질이 곧 "출력"이라 보면 쉬움.'],
@@ -236,4 +236,8 @@
   }
   const { eventSource, eventTypes } = ctx();
   eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, scan);
-})();
+  try { toastr.success('용어 사전이 켜졌어요'); } catch {}
+} catch (e) {
+  console.error('[용어 사전]', e);
+  try { toastr.error('용어 사전 오류: ' + e.message); } catch {}
+} })();
