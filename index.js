@@ -1,4 +1,4 @@
-// 무협 사전 — 채팅 속 무협 용어를 색칠하고, 탭하면 뜻/각주 팝업
+// 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
 // 용어 추가: D 안에 '용어':['분류','한자','뜻','각주(선택)'] 한 줄 추가
 (() => { try {
   const D = {
@@ -152,7 +152,9 @@
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('wx_cfg') || '{}'); } catch {}
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true, API: { ON: false, url: 'https://nano-gpt.com/api/v1', key: '', model: '' } }, saved);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true }, saved);
+  if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
+  delete CFG.API;
   const saveCfg = () => { try { localStorage.setItem('wx_cfg', JSON.stringify(CFG)); } catch {} };
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지'];
@@ -172,7 +174,7 @@
   rebuild();
   const addExtra = (k, o) => {
     if (!k || k.length < 2 || ALL[k]) return false;
-    extra[k] = [CATS.includes(o.c) ? o.c : '강호', o.h || '', o.m || '', o.n || ''];
+    extra[k] = [CATS.includes(o.c) ? o.c : '강호', '', o.m || '', o.n || ''];
     try { localStorage.setItem('wx_extra', JSON.stringify(extra)); } catch {}
     return true;
   };
@@ -239,15 +241,20 @@
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
 
+  // 탭 팝업은 'popup' 모드일 때만 동작 (위첨자+각주 모드에서는 팝업 차단)
   document.addEventListener('click', e => {
-    const el = e.target.closest('.wx,.wx-n');
+    if (CFG.MODE !== 'popup') {
+      sheet.classList.remove('show');
+      return;
+    }
+    const el = e.target.closest('.wx');
     if (!el) { sheet.classList.remove('show'); return; }
     if (el.dataset.k && ALL[el.dataset.k]) show(el.dataset.k);
   });
   const show = k => {
     const [c, h, m, note] = ALL[k];
     sheet.innerHTML =
-      `<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-hanja">${H(h)}</span><span class="wx-cat">${H(c)}</span></div>` +
+      `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat">${H(c)}</span></div>` +
       `<div>${H(m)}</div>` + (note ? `<div class="wx-note">📝 ${H(note)}</div>` : '');
     sheet.classList.toggle('yellow', c === '삼국지');
     sheet.classList.add('show');
@@ -258,36 +265,22 @@
     .observe(document.body, { childList: true, subtree: true, characterData: true });
   run();
 
-  // ── 모델 연동: 실리태번에 연결된 API를 그대로 사용 ──
-  async function askApi(sys, prompt) {
-    const A = CFG.API, base = (A.url || '').replace(/\/+$/, '');
-    if (!base || !A.key || !A.model) throw new Error('API 주소·키·모델 ID를 입력해 주세요');
-    const body = { model: A.model, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }], max_tokens: 1500, temperature: 0.3, stream: false };
-    let j;
-    try {
-      const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.key }, body: JSON.stringify(body) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      j = await r.json();
-    } catch (e) {
-      if (!(e instanceof TypeError)) throw e;
-      const r = await fetch('/api/backends/chat-completions/generate', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ ...body, chat_completion_source: 'openai', reverse_proxy: base, proxy_password: A.key }) });
-      if (!r.ok) throw new Error('HTTP ' + r.status);
-      j = await r.json();
-    }
-    return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
-  }
+  // ── 모델 연동: 실리태번에 연결된 기본 모델만 사용 ──
   async function ask(sys, prompt) {
-    if (CFG.API.ON) return askApi(sys, prompt);
     const g = ctx().generateRaw;
     try { return await g({ prompt, systemPrompt: sys }); }
     catch { return await g(prompt, null, false, false, sys); }
   }
   const parse = (t, a, b) => {
-    try { return JSON.parse(t.slice(t.indexOf(a), t.lastIndexOf(b) + 1)); } catch { return null; }
+    try {
+      const i = t.indexOf(a), j = t.lastIndexOf(b);
+      if (i < 0 || j < i) return null;
+      return JSON.parse(t.slice(i, j + 1));
+    } catch { return null; }
   };
   const SYS = '너는 무협·삼국지 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하고, 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
-  // 1) 모르는 말을 드래그/길게 눌러 선택 → "무협 해석" 버튼
+  // 1) 모르는 말을 드래그/길게 눌러 선택 → "용어 해석" 버튼
   const btn = document.createElement('button');
   btn.id = 'wx-ask';
   btn.textContent = '🔍 용어 해석';
@@ -312,10 +305,10 @@
       sheet.textContent = '해석 중…';
       sheet.classList.add('show');
       try {
-        const o = parse(await ask(SYS, `문맥: ${around}\n\n해설할 말: "${k}"\n\nJSON만: {"c":"분류","h":"한자(모르면 빈칸)","m":"뜻 1~2문장","n":"각주(선택)"}`), '{', '}');
+        const o = parse(await ask(SYS, `문맥: ${around}\n\n해설할 말: "${k}"\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}`), '{', '}');
         if (!o || !o.m) throw 0;
         addExtra(k, o); rebuild(); run();
-      } catch { sheet.textContent = '해석 실패 — 연결된 모델/API를 확인해 주세요.'; return; }
+      } catch { sheet.textContent = '해석 실패 — 실리태번에 연결된 모델을 확인해 주세요.'; return; }
     }
     show(k);
   });
@@ -329,7 +322,7 @@
     busy = true;
     try {
       const text = msg.mes.replace(/<[^>]*>/g, ' ').slice(0, 3000);
-      const arr = parse(await ask(SYS, `다음 글에서 무협·삼국지 고유 용어(무공·경지·문파·호칭·병기·강호, 삼국지 관직·계책·지명 등) 중 독자가 어려워할 것만 최대 8개 골라라. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","h":"한자","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
+      const arr = parse(await ask(SYS, `다음 글에서 무협·삼국지 고유 용어(무공·경지·문파·호칭·병기·강호, 삼국지 관직·계책·지명 등) 중 독자가 어려워할 것만 최대 8개 골라라. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
       let n = 0;
       (arr || []).forEach(o => { if (o && o.k && o.m && addExtra(String(o.k).replace(/\s+/g, ''), o)) n++; });
       if (n) { rebuild(); run(); }
@@ -346,38 +339,32 @@
         <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델 호출 +1회</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
       </div>
       <div class="wx-lab">표시 방식</div>
-      <div class="wx-seg" id="wx_mode"><button data-v="popup">탭하면 팝업</button><button data-v="note">위첨자 + 각주</button></div>
+      <div class="wx-seg" id="wx_mode"><button type="button" data-v="popup">탭하면 팝업</button><button type="button" data-v="note">위첨자 + 각주</button></div>
       <div class="wx-lab">사전</div>
-      <div class="wx-chips"><button class="wx-chip" id="wx_d1"></button><button class="wx-chip" id="wx_d2"></button></div>
-      <div class="wx-lab">해석 모델</div>
-      <div class="wx-seg" id="wx_src"><button data-v="st">실리태번 모델</button><button data-v="own">따로 연결</button></div>
-      <div class="wx-card" id="wx_api"><div class="wx-add">
-        <input class="text_pole" id="wx_url" placeholder="API 주소 (OpenAI 호환)">
-        <input class="text_pole" id="wx_key" type="password" autocomplete="off" placeholder="API 키">
-        <input class="text_pole" id="wx_model" placeholder="모델 ID">
-        <button class="wx-btn" id="wx_test">연결 테스트</button>
-        <small id="wx_tmsg">나노지피티는 주소를 그대로 두고 키와 모델 ID만 넣으세요.</small>
-      </div></div>
+      <div class="wx-chips"><button type="button" class="wx-chip" id="wx_d1"></button><button type="button" class="wx-chip" id="wx_d2"></button></div>
       <details class="wx-card wx-det">
         <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
         <div class="wx-add">
-          <input class="text_pole" id="wx_k" placeholder="용어 (예: 흡성대법)">
-          <input class="text_pole" id="wx_h" placeholder="한자 (선택)">
-          <textarea class="text_pole" id="wx_m" rows="2" placeholder="뜻"></textarea>
-          <input class="text_pole" id="wx_n" placeholder="각주 (선택)">
-          <div class="wx-chips"><button class="wx-chip on" id="wx_a1">무협</button><button class="wx-chip" id="wx_a2">삼국지</button></div>
-          <button class="wx-btn wx-primary" id="wx_add">추가하기</button>
+          <div class="wx-search-row">
+            <input class="text_pole" id="wx_k" placeholder="용어 입력 (예: 흡성대법)">
+            <button type="button" class="wx-search-btn" id="wx_search">🔍 모델 검색</button>
+          </div>
+          <textarea class="text_pole" id="wx_m" rows="2" placeholder="모델 검색 결과가 여기에 채워집니다 (직접 수정 가능)"></textarea>
+          <input class="text_pole" id="wx_n" placeholder="보충 각주 (선택)">
+          <div class="wx-chips"><button type="button" class="wx-chip on" id="wx_a1">무협</button><button type="button" class="wx-chip" id="wx_a2">삼국지</button></div>
+          <button type="button" class="wx-btn wx-primary" id="wx_add">사전에 추가</button>
           <small id="wx_msg"></small>
           <div class="wx-mine" id="wx_mine"></div>
         </div>
       </details>
-      <div class="wx-foot"><small id="wx_count"></small><button class="wx-link" id="wx_reset">학습한 용어 초기화</button></div>
+      <div class="wx-foot"><small id="wx_count"></small><button type="button" class="wx-link" id="wx_reset">학습한 용어 초기화</button></div>
     </div></div></div>`;
   const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
   if (host) {
     host.insertAdjacentHTML('beforeend', panel);
     const q = id => document.getElementById(id);
     let addSam = false;
+    let searchedCat = '';
     const counts = () => {
       const all = { ...extra, ...D, ...mine };
       let x = 0, y = 0;
@@ -393,9 +380,10 @@
       q('wx_mcount').textContent = n ? `${n}개` : '';
     };
     const redo = () => {
+      sheet.classList.remove('show');
       document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(e => e.remove());
       document.querySelectorAll('#chat .wx[data-k]').forEach(e => e.replaceWith(document.createTextNode(e.textContent)));
-      document.querySelectorAll('#chat .mes_text').forEach(m => { delete m.dataset.wxSig; });
+      document.querySelectorAll('#chat .mes_text').forEach(m => { m.normalize(); delete m.dataset.wxSig; });
       rebuild(); run();
     };
     const sync = () => {
@@ -403,9 +391,8 @@
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
       q('wx_d1').classList.toggle('on', CFG.WUXIA); q('wx_d2').classList.toggle('on', CFG.SAM);
       q('wx_a1').classList.toggle('on', !addSam); q('wx_a2').classList.toggle('on', addSam);
-      q('wx_src').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'own') === CFG.API.ON));
-      q('wx_api').classList.toggle('wx-hide', !CFG.API.ON);
       document.body.classList.toggle('wx-off', !CFG.ON);
+      document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
     };
     const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
     const renderMine = () => {
@@ -417,6 +404,7 @@
         const t = document.createElement('span');
         t.textContent = k;
         const x = document.createElement('button');
+        x.type = 'button';
         x.textContent = '삭제';
         x.onclick = () => { delete mine[k]; saveMine(); redo(); renderMine(); upd(); };
         row.append(t, x);
@@ -425,35 +413,62 @@
     };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); if (CFG.ON) redo(); };
     q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
-    q('wx_mode').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v) { CFG.MODE = v; saveCfg(); sync(); redo(); } };
+    q('wx_mode').onclick = e => {
+      const b = e.target.closest('button[data-v]');
+      if (!b) return;
+      const v = b.dataset.v;
+      if (v && CFG.MODE !== v) {
+        CFG.MODE = v;
+        saveCfg();
+        sync();
+        redo();
+      }
+    };
     q('wx_d1').onclick = () => { CFG.WUXIA = !CFG.WUXIA; saveCfg(); sync(); redo(); };
     q('wx_d2').onclick = () => { CFG.SAM = !CFG.SAM; saveCfg(); sync(); redo(); };
-    q('wx_a1').onclick = () => { addSam = false; sync(); };
-    q('wx_a2').onclick = () => { addSam = true; sync(); };
+    q('wx_a1').onclick = () => { addSam = false; if (searchedCat === '삼국지') searchedCat = ''; sync(); };
+    q('wx_a2').onclick = () => { addSam = true; searchedCat = '삼국지'; sync(); };
+
+    // 모델 검색으로 용어 뜻 자동 채우기
+    q('wx_search').onclick = async () => {
+      const k = q('wx_k').value.replace(/\s+/g, '');
+      const msg = q('wx_msg');
+      const sbtn = q('wx_search');
+      if (k.length < 2) { msg.textContent = '검색할 용어를 2글자 이상 입력해 주세요.'; return; }
+      sbtn.disabled = true;
+      msg.textContent = `"${k}" 모델에서 검색 중…`;
+      try {
+        const o = parse(await ask(SYS, `해설할 용어: "${k}"\n\n무협·삼국지(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`), '{', '}');
+        if (!o || !o.m) throw new Error('응답 형식 오류');
+        q('wx_m').value = String(o.m).trim();
+        q('wx_n').value = o.n ? String(o.n).trim() : '';
+        searchedCat = CATS.includes(o.c) ? o.c : '';
+        addSam = (searchedCat === '삼국지');
+        sync();
+        msg.textContent = `"${k}" 검색 완료 — 확인 후 [사전에 추가]를 눌러주세요.`;
+      } catch {
+        msg.textContent = '검색 실패 — 실리태번에 연결된 모델을 확인해 주세요.';
+      } finally {
+        sbtn.disabled = false;
+      }
+    };
+
     q('wx_add').onclick = () => {
       const k = q('wx_k').value.replace(/\s+/g, ''), m = q('wx_m').value.trim(), msg = q('wx_msg');
-      if (k.length < 2 || !m) { msg.textContent = '용어(2글자 이상)와 뜻을 입력해 주세요.'; return; }
-      mine[k] = [addSam ? '삼국지' : '강호', q('wx_h').value.trim(), m, q('wx_n').value.trim()];
+      if (k.length < 2 || !m) { msg.textContent = '용어(2글자 이상)를 입력하고 모델 검색 또는 뜻을 채워 주세요.'; return; }
+      const cat = addSam ? '삼국지' : (searchedCat && searchedCat !== '삼국지' ? searchedCat : '강호');
+      mine[k] = [cat, '', m, q('wx_n').value.trim()];
       saveMine();
-      ['wx_k', 'wx_h', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
-      msg.textContent = `"${k}" 추가됨`;
+      ['wx_k', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
+      searchedCat = '';
+      msg.textContent = `"${k}" 사전에 추가됨`;
       redo(); renderMine(); upd();
-    };
-    q('wx_url').value = CFG.API.url; q('wx_key').value = CFG.API.key; q('wx_model').value = CFG.API.model;
-    q('wx_src').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v) { CFG.API.ON = v === 'own'; saveCfg(); sync(); } };
-    [['wx_url', 'url'], ['wx_key', 'key'], ['wx_model', 'model']].forEach(([id, f]) => { q(id).oninput = e => { CFG.API[f] = e.target.value.trim(); saveCfg(); }; });
-    q('wx_test').onclick = async () => {
-      const t = q('wx_tmsg');
-      t.textContent = '연결 확인 중…';
-      try {
-        const r = await askApi('한 단어로만 답한다.', '"ok"라고만 답해.');
-        t.textContent = r ? '연결됨 ✓' : '응답이 비어 있어요. 모델 ID를 확인해 주세요.';
-      } catch (e) { t.textContent = '연결 실패: ' + e.message; }
     };
     q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); upd(); };
     sync(); upd(); renderMine();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
+  document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
   try { toastr.success('무협 용어 사전이 켜졌어요'); } catch {}
 } catch (e) {
   console.error('[무협 용어 사전]', e);

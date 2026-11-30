@@ -24,6 +24,10 @@
 body.wx-off .wx{color:inherit!important;border-bottom:0;font-weight:inherit;pointer-events:none}
 body.wx-off #wx-ask{display:none!important}
 
+/* 각주 모드일 때는 탭 팝업 비활성화 시각 처리 */
+body.wx-mode-note .wx{cursor:default;border-bottom:0}
+body.wx-mode-note .wx-n{cursor:default}
+
 .wx[data-c="삼국지"]{color:#d4a017}
 .wx-n[data-c="무공"]{color:#e5675c}
 .wx-n[data-c="경지"]{color:#e6a23c}
@@ -67,11 +71,15 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 .wx-add{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px}
 .wx-add .text_pole{width:100%;margin:0;box-sizing:border-box;border-radius:12px}
 .wx-add small{opacity:.7;font-size:.8rem;min-height:1em}
+.wx-search-row{display:flex;gap:6px;align-items:stretch}
+.wx-search-row .text_pole{flex:1;min-width:0}
+.wx-search-btn{flex:none;padding:0 14px;border-radius:12px;border:1px solid var(--a);background:rgba(61,139,125,.16);color:inherit;font-size:.86rem;font-weight:600;cursor:pointer;white-space:nowrap}
+.wx-search-btn:disabled{opacity:.5;cursor:wait}
 .wx-btn{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font-size:.92rem;cursor:pointer}
 .wx-primary{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}
 .wx-mine{display:flex;flex-direction:column;gap:6px}
 .wx-mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem}
-.wx-mrow button{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
+.wx-mrow button{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;flex:none}
 .wx-foot{display:flex;flex-direction:column;gap:2px;padding:0 4px}
 .wx-link{align-self:flex-start;padding:4px 0;border:0;background:none;color:inherit;opacity:.55;font-size:.8rem;text-decoration:underline;cursor:pointer}
 
