@@ -323,34 +323,51 @@
   const panel = `<div class="inline-drawer">
     <div class="inline-drawer-toggle inline-drawer-header"><b>무협 용어 사전</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
     <div class="inline-drawer-content"><div class="wx-set">
-      <div class="wx-row"><div><b>용어 색칠·해석</b><small>내 메시지와 봇 메시지 모두</small></div><label class="wx-sw"><input type="checkbox" id="wx_on"><i></i></label></div>
-      <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델 호출 +1회</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+      <div class="wx-card">
+        <div class="wx-row"><div><b>색칠·해석</b><small>내 메시지와 봇 메시지 모두</small></div><label class="wx-sw"><input type="checkbox" id="wx_on"><i></i></label></div>
+        <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델 호출 +1회</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+      </div>
       <div class="wx-lab">표시 방식</div>
       <div class="wx-seg" id="wx_mode"><button data-v="popup">탭하면 팝업</button><button data-v="note">위첨자 + 각주</button></div>
-      <div class="wx-lab">사전 선택</div>
-      <div class="wx-chips"><button class="wx-chip" id="wx_d1">무협</button><button class="wx-chip" id="wx_d2">삼국지</button></div>
-      <div class="wx-legend"><span class="wx" data-c="무공">무공</span><span class="wx" data-c="경지">경지</span><span class="wx" data-c="문파">문파</span><span class="wx" data-c="호칭">호칭</span><span class="wx" data-c="병기">병기</span><span class="wx" data-c="강호">강호</span><span class="wx" data-c="무림인">무림인</span><span class="wx" data-c="삼국지">삼국지</span></div>
-      <div class="wx-lab">내 용어 추가</div>
-      <div class="wx-add">
-        <input class="text_pole" id="wx_k" placeholder="용어 (예: 흡성대법)">
-        <select class="text_pole" id="wx_c">${CATS.map(c => `<option>${c}</option>`).join('')}</select>
-        <input class="text_pole" id="wx_h" placeholder="한자 (선택)">
-        <textarea class="text_pole" id="wx_m" rows="2" placeholder="뜻"></textarea>
-        <input class="text_pole" id="wx_n" placeholder="각주 (선택)">
-        <button class="wx-btn" id="wx_add">추가</button>
-        <small id="wx_msg"></small>
-      </div>
-      <div class="wx-mine" id="wx_mine"></div>
-      <div class="wx-foot"><small id="wx_count"></small><button class="wx-btn" id="wx_reset">학습한 용어 초기화</button></div>
+      <div class="wx-lab">사전</div>
+      <div class="wx-chips"><button class="wx-chip" id="wx_d1"></button><button class="wx-chip" id="wx_d2"></button></div>
+      <details class="wx-card wx-det">
+        <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
+        <div class="wx-add">
+          <input class="text_pole" id="wx_k" placeholder="용어 (예: 흡성대법)">
+          <input class="text_pole" id="wx_h" placeholder="한자 (선택)">
+          <textarea class="text_pole" id="wx_m" rows="2" placeholder="뜻"></textarea>
+          <input class="text_pole" id="wx_n" placeholder="각주 (선택)">
+          <div class="wx-chips"><button class="wx-chip on" id="wx_a1">무협</button><button class="wx-chip" id="wx_a2">삼국지</button></div>
+          <button class="wx-btn wx-primary" id="wx_add">추가하기</button>
+          <small id="wx_msg"></small>
+          <div class="wx-mine" id="wx_mine"></div>
+        </div>
+      </details>
+      <div class="wx-foot"><small id="wx_count"></small><button class="wx-link" id="wx_reset">학습한 용어 초기화</button></div>
     </div></div></div>`;
   const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
   if (host) {
     host.insertAdjacentHTML('beforeend', panel);
     const q = id => document.getElementById(id);
-    const upd = () => { q('wx_count').textContent = `내장 ${Object.keys(D).length}개 · 학습 ${Object.keys(extra).length}개 · 내 용어 ${Object.keys(mine).length}개`; };
+    let addSam = false;
+    const counts = () => {
+      const all = { ...extra, ...D, ...mine };
+      let x = 0, y = 0;
+      Object.keys(all).forEach(k => { if (all[k][0] === '삼국지') y++; else x++; });
+      return [x, y];
+    };
+    const upd = () => {
+      const [x, y] = counts();
+      q('wx_d1').textContent = `무협 · ${x}`;
+      q('wx_d2').textContent = `삼국지 · ${y}`;
+      q('wx_count').textContent = `모델이 학습한 용어 ${Object.keys(extra).length}개`;
+      const n = Object.keys(mine).length;
+      q('wx_mcount').textContent = n ? `${n}개` : '';
+    };
     const redo = () => {
-      document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(x => x.remove());
-      document.querySelectorAll('#chat .wx[data-k]').forEach(x => x.replaceWith(document.createTextNode(x.textContent)));
+      document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(e => e.remove());
+      document.querySelectorAll('#chat .wx[data-k]').forEach(e => e.replaceWith(document.createTextNode(e.textContent)));
       document.querySelectorAll('#chat .mes_text').forEach(m => { delete m.dataset.wxSig; });
       rebuild(); run();
     };
@@ -358,14 +375,9 @@
       q('wx_on').checked = CFG.ON; q('wx_auto').checked = CFG.AUTO_SCAN;
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
       q('wx_d1').classList.toggle('on', CFG.WUXIA); q('wx_d2').classList.toggle('on', CFG.SAM);
+      q('wx_a1').classList.toggle('on', !addSam); q('wx_a2').classList.toggle('on', addSam);
       document.body.classList.toggle('wx-off', !CFG.ON);
     };
-    q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); if (CFG.ON) redo(); };
-    q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
-    q('wx_mode').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v) { CFG.MODE = v; saveCfg(); sync(); redo(); } };
-    q('wx_d1').onclick = () => { CFG.WUXIA = !CFG.WUXIA; saveCfg(); sync(); redo(); };
-    q('wx_d2').onclick = () => { CFG.SAM = !CFG.SAM; saveCfg(); sync(); redo(); };
-    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); upd(); };
     const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
     const renderMine = () => {
       const box = q('wx_mine');
@@ -374,7 +386,7 @@
         const row = document.createElement('div');
         row.className = 'wx-mrow';
         const t = document.createElement('span');
-        t.textContent = `${k} · ${mine[k][0]}`;
+        t.textContent = k;
         const x = document.createElement('button');
         x.textContent = '삭제';
         x.onclick = () => { delete mine[k]; saveMine(); redo(); renderMine(); upd(); };
@@ -382,15 +394,23 @@
         box.append(row);
       });
     };
+    q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); if (CFG.ON) redo(); };
+    q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
+    q('wx_mode').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v) { CFG.MODE = v; saveCfg(); sync(); redo(); } };
+    q('wx_d1').onclick = () => { CFG.WUXIA = !CFG.WUXIA; saveCfg(); sync(); redo(); };
+    q('wx_d2').onclick = () => { CFG.SAM = !CFG.SAM; saveCfg(); sync(); redo(); };
+    q('wx_a1').onclick = () => { addSam = false; sync(); };
+    q('wx_a2').onclick = () => { addSam = true; sync(); };
     q('wx_add').onclick = () => {
       const k = q('wx_k').value.replace(/\s+/g, ''), m = q('wx_m').value.trim(), msg = q('wx_msg');
       if (k.length < 2 || !m) { msg.textContent = '용어(2글자 이상)와 뜻을 입력해 주세요.'; return; }
-      mine[k] = [q('wx_c').value, q('wx_h').value.trim(), m, q('wx_n').value.trim()];
+      mine[k] = [addSam ? '삼국지' : '강호', q('wx_h').value.trim(), m, q('wx_n').value.trim()];
       saveMine();
       ['wx_k', 'wx_h', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
       msg.textContent = `"${k}" 추가됨`;
       redo(); renderMine(); upd();
     };
+    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); upd(); };
     sync(); upd(); renderMine();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
