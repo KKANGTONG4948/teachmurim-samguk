@@ -174,10 +174,13 @@
     re = keys.length ? new RegExp(keys.map(esc).join('|'), 'g') : /(?!)/g;
   };
   rebuild();
+  let onExtraChange = () => {};
+  const saveExtra = () => { try { localStorage.setItem('wx_extra', JSON.stringify(extra)); } catch {} };
   const addExtra = (k, o) => {
     if (!k || k.length < 2 || ALL[k]) return false;
     extra[k] = [CATS.includes(o.c) ? o.c : '강호', '', o.m || '', o.n || ''];
-    try { localStorage.setItem('wx_extra', JSON.stringify(extra)); } catch {}
+    saveExtra();
+    onExtraChange();
     return true;
   };
 
@@ -382,7 +385,13 @@
           <div class="wx-mine" id="wx_mine"></div>
         </div>
       </details>
-      <div class="wx-foot"><small id="wx_count"></small><button type="button" class="wx-link" id="wx_reset">학습한 용어 초기화</button></div>
+      <details class="wx-card wx-det">
+        <summary>📚 모델이 학습한 용어<span id="wx_ecount"></span></summary>
+        <div class="wx-add">
+          <div class="wx-mine" id="wx_extra"></div>
+          <button type="button" class="wx-link" id="wx_reset">학습한 용어 전체 초기화</button>
+        </div>
+      </details>
     </div></div></div>`;
   const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
   if (host) {
@@ -400,7 +409,8 @@
       const [x, y] = counts();
       q('wx_d1').textContent = `수록 용어 ${x}개`;
       q('wx_d2').textContent = `수록 용어 ${y}개`;
-      q('wx_count').textContent = `모델이 학습한 용어 ${Object.keys(extra).length}개`;
+      const en = Object.keys(extra).length;
+      q('wx_ecount').textContent = en ? `${en}개` : '';
       const n = Object.keys(mine).length;
       q('wx_mcount').textContent = n ? `${n}개` : '';
     };
@@ -439,6 +449,61 @@
         box.append(row);
       });
     };
+    const renderExtra = () => {
+      const box = q('wx_extra');
+      box.textContent = '';
+      const keys = Object.keys(extra);
+      if (!keys.length) {
+        const empty = document.createElement('small');
+        empty.textContent = '아직 모델이 학습한 용어가 없습니다.';
+        box.append(empty);
+        return;
+      }
+      keys.forEach(k => {
+        const [c, , m, note] = extra[k];
+        const row = document.createElement('div');
+        row.className = 'wx-erow';
+        const info = document.createElement('div');
+        info.className = 'wx-einfo';
+        const head = document.createElement('div');
+        head.className = 'wx-ehead';
+        const term = document.createElement('b');
+        term.textContent = k;
+        const cat = document.createElement('span');
+        cat.className = 'wx-ecat';
+        cat.textContent = c;
+        head.append(term, cat);
+        const desc = document.createElement('small');
+        desc.textContent = m + (note ? ` (${note})` : '');
+        info.append(head, desc);
+
+        const acts = document.createElement('div');
+        acts.className = 'wx-eacts';
+        const addBtn = document.createElement('button');
+        addBtn.type = 'button';
+        addBtn.className = 'wx-eadd';
+        addBtn.textContent = '내 용어 추가';
+        addBtn.onclick = () => {
+          mine[k] = [c, '', m, note || ''];
+          saveMine();
+          delete extra[k];
+          saveExtra();
+          redo(); renderMine(); renderExtra(); upd();
+        };
+        const delBtn = document.createElement('button');
+        delBtn.type = 'button';
+        delBtn.textContent = '삭제';
+        delBtn.onclick = () => {
+          delete extra[k];
+          saveExtra();
+          redo(); renderExtra(); upd();
+        };
+        acts.append(addBtn, delBtn);
+        row.append(info, acts);
+        box.append(row);
+      });
+    };
+    onExtraChange = () => { renderExtra(); upd(); };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); if (CFG.ON) redo(); };
     q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
     q('wx_wuxia').onchange = e => { CFG.WUXIA = e.target.checked; saveCfg(); sync(); redo(); };
@@ -492,8 +557,8 @@
       msg.textContent = `"${k}" 사전에 추가됨`;
       redo(); renderMine(); upd();
     };
-    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); upd(); };
-    sync(); upd(); renderMine();
+    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); renderExtra(); upd(); };
+    sync(); upd(); renderMine(); renderExtra();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
   document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');

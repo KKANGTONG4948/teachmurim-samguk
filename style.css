@@ -84,3 +84,12 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 .wx-link{align-self:flex-start;padding:4px 0;border:0;background:none;color:inherit;opacity:.55;font-size:.8rem;text-decoration:underline;cursor:pointer}
 
 .wx-hide{display:none}
+
+.wx-erow{display:flex;flex-direction:column;gap:6px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:.88rem}
+.wx-einfo{display:flex;flex-direction:column;gap:2px}
+.wx-ehead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wx-ecat{font-size:.72rem;padding:1px 7px;border-radius:99px;background:rgba(128,128,128,.16);opacity:.8}
+.wx-einfo small{opacity:.75;font-size:.78rem;line-height:1.4;min-height:0}
+.wx-eacts{display:flex;gap:6px;justify-content:flex-end}
+.wx-eacts button{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-size:.78rem;cursor:pointer}
+.wx-eacts .wx-eadd{border-color:var(--a);background:rgba(61,139,125,.14);font-weight:600}
