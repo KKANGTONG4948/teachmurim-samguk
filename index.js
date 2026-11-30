@@ -152,7 +152,7 @@
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('wx_cfg') || '{}'); } catch {}
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true }, saved);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true, API: { ON: false, url: 'https://nano-gpt.com/api/v1', key: '', model: '' } }, saved);
   const saveCfg = () => { try { localStorage.setItem('wx_cfg', JSON.stringify(CFG)); } catch {} };
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지'];
@@ -259,7 +259,25 @@
   run();
 
   // ── 모델 연동: 실리태번에 연결된 API를 그대로 사용 ──
+  async function askApi(sys, prompt) {
+    const A = CFG.API, base = (A.url || '').replace(/\/+$/, '');
+    if (!base || !A.key || !A.model) throw new Error('API 주소·키·모델 ID를 입력해 주세요');
+    const body = { model: A.model, messages: [{ role: 'system', content: sys }, { role: 'user', content: prompt }], max_tokens: 1500, temperature: 0.3, stream: false };
+    let j;
+    try {
+      const r = await fetch(base + '/chat/completions', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + A.key }, body: JSON.stringify(body) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      j = await r.json();
+    } catch (e) {
+      if (!(e instanceof TypeError)) throw e;
+      const r = await fetch('/api/backends/chat-completions/generate', { method: 'POST', headers: ctx().getRequestHeaders(), body: JSON.stringify({ ...body, chat_completion_source: 'openai', reverse_proxy: base, proxy_password: A.key }) });
+      if (!r.ok) throw new Error('HTTP ' + r.status);
+      j = await r.json();
+    }
+    return (j.choices && j.choices[0] && j.choices[0].message && j.choices[0].message.content) || '';
+  }
   async function ask(sys, prompt) {
+    if (CFG.API.ON) return askApi(sys, prompt);
     const g = ctx().generateRaw;
     try { return await g({ prompt, systemPrompt: sys }); }
     catch { return await g(prompt, null, false, false, sys); }
@@ -331,6 +349,15 @@
       <div class="wx-seg" id="wx_mode"><button data-v="popup">탭하면 팝업</button><button data-v="note">위첨자 + 각주</button></div>
       <div class="wx-lab">사전</div>
       <div class="wx-chips"><button class="wx-chip" id="wx_d1"></button><button class="wx-chip" id="wx_d2"></button></div>
+      <div class="wx-lab">해석 모델</div>
+      <div class="wx-seg" id="wx_src"><button data-v="st">실리태번 모델</button><button data-v="own">따로 연결</button></div>
+      <div class="wx-card" id="wx_api"><div class="wx-add">
+        <input class="text_pole" id="wx_url" placeholder="API 주소 (OpenAI 호환)">
+        <input class="text_pole" id="wx_key" type="password" autocomplete="off" placeholder="API 키">
+        <input class="text_pole" id="wx_model" placeholder="모델 ID">
+        <button class="wx-btn" id="wx_test">연결 테스트</button>
+        <small id="wx_tmsg">나노지피티는 주소를 그대로 두고 키와 모델 ID만 넣으세요.</small>
+      </div></div>
       <details class="wx-card wx-det">
         <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
         <div class="wx-add">
@@ -376,6 +403,8 @@
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
       q('wx_d1').classList.toggle('on', CFG.WUXIA); q('wx_d2').classList.toggle('on', CFG.SAM);
       q('wx_a1').classList.toggle('on', !addSam); q('wx_a2').classList.toggle('on', addSam);
+      q('wx_src').querySelectorAll('button').forEach(b => b.classList.toggle('on', (b.dataset.v === 'own') === CFG.API.ON));
+      q('wx_api').classList.toggle('wx-hide', !CFG.API.ON);
       document.body.classList.toggle('wx-off', !CFG.ON);
     };
     const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
@@ -409,6 +438,17 @@
       ['wx_k', 'wx_h', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
       msg.textContent = `"${k}" 추가됨`;
       redo(); renderMine(); upd();
+    };
+    q('wx_url').value = CFG.API.url; q('wx_key').value = CFG.API.key; q('wx_model').value = CFG.API.model;
+    q('wx_src').onclick = e => { const v = e.target.dataset && e.target.dataset.v; if (v) { CFG.API.ON = v === 'own'; saveCfg(); sync(); } };
+    [['wx_url', 'url'], ['wx_key', 'key'], ['wx_model', 'model']].forEach(([id, f]) => { q(id).oninput = e => { CFG.API[f] = e.target.value.trim(); saveCfg(); }; });
+    q('wx_test').onclick = async () => {
+      const t = q('wx_tmsg');
+      t.textContent = '연결 확인 중…';
+      try {
+        const r = await askApi('한 단어로만 답한다.', '"ok"라고만 답해.');
+        t.textContent = r ? '연결됨 ✓' : '응답이 비어 있어요. 모델 ID를 확인해 주세요.';
+      } catch (e) { t.textContent = '연결 실패: ' + e.message; }
     };
     q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); upd(); };
     sync(); upd(); renderMine();

@@ -41,7 +41,7 @@ body.wx-off #wx-ask{display:none!important}
 .wx-fn{margin-top:.9em;padding-top:.5em;border-top:1px dashed rgba(128,128,128,.55);font-size:.82em;line-height:1.65;opacity:.92}
 body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 
-.wx-set{--a:#f08ca8;--line:rgba(128,128,128,.22);display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
+.wx-set{--a:#3d8b7d;--line:rgba(128,128,128,.22);display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
 .wx-card{border:1px solid var(--line);border-radius:16px;background:rgba(128,128,128,.06);overflow:hidden}
 .wx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px}
 .wx-row+.wx-row{border-top:1px solid var(--line)}
@@ -56,10 +56,10 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 .wx-lab{font-size:.74rem;font-weight:600;opacity:.6;margin:6px 4px -2px}
 .wx-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(128,128,128,.14)}
 .wx-seg button{flex:1;padding:10px 6px;border:0;border-radius:11px;background:transparent;color:inherit;font-size:.88rem;cursor:pointer;transition:.15s}
-.wx-seg button.on{background:var(--a);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(240,140,168,.45)}
+.wx-seg button.on{background:var(--a);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(61,139,125,.45)}
 .wx-chips{display:flex;gap:8px}
 .wx-chip{flex:1;padding:11px 8px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;opacity:.55;font-size:.9rem;cursor:pointer;transition:.15s}
-.wx-chip.on{opacity:1;border-color:var(--a);background:rgba(240,140,168,.14);font-weight:600}
+.wx-chip.on{opacity:1;border-color:var(--a);background:rgba(61,139,125,.16);font-weight:600}
 .wx-det summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font-weight:600;font-size:.92rem;cursor:pointer}
 .wx-det summary::-webkit-details-marker{display:none}
 .wx-det summary span{opacity:.6;font-weight:400;font-size:.85rem}
@@ -74,3 +74,5 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 .wx-mrow button{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer}
 .wx-foot{display:flex;flex-direction:column;gap:2px;padding:0 4px}
 .wx-link{align-self:flex-start;padding:4px 0;border:0;background:none;color:inherit;opacity:.55;font-size:.8rem;text-decoration:underline;cursor:pointer}
+
+.wx-hide{display:none}
