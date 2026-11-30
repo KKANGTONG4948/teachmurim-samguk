@@ -176,9 +176,25 @@
   rebuild();
   let onExtraChange = () => {};
   const saveExtra = () => { try { localStorage.setItem('wx_extra', JSON.stringify(extra)); } catch {} };
+  const dictionaryText = value => {
+    if (typeof value !== 'string') return '';
+    const endings = {
+      입니다: '임', 아닙니다: '아님', 합니다: '함', 됩니다: '됨',
+      줍니다: '줌', 납니다: '남', 봅니다: '봄', 씁니다: '씀',
+      냅니다: '냄', 습니다: '음', 했어요: '했음',
+      해요: '함', 돼요: '됨', 이에요: '임', 예요: '임',
+      있어요: '있음', 없어요: '없음'
+    };
+    return value.trim().replace(
+      /(입니다|아닙니다|합니다|됩니다|줍니다|납니다|봅니다|씁니다|냅니다|습니다|했어요|해요|돼요|이에요|예요|있어요|없어요)(?=[.!?…。！？]|\s*($|\n))/g,
+      ending => endings[ending]
+    );
+  };
   const addExtra = (k, o) => {
     if (!k || k.length < 2 || ALL[k]) return false;
-    extra[k] = [CATS.includes(o.c) ? o.c : '강호', '', o.m || '', o.n || ''];
+    const meaning = dictionaryText(o.m);
+    if (!meaning) return false;
+    extra[k] = [CATS.includes(o.c) ? o.c : '강호', '', meaning, dictionaryText(o.n)];
     saveExtra();
     onExtraChange();
     return true;
@@ -279,18 +295,23 @@
       return (st && st.connectionManager && st.connectionManager.profiles) || [];
     } catch { return []; }
   };
-  async function ask(sys, prompt) {
+  async function ask(sys, prompt, options = {}) {
+    const { profile = CFG.PROFILE, maxTokens = 2000, strict = false } = options;
     const c = ctx();
     const svc = c.ConnectionManagerRequestService;
-    if (CFG.PROFILE && svc && profiles().some(p => p.id === CFG.PROFILE)) {
-      const r = await svc.sendRequest(CFG.PROFILE, [
-        { role: 'system', content: sys },
-        { role: 'user', content: prompt }
-      ], 2000);
-      return (r && r.content) || '';
+    if (profile) {
+      if (typeof svc?.sendRequest === 'function' && profiles().some(p => p.id === profile)) {
+        const r = await svc.sendRequest(profile, [
+          { role: 'system', content: sys },
+          { role: 'user', content: prompt }
+        ], maxTokens);
+        return (r && r.content) || '';
+      }
+      if (strict) throw new Error('연결 프로필을 사용할 수 없습니다.');
     }
     const g = c.generateRaw;
-    try { return await g({ prompt, systemPrompt: sys }); }
+    if (strict && g.length <= 1) return await g({ prompt, systemPrompt: sys, responseLength: maxTokens });
+    try { return await g(strict ? { prompt, systemPrompt: sys, responseLength: maxTokens } : { prompt, systemPrompt: sys }); }
     catch { return await g(prompt, null, false, false, sys); }
   }
   const parse = (t, a, b) => {
@@ -300,7 +321,7 @@
       return JSON.parse(t.slice(i, j + 1));
     } catch { return null; }
   };
-  const SYS = '너는 무협·삼국지 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
+  const SYS = '너는 무협·삼국지 소설 용어 해설가다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 뜻(m)은 기존 사전처럼 「화살을 쏘는 병기.」「촉 지역(지금의 사천). 유비의 근거지.」처럼 핵심을 명사구로 쓴다. 각주(n)도 「적은 병력으로 큰 군세를 막는 데 쓰임.」처럼 짧게 쓴다. 용어의 뜻이나 사실은 그대로 유지한다. 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
   // 1) 모르는 말을 드래그/길게 눌러 선택 → "용어 해석" 버튼
   const btn = document.createElement('button');
@@ -383,7 +404,11 @@
       <div class="wx-lab">사용 모델</div>
       <div class="wx-card" style="padding:10px 12px">
         <select class="text_pole" id="wx_prof" style="width:100%;margin:0"></select>
-        <small id="wx_profmsg" style="display:block;margin-top:6px"></small>
+        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
+          <button type="button" class="wx-btn wx-primary" id="wx_connect">연결</button>
+          <button type="button" class="wx-btn" id="wx_test">테스트</button>
+        </div>
+        <small id="wx_profmsg" role="status" style="display:block;margin-top:6px"></small>
       </div>
       <div class="wx-lab">표시 방식</div>
       <div class="wx-seg" id="wx_mode"><button type="button" data-v="popup">탭하면 팝업</button><button type="button" data-v="note">위첨자 + 각주</button></div>
@@ -454,8 +479,9 @@
       document.body.classList.toggle('wx-off', !CFG.ON);
       document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
     };
-    const fillProf = () => {
+    const fillProf = (refresh = false) => {
       const sel = q('wx_prof'), ps = profiles();
+      const previous = refresh ? sel.value : CFG.PROFILE;
       sel.textContent = '';
       const d = document.createElement('option');
       d.value = '';
@@ -467,16 +493,49 @@
         o.textContent = p.name || p.id;
         sel.append(o);
       });
-      const ok = !CFG.PROFILE || ps.some(p => p.id === CFG.PROFILE);
-      sel.value = ok ? CFG.PROFILE : '';
-      q('wx_profmsg').textContent = !ps.length
-        ? '용어 해석·모델 검색·자동 분석에만 적용됩니다. (연결 프로필이 없으면 기본 모델을 씁니다)'
-        : ok
-          ? '용어 해석·모델 검색·자동 분석에만 적용됩니다. 선택하지 않으면 기본 모델을 씁니다.'
-          : '저장된 프로필을 찾을 수 없어 기본 모델을 씁니다.';
+      const ok = !previous || ps.some(p => p.id === previous);
+      sel.value = ok ? previous : '';
+      if (refresh && ok) return;
+      q('wx_profmsg').textContent = ok
+        ? '사전에서 사용할 모델을 고른 뒤 연결을 눌러 주세요.'
+        : '저장된 프로필을 찾을 수 없어 사전은 기본 모델을 사용 중입니다.';
     };
-    q('wx_prof').onfocus = fillProf;
-    q('wx_prof').onchange = e => { CFG.PROFILE = e.target.value; saveCfg(); fillProf(); };
+    const profileSelect = q('wx_prof');
+    const connectBtn = q('wx_connect');
+    const testBtn = q('wx_test');
+    const profileMsg = q('wx_profmsg');
+    profileSelect.onfocus = () => fillProf(true);
+    profileSelect.onchange = () => {
+      profileMsg.textContent = '연결을 누르면 응답 확인 후 이 선택을 저장합니다.';
+    };
+    const checkModel = async saveSelection => {
+      const profile = profileSelect.value;
+      const label = profileSelect.selectedOptions[0].textContent;
+      profileSelect.disabled = connectBtn.disabled = testBtn.disabled = true;
+      profileMsg.textContent = `${label} 응답 확인 중…`;
+      try {
+        const reply = await ask('You are responding to a connection check.', 'Reply with OK.', {
+          profile, maxTokens: 128, strict: true
+        });
+        if (typeof reply !== 'string' || !reply.trim()) {
+          profileMsg.textContent = `${label} 확인 실패 · 모델의 응답이 비어 있습니다.`;
+          return;
+        }
+        if (saveSelection) {
+          CFG.PROFILE = profile;
+          saveCfg();
+        }
+        profileMsg.textContent = saveSelection
+          ? `${label} 연결 성공 · 사전 사용 모델로 저장했습니다.`
+          : `${label} 테스트 성공 · 모델 응답을 받았습니다.`;
+      } catch {
+        profileMsg.textContent = `${label} 응답 실패 · SillyTavern의 API 연결과 프로필 설정을 확인해 주세요.`;
+      } finally {
+        profileSelect.disabled = connectBtn.disabled = testBtn.disabled = false;
+      }
+    };
+    connectBtn.onclick = () => checkModel(true);
+    testBtn.onclick = () => checkModel(false);
     const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
     const renderMine = () => {
       const box = q('wx_mine');
@@ -578,8 +637,10 @@
       try {
         const o = parse(await ask(SYS, `해설할 용어: "${k}"\n\n무협·삼국지(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`), '{', '}');
         if (!o || !o.m) throw new Error('응답 형식 오류');
-        q('wx_m').value = String(o.m).trim();
-        q('wx_n').value = o.n ? String(o.n).trim() : '';
+        const meaning = dictionaryText(o.m);
+        if (!meaning) throw new Error('응답 형식 오류');
+        q('wx_m').value = meaning;
+        q('wx_n').value = dictionaryText(o.n);
         searchedCat = CATS.includes(o.c) ? o.c : '';
         addSam = (searchedCat === '삼국지');
         sync();
