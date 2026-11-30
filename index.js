@@ -933,7 +933,10 @@
       '사수': '(?=\\s*(?:진흙탕|강변|유역|물길|강))'
     };
     spacedKeys = new Map(keys.filter(k => k.includes(' ')).map(k => [k.replace(/\s+/g, ''), k]));
-    const alternatives = keys.map(k => k.split(' ').map(esc).join('\\s*') + (src[k] === D[k] ? contextual[k] || '' : ''));
+    const alternatives = keys.map(k => {
+      if (k === '신의') return '(?<![가-힣A-Za-z0-9])신의(?=\\s+화타|라(?:고\\s*)?\\s*불|로\\s*불)';
+      return k.split(' ').map(esc).join('\\s*') + (src[k] === D[k] ? contextual[k] || '' : '');
+    });
     re = alternatives.length ? new RegExp(alternatives.join('|'), 'g') : /(?!)/g;
   };
   rebuild();
