@@ -152,7 +152,7 @@
 
   let saved = {};
   try { saved = JSON.parse(localStorage.getItem('wx_cfg') || '{}'); } catch {}
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true }, saved);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: true, MODE: 'popup', WUXIA: true, SAM: true, PROFILE: '' }, saved);
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   delete CFG.API;
   const saveCfg = () => { try { localStorage.setItem('wx_cfg', JSON.stringify(CFG)); } catch {} };
@@ -270,9 +270,26 @@
     .observe(document.body, { childList: true, subtree: true, characterData: true });
   run();
 
-  // ── 모델 연동: 실리태번에 연결된 기본 모델만 사용 ──
+  // ── 모델 연동: 선택한 연결 프로필이 있으면 그 모델, 없으면 실리태번에 연결된 기본 모델 ──
+  const profiles = () => {
+    try {
+      const svc = ctx().ConnectionManagerRequestService;
+      if (svc && typeof svc.getSupportedProfiles === 'function') return svc.getSupportedProfiles() || [];
+      const st = ctx().extensionSettings;
+      return (st && st.connectionManager && st.connectionManager.profiles) || [];
+    } catch { return []; }
+  };
   async function ask(sys, prompt) {
-    const g = ctx().generateRaw;
+    const c = ctx();
+    const svc = c.ConnectionManagerRequestService;
+    if (CFG.PROFILE && svc && profiles().some(p => p.id === CFG.PROFILE)) {
+      const r = await svc.sendRequest(CFG.PROFILE, [
+        { role: 'system', content: sys },
+        { role: 'user', content: prompt }
+      ], 2000);
+      return (r && r.content) || '';
+    }
+    const g = c.generateRaw;
     try { return await g({ prompt, systemPrompt: sys }); }
     catch { return await g(prompt, null, false, false, sys); }
   }
@@ -328,7 +345,7 @@
         const o = parse(await ask(SYS, `문맥: ${around}\n\n해설할 말: "${k}"\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}`), '{', '}');
         if (!o || !o.m) throw 0;
         addExtra(k, o); rebuild(); run();
-      } catch { sheet.textContent = '해석 실패 — 실리태번에 연결된 모델을 확인해 주세요.'; return; }
+      } catch { sheet.textContent = '해석 실패 — 사용 모델(연결 프로필)을 확인해 주세요.'; return; }
     }
     show(k);
   });
@@ -362,6 +379,11 @@
       <div class="wx-card">
         <div class="wx-row"><div><b>색칠·해석</b><small>내 메시지와 봇 메시지 모두</small></div><label class="wx-sw"><input type="checkbox" id="wx_on"><i></i></label></div>
         <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델 호출 +1회</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+      </div>
+      <div class="wx-lab">사용 모델</div>
+      <div class="wx-card" style="padding:10px 12px">
+        <select class="text_pole" id="wx_prof" style="width:100%;margin:0"></select>
+        <small id="wx_profmsg" style="display:block;margin-top:6px"></small>
       </div>
       <div class="wx-lab">표시 방식</div>
       <div class="wx-seg" id="wx_mode"><button type="button" data-v="popup">탭하면 팝업</button><button type="button" data-v="note">위첨자 + 각주</button></div>
@@ -432,6 +454,29 @@
       document.body.classList.toggle('wx-off', !CFG.ON);
       document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
     };
+    const fillProf = () => {
+      const sel = q('wx_prof'), ps = profiles();
+      sel.textContent = '';
+      const d = document.createElement('option');
+      d.value = '';
+      d.textContent = '기본 모델 (현재 연결된 모델)';
+      sel.append(d);
+      ps.forEach(p => {
+        const o = document.createElement('option');
+        o.value = p.id;
+        o.textContent = p.name || p.id;
+        sel.append(o);
+      });
+      const ok = !CFG.PROFILE || ps.some(p => p.id === CFG.PROFILE);
+      sel.value = ok ? CFG.PROFILE : '';
+      q('wx_profmsg').textContent = !ps.length
+        ? '용어 해석·모델 검색·자동 분석에만 적용됩니다. (연결 프로필이 없으면 기본 모델을 씁니다)'
+        : ok
+          ? '용어 해석·모델 검색·자동 분석에만 적용됩니다. 선택하지 않으면 기본 모델을 씁니다.'
+          : '저장된 프로필을 찾을 수 없어 기본 모델을 씁니다.';
+    };
+    q('wx_prof').onfocus = fillProf;
+    q('wx_prof').onchange = e => { CFG.PROFILE = e.target.value; saveCfg(); fillProf(); };
     const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
     const renderMine = () => {
       const box = q('wx_mine');
@@ -540,7 +585,7 @@
         sync();
         msg.textContent = `"${k}" 검색 완료 — 확인 후 [사전에 추가]를 눌러주세요.`;
       } catch {
-        msg.textContent = '검색 실패 — 실리태번에 연결된 모델을 확인해 주세요.';
+        msg.textContent = '검색 실패 — 사용 모델(연결 프로필)을 확인해 주세요.';
       } finally {
         sbtn.disabled = false;
       }
@@ -558,7 +603,7 @@
       redo(); renderMine(); upd();
     };
     q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); renderExtra(); upd(); };
-    sync(); upd(); renderMine(); renderExtra();
+    sync(); upd(); renderMine(); renderExtra(); fillProf();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
   document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
