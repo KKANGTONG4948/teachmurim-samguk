@@ -167,7 +167,9 @@
   const rebuild = () => {
     const src = { ...extra, ...D, ...mine };
     ALL = {};
-    Object.keys(src).forEach(k => { if (mine[k] || (src[k][0] === '삼국지' ? CFG.SAM : CFG.WUXIA)) ALL[k] = src[k]; });
+    Object.keys(src).forEach(k => {
+      if (src[k][0] === '삼국지' ? CFG.SAM : CFG.WUXIA) ALL[k] = src[k];
+    });
     const keys = Object.keys(ALL).sort((a, b) => b.length - a.length);
     re = keys.length ? new RegExp(keys.map(esc).join('|'), 'g') : /(?!)/g;
   };
@@ -313,16 +315,21 @@
     show(k);
   });
 
-  // 2) 새 답변이 오면 사전에 없는 무협 용어를 모델이 찾아 자동 등록
+  // 2) 새 답변이 오면 사전에 없는 용어를 모델이 찾아 자동 등록 (켜진 사전만 분석)
   let busy = false;
   async function scan(id) {
-    if (!CFG.ON || !CFG.AUTO_SCAN || busy) return;
+    if (!CFG.ON || !CFG.AUTO_SCAN || (!CFG.WUXIA && !CFG.SAM) || busy) return;
     const msg = ctx().chat[id];
     if (!msg || msg.is_user) return;
     busy = true;
     try {
       const text = msg.mes.replace(/<[^>]*>/g, ' ').slice(0, 3000);
-      const arr = parse(await ask(SYS, `다음 글에서 무협·삼국지 고유 용어(무공·경지·문파·호칭·병기·강호, 삼국지 관직·계책·지명 등) 중 독자가 어려워할 것만 최대 8개 골라라. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
+      const target = (CFG.WUXIA && CFG.SAM)
+        ? '무협·삼국지 고유 용어(무공·경지·문파·호칭·병기·강호, 삼국지 관직·계책·지명 등)'
+        : CFG.WUXIA
+          ? '무협 고유 용어(무공·경지·문파·호칭·병기·강호 등, 삼국지 용어는 제외)'
+          : '삼국지 고유 용어(관직·계책·지명·인물·무기 등, 일반 무협 용어는 제외)';
+      const arr = parse(await ask(SYS, `다음 글에서 ${target} 중 독자가 어려워할 것만 최대 8개 골라라. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
       let n = 0;
       (arr || []).forEach(o => { if (o && o.k && o.m && addExtra(String(o.k).replace(/\s+/g, ''), o)) n++; });
       if (n) { rebuild(); run(); }
@@ -340,8 +347,11 @@
       </div>
       <div class="wx-lab">표시 방식</div>
       <div class="wx-seg" id="wx_mode"><button type="button" data-v="popup">탭하면 팝업</button><button type="button" data-v="note">위첨자 + 각주</button></div>
-      <div class="wx-lab">사전</div>
-      <div class="wx-chips"><button type="button" class="wx-chip" id="wx_d1"></button><button type="button" class="wx-chip" id="wx_d2"></button></div>
+      <div class="wx-lab">사전 켜기 / 끄기</div>
+      <div class="wx-card">
+        <div class="wx-row"><div><b>무협 용어</b><small id="wx_d1"></small></div><label class="wx-sw"><input type="checkbox" id="wx_wuxia"><i></i></label></div>
+        <div class="wx-row"><div><b>삼국지 용어</b><small id="wx_d2"></small></div><label class="wx-sw"><input type="checkbox" id="wx_sam"><i></i></label></div>
+      </div>
       <details class="wx-card wx-det">
         <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
         <div class="wx-add">
@@ -373,8 +383,8 @@
     };
     const upd = () => {
       const [x, y] = counts();
-      q('wx_d1').textContent = `무협 · ${x}`;
-      q('wx_d2').textContent = `삼국지 · ${y}`;
+      q('wx_d1').textContent = `수록 용어 ${x}개`;
+      q('wx_d2').textContent = `수록 용어 ${y}개`;
       q('wx_count').textContent = `모델이 학습한 용어 ${Object.keys(extra).length}개`;
       const n = Object.keys(mine).length;
       q('wx_mcount').textContent = n ? `${n}개` : '';
@@ -387,10 +397,13 @@
       rebuild(); run();
     };
     const sync = () => {
-      q('wx_on').checked = CFG.ON; q('wx_auto').checked = CFG.AUTO_SCAN;
+      q('wx_on').checked = CFG.ON;
+      q('wx_auto').checked = CFG.AUTO_SCAN;
+      q('wx_wuxia').checked = CFG.WUXIA;
+      q('wx_sam').checked = CFG.SAM;
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
-      q('wx_d1').classList.toggle('on', CFG.WUXIA); q('wx_d2').classList.toggle('on', CFG.SAM);
-      q('wx_a1').classList.toggle('on', !addSam); q('wx_a2').classList.toggle('on', addSam);
+      q('wx_a1').classList.toggle('on', !addSam);
+      q('wx_a2').classList.toggle('on', addSam);
       document.body.classList.toggle('wx-off', !CFG.ON);
       document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
     };
@@ -413,6 +426,8 @@
     };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); if (CFG.ON) redo(); };
     q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); };
+    q('wx_wuxia').onchange = e => { CFG.WUXIA = e.target.checked; saveCfg(); sync(); redo(); };
+    q('wx_sam').onchange = e => { CFG.SAM = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_mode').onclick = e => {
       const b = e.target.closest('button[data-v]');
       if (!b) return;
@@ -424,8 +439,6 @@
         redo();
       }
     };
-    q('wx_d1').onclick = () => { CFG.WUXIA = !CFG.WUXIA; saveCfg(); sync(); redo(); };
-    q('wx_d2').onclick = () => { CFG.SAM = !CFG.SAM; saveCfg(); sync(); redo(); };
     q('wx_a1').onclick = () => { addSam = false; if (searchedCat === '삼국지') searchedCat = ''; sync(); };
     q('wx_a2').onclick = () => { addSam = true; searchedCat = '삼국지'; sync(); };
 
