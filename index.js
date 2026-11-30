@@ -101,7 +101,10 @@
     '혈채': ['강호','血債','피로 갚아야 할 빚. 원한.']
   };
 
-  const CFG = { AUTO_SCAN: true }; // false면 새 메시지 자동 분석 끔(선택 해석만 사용)
+  let saved = {};
+  try { saved = JSON.parse(localStorage.getItem('wx_cfg') || '{}'); } catch {}
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: true }, saved);
+  const saveCfg = () => { try { localStorage.setItem('wx_cfg', JSON.stringify(CFG)); } catch {} };
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인'];
   const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
@@ -151,7 +154,7 @@
     });
   }
 
-  const run = () => document.querySelectorAll('#chat .mes_text').forEach(walk);
+  const run = () => { if (CFG.ON) document.querySelectorAll('#chat .mes_text').forEach(walk); };
 
   const sheet = document.createElement('div');
   sheet.id = 'wx-sheet';
@@ -222,7 +225,7 @@
   // 2) 새 답변이 오면 사전에 없는 무협 용어를 모델이 찾아 자동 등록
   let busy = false;
   async function scan(id) {
-    if (!CFG.AUTO_SCAN || busy) return;
+    if (!CFG.ON || !CFG.AUTO_SCAN || busy) return;
     const msg = ctx().chat[id];
     if (!msg || msg.is_user) return;
     busy = true;
@@ -236,8 +239,34 @@
   }
   const { eventSource, eventTypes } = ctx();
   eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, scan);
-  try { toastr.success('용어 사전이 켜졌어요'); } catch {}
+
+  const panel = `<div class="inline-drawer">
+    <div class="inline-drawer-toggle inline-drawer-header"><b>무협 용어 사전</b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
+    <div class="inline-drawer-content">
+      <label class="checkbox_label"><input type="checkbox" id="wx_on"><span>용어 색칠·해석 사용 (내 메시지 + 봇 메시지)</span></label>
+      <label class="checkbox_label"><input type="checkbox" id="wx_auto"><span>새 답변에서 모르는 용어 자동 분석 (API 호출 +1)</span></label>
+      <div class="menu_button" id="wx_reset">학습한 용어 초기화</div>
+      <small id="wx_count"></small>
+    </div></div>`;
+  const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
+  if (host) {
+    host.insertAdjacentHTML('beforeend', panel);
+    const on = document.getElementById('wx_on'), au = document.getElementById('wx_auto'), cnt = document.getElementById('wx_count');
+    const upd = () => { cnt.textContent = `내장 ${Object.keys(D).length}개 + 학습 ${Object.keys(extra).length}개`; };
+    on.checked = CFG.ON; au.checked = CFG.AUTO_SCAN; upd();
+    on.onchange = () => { CFG.ON = on.checked; saveCfg(); document.body.classList.toggle('wx-off', !CFG.ON); run(); };
+    au.onchange = () => { CFG.AUTO_SCAN = au.checked; saveCfg(); };
+    document.getElementById('wx_reset').onclick = () => {
+      extra = {};
+      try { localStorage.removeItem('wx_extra'); } catch {}
+      rebuild();
+      document.querySelectorAll('.wx').forEach(s => s.replaceWith(document.createTextNode(s.textContent)));
+      run(); upd();
+    };
+  }
+  document.body.classList.toggle('wx-off', !CFG.ON);
+  try { toastr.success('무협 용어 사전이 켜졌어요'); } catch {}
 } catch (e) {
-  console.error('[용어 사전]', e);
-  try { toastr.error('용어 사전 오류: ' + e.message); } catch {}
+  console.error('[무협 용어 사전]', e);
+  try { toastr.error('무협 용어 사전 오류: ' + e.message); } catch {}
 } })();
