@@ -896,6 +896,7 @@
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  const JOSA = /^(?:들|님|군|씨)?(?:에게서|으로서|으로써|으로부터|에서부터|께서는|께서도|에게는|에게도|에게만|한테는|한테도|한테서|으로는|으로도|으로만|으로의|에서는|에서도|에서만|이라는|이라고|이라면|이라며|이라서|이나마|조차도|까지도|부터도|께서|에게|한테|에서|으로|로서|로써|부터|까지|마저|조차|밖에|처럼|같이|보다|대로|만큼|마다|이랑|이나|라도|이라도|이란|이며|이고|이다|이라|이야|이여|이든|이든지|인지|인가|만의|만은|만도|만이|만을|로의|로는|로도|로만|과의|와는|과는|와도|과도|에는|에도|에만|은|는|이|가|을|를|의|에|로|와|과|도|만|랑|께|뿐|쯤|씩|나|며|고|다|라|란|야|아|여|든|인|일|임)?(?=$|[^가-힣])/;
   const dictionaryText = value => {
     if (typeof value !== 'string') return '';
     const endings = {
@@ -974,7 +975,11 @@
       let last = 0, m;
       pattern.lastIndex = 0;
       while ((m = pattern.exec(t))) {
-        if (m.index > last) f.append(t.slice(last, m.index));
+        const start = m.index, end = start + m[0].length;
+        const prev = start > 0 ? t[start - 1] : '';
+        const tail = t.slice(end);
+        if ((prev && /[가-힣]/.test(prev)) || (tail && /[가-힣]/.test(tail[0]) && !JOSA.test(tail))) continue;
+        if (start > last) f.append(t.slice(last, start));
         const s = document.createElement('span');
         s.className = uncertain ? 'wx-ambiguous' : pending ? 'wx-candidate' : 'wx';
         const key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
@@ -987,8 +992,9 @@
         } else if (!uncertain) s.dataset.c = ALL[key][0];
         s.textContent = m[0];
         f.append(s);
-        last = m.index + m[0].length;
+        last = end;
       }
+      if (!last) return;
       f.append(t.slice(last));
       n.replaceWith(f);
     });
@@ -1175,6 +1181,12 @@
     #chat .wx-lookup-result { margin-top: .4rem; overflow-wrap: anywhere; }
     #chat .mes_text .wx[data-c="선협"], #chat .mes_text .wx-n[data-c="선협"] { color: #a875d4; text-decoration: underline dotted; text-underline-offset: .18em; background-color: rgba(151, 91, 214, .14); cursor: pointer; }
     #chat .mes_text .wx[data-c="삼국지"] { text-decoration: underline dotted; text-decoration-color: #c08b22; text-underline-offset: .18em; background-color: rgba(214, 158, 36, .17); cursor: pointer; }
+    .wx-dlist { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; padding-right: 2px; }
+    .wx-dlist .wx-erow { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid rgba(128,128,128,.22); border-radius: 10px; font-size: .86rem; }
+    .wx-dlist .wx-ehead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+    .wx-dlist .wx-ecat { font-size: .72rem; padding: 1px 7px; border-radius: 99px; background: rgba(128,128,128,.16); opacity: .85; }
+    .wx-dlist .wx-hanja { opacity: .65; font-size: .82em; }
+    .wx-dlist small { opacity: .78; font-size: .78rem; line-height: 1.4; min-height: 0; }
   `;
   document.head.append(lookupStyle);
 
@@ -1295,6 +1307,20 @@
         <div class="wx-row"><div><b>삼국지 용어</b><small id="wx_d2"></small></div><label class="wx-sw"><input type="checkbox" id="wx_sam"><i></i></label></div>
         <div class="wx-row"><div><b>선협 용어</b><small id="wx_d3"></small></div><label class="wx-sw"><input type="checkbox" id="wx_xian"><i></i></label></div>
       </div>
+      <details class="wx-card wx-det" id="wx_dict_det">
+        <summary>📖 사전 찾아보기 · 검색<span id="wx_dtotal"></span></summary>
+        <div class="wx-add">
+          <input class="text_pole" id="wx_q" placeholder="용어, 한자, 뜻, 분류 검색 (예: 내공, 적벽, 영근)">
+          <div class="wx-seg" id="wx_df">
+            <button type="button" data-f="all" class="on">전체</button>
+            <button type="button" data-f="wuxia">무협</button>
+            <button type="button" data-f="sam">삼국지</button>
+            <button type="button" data-f="xian">선협</button>
+          </div>
+          <small id="wx_dinfo"></small>
+          <div class="wx-dlist" id="wx_dlist"></div>
+        </div>
+      </details>
       <details class="wx-card wx-det">
         <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
         <div class="wx-add">
@@ -1335,6 +1361,7 @@
       q('wx_d1').textContent = `수록 용어 ${x}개`;
       q('wx_d2').textContent = `수록 용어 ${y}개`;
       q('wx_d3').textContent = `수록 용어 ${z}개`;
+      q('wx_dtotal').textContent = `${x + y + z}개`;
       const en = Object.keys(extra).length;
       q('wx_ecount').textContent = en ? `${en}개` : '';
       const n = Object.keys(mine).length;
@@ -1417,6 +1444,83 @@
     connectBtn.onclick = () => checkModel(true);
     testBtn.onclick = () => checkModel(false);
     const saveMine = () => { try { localStorage.setItem('wx_mine', JSON.stringify(mine)); } catch {} };
+    let dictFilter = 'all';
+    let dictLimit = 80;
+    const renderDict = (resetLimit = true) => {
+      const det = q('wx_dict_det');
+      if (!det || !det.open) return;
+      if (resetLimit) dictLimit = 80;
+      const box = q('wx_dlist');
+      const info = q('wx_dinfo');
+      const kw = (q('wx_q').value || '').trim().toLowerCase();
+      const all = { ...extra, ...D, ...mine };
+      let keys = Object.keys(all).filter(k => {
+        const [c, h, m, note] = all[k];
+        if (dictFilter === 'wuxia' && (c === '삼국지' || c === '선협')) return false;
+        if (dictFilter === 'sam' && c !== '삼국지') return false;
+        if (dictFilter === 'xian' && c !== '선협') return false;
+        if (!kw) return true;
+        return k.toLowerCase().includes(kw) || (h || '').toLowerCase().includes(kw) || c.toLowerCase().includes(kw) || (m || '').toLowerCase().includes(kw) || (note || '').toLowerCase().includes(kw);
+      });
+      keys.sort((a, b) => a.localeCompare(b, 'ko'));
+      info.textContent = kw ? `검색 결과 ${keys.length}개` : `총 ${keys.length}개`;
+      box.textContent = '';
+      if (!keys.length) {
+        const empty = document.createElement('small');
+        empty.textContent = '일치하는 용어가 없습니다.';
+        box.append(empty);
+        return;
+      }
+      const frag = document.createDocumentFragment();
+      keys.slice(0, dictLimit).forEach(k => {
+        const [c, h, m, note] = all[k];
+        const row = document.createElement('div');
+        row.className = 'wx-erow';
+        const head = document.createElement('div');
+        head.className = 'wx-ehead';
+        const term = document.createElement('b');
+        term.textContent = k;
+        head.append(term);
+        if (h) {
+          const hj = document.createElement('span');
+          hj.className = 'wx-hanja';
+          hj.textContent = h;
+          head.append(hj);
+        }
+        const cat = document.createElement('span');
+        cat.className = 'wx-ecat';
+        cat.textContent = c;
+        head.append(cat);
+        if (mine[k] || extra[k]) {
+          const src = document.createElement('span');
+          src.className = 'wx-ecat';
+          src.textContent = mine[k] ? '내 용어' : '학습';
+          head.append(src);
+        }
+        const desc = document.createElement('small');
+        desc.textContent = m + (note ? ` (${note})` : '');
+        row.append(head, desc);
+        frag.append(row);
+      });
+      if (keys.length > dictLimit) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'wx-btn';
+        more.textContent = `더 보기 (${keys.length - dictLimit}개 남음)`;
+        more.onclick = () => { dictLimit += 100; renderDict(false); };
+        frag.append(more);
+      }
+      box.append(frag);
+    };
+    q('wx_dict_det').addEventListener('toggle', () => { if (q('wx_dict_det').open) renderDict(true); });
+    q('wx_q').oninput = () => renderDict(true);
+    q('wx_df').onclick = e => {
+      const b = e.target.closest('button[data-f]');
+      if (!b) return;
+      dictFilter = b.dataset.f;
+      q('wx_df').querySelectorAll('button').forEach(x => x.classList.toggle('on', x.dataset.f === dictFilter));
+      renderDict(true);
+    };
     const renderMine = () => {
       const box = q('wx_mine');
       box.textContent = '';
@@ -1428,7 +1532,7 @@
         const x = document.createElement('button');
         x.type = 'button';
         x.textContent = '삭제';
-        x.onclick = () => { delete mine[k]; saveMine(); redo(); renderMine(); upd(); };
+        x.onclick = () => { delete mine[k]; saveMine(); redo(); renderMine(); renderDict(false); upd(); };
         row.append(t, x);
         box.append(row);
       });
@@ -1472,7 +1576,7 @@
           saveMine();
           delete extra[k];
           saveExtra();
-          redo(); renderMine(); renderExtra(); upd();
+          redo(); renderMine(); renderExtra(); renderDict(false); upd();
         };
         const delBtn = document.createElement('button');
         delBtn.type = 'button';
@@ -1480,14 +1584,14 @@
         delBtn.onclick = () => {
           delete extra[k];
           saveExtra();
-          redo(); renderExtra(); upd();
+          redo(); renderExtra(); renderDict(false); upd();
         };
         acts.append(addBtn, delBtn);
         row.append(info, acts);
         box.append(row);
       });
     };
-    onExtraChange = () => { renderExtra(); upd(); };
+    onExtraChange = () => { renderExtra(); renderDict(false); upd(); };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); run(); };
     q('wx_wuxia').onchange = e => { CFG.WUXIA = e.target.checked; saveCfg(); sync(); redo(); };
@@ -1542,9 +1646,9 @@
       ['wx_k', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
       searchedCat = '';
       msg.textContent = `"${k}" 사전에 추가됨`;
-      redo(); renderMine(); upd();
+      redo(); renderMine(); renderDict(false); upd();
     };
-    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); renderExtra(); upd(); };
+    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); renderExtra(); renderDict(false); upd(); };
     sync(); upd(); renderMine(); renderExtra(); fillProf();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
