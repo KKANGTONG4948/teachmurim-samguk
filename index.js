@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.5.0 — 변경 내역은 CHANGELOG.md
+// v1.5.1 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.5.0';
+  const VERSION = '1.5.1';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -244,6 +244,7 @@
       if (commonRe) walk(el, commonRe, null, true);
       notes(el);
       el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
+      markCjk(el);
       ensureMesButton(el);
     });
   };
@@ -445,6 +446,19 @@
     #chat .mes_text .wx[data-c="삼국지"] { text-decoration: underline dotted; text-decoration-color: #c08b22; text-underline-offset: .18em; background-color: rgba(214, 158, 36, .17); cursor: pointer; }
   `;
   document.head.append(lookupStyle);
+
+  // 띄어쓰기가 없는 중국어·일본어 문단은 단어 단위 줄바꿈(keep-all)을 쓰면 문장 전체가 한 단어가 되어
+  // 양쪽 정렬 테마에서 글자 사이가 벌어진다 → 그런 문단만 일반 줄바꿈으로 되돌린다 (화면 표시만, 원문은 그대로)
+  const CJK_RUN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]{4,}/;
+  function markCjk(textEl) {
+    const blocks = textEl.querySelectorAll(':scope > p, :scope > div, :scope > li, :scope > blockquote, :scope > ul > li, :scope > ol > li, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > pre');
+    if (blocks.length) {
+      textEl.classList.remove('wx-cjk');
+      blocks.forEach(b => b.classList.toggle('wx-cjk', CJK_RUN.test(b.textContent)));
+    } else {
+      textEl.classList.toggle('wx-cjk', CJK_RUN.test(textEl.textContent));
+    }
+  }
 
   function ensureMesButton(textEl) {
     const box = textEl.closest('.mes')?.querySelector('.extraMesButtons');
