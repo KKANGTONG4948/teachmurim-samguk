@@ -78,7 +78,7 @@ body.wx-off .wx-mes-btn{display:none}
 /* ═══════════════ 설정 패널 ═══════════════ */
 .wx-drawer{--wx-a:#b5473a;--wx-a2:#c95a4b;--wx-line:rgba(128,128,128,.24);--wx-soft:rgba(128,128,128,.08)}
 .wx-drawer .wx-brand{display:inline-flex;align-items:center;gap:8px;min-width:0}
-.wx-drawer .wx-seal{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--wx-a);color:#fff;font:700 15px/1 "Noto Serif KR","Batang",serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.wx-drawer .wx-seal{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1.5px solid var(--wx-a);border-radius:50%;background:transparent;color:inherit;font:700 14px/1 "Noto Serif KR","Noto Serif CJK KR","Batang",serif}
 .wx-drawer .wx-vpill{padding:0 7px;border:1px solid var(--wx-line);border-radius:99px;font-size:.72em;font-weight:500;opacity:.75}
 .wx-drawer .wx-state{padding:0 8px;border-radius:99px;background:rgba(61,160,110,.18);color:#3da06e;font-size:.72em;font-weight:700}
 .wx-drawer .wx-state.off{background:var(--wx-soft);color:inherit;opacity:.6}
@@ -146,7 +146,7 @@ body.wx-off .wx-mes-btn{display:none}
 .wx-tip,.wx-desc{margin:0 4px;font-size:.8rem;line-height:1.55;opacity:.75}
 .wx-desc{margin:0;opacity:.8}
 .wx-tip i,.wx-desc i{margin-right:4px;color:var(--wx-a)}
-.wx-hanzi{font-family:"Noto Serif KR","Batang",serif;color:var(--wx-a)}
+.wx-hanzi{font-family:"Noto Serif KR","Batang",serif;font-weight:700;color:inherit}
 
 /* 입력 · 버튼 */
 .wx-set .text_pole{width:100%;margin:0;border-radius:11px;font-size:15px;line-height:1.45;padding:9px 12px;min-height:42px}
