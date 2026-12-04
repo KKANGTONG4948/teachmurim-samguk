@@ -1,114 +1,231 @@
+/* ═══════════════════════════════════════════════
+   무협 용어 사전 v1.5.0
+   - 채팅: 용어 색칠 · 각주
+   - 팝업(#wx-sheet): 용어 풀이 · 俠 용어 찾기
+   - 설정 패널(.wx-set): 테마(밝음/어두움)에 맞춰지는 중립색 + 인주색 포인트
+   ═══════════════════════════════════════════════ */
+
+/* ── 채팅 속 용어 ── */
 .wx{cursor:pointer;font-weight:600;border-bottom:1px dotted currentColor;-webkit-tap-highlight-color:transparent}
-.wx[data-c="무공"]{color:#e5675c}
-.wx[data-c="경지"]{color:#e6a23c}
-.wx[data-c="문파"]{color:#5aa9e6}
-.wx[data-c="호칭"]{color:#b48ae6}
-.wx[data-c="병기"]{color:#9aa5b1}
-.wx[data-c="강호"]{color:#4cc38a}
-.wx[data-c="무림인"]{color:#e68ab8}
-
-#wx-sheet{position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:min(92vw,460px);
-  background:#1c1f26;color:#e8e8e8;border:1px solid #3a3f4b;border-radius:14px;padding:14px 16px;
-  z-index:99999;box-shadow:0 8px 28px rgba(0,0,0,.55);display:none;font-size:.95rem;line-height:1.55}
-#wx-sheet.show{display:block}
-#wx-sheet .wx-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-#wx-sheet .wx-term{font-size:1.15rem;font-weight:700}
-#wx-sheet .wx-hanja{opacity:.7}
-#wx-sheet .wx-cat{margin-left:auto;font-size:.75rem;padding:2px 8px;border-radius:99px;background:#2d323d}
-#wx-sheet .wx-note{margin-top:8px;padding-top:8px;border-top:1px dashed #3a3f4b;opacity:.85;font-size:.88rem}
-
-#wx-ask{position:fixed;top:0;left:0;z-index:99999;display:none;padding:6px 11px;border-radius:99px;
-  border:1px solid #3a3f4b;background:#1c1f26;color:#e8e8e8;font-size:.84rem;box-shadow:0 4px 14px rgba(0,0,0,.5);cursor:pointer;white-space:nowrap}
-#wx-ask.show{display:block}
-
+.wx[data-c="무공"],.wx-n[data-c="무공"]{color:#e5675c}
+.wx[data-c="경지"],.wx-n[data-c="경지"]{color:#e6a23c}
+.wx[data-c="문파"],.wx-n[data-c="문파"]{color:#5aa9e6}
+.wx[data-c="호칭"],.wx-n[data-c="호칭"]{color:#b48ae6}
+.wx[data-c="병기"],.wx-n[data-c="병기"]{color:#9aa5b1}
+.wx[data-c="강호"],.wx-n[data-c="강호"]{color:#4cc38a}
+.wx[data-c="무림인"],.wx-n[data-c="무림인"]{color:#e68ab8}
+.wx[data-c="삼국지"],.wx-n[data-c="삼국지"]{color:#d4a017}
+.wx[data-c="선협"],.wx-n[data-c="선협"]{color:#a875d4}
 body.wx-off .wx{color:inherit!important;border-bottom:0;font-weight:inherit;pointer-events:none}
-body.wx-off #wx-ask{display:none!important}
-
-/* 각주 모드일 때는 탭 팝업 비활성화 시각 처리 */
 body.wx-mode-note .wx{cursor:default;border-bottom:0}
 body.wx-mode-note .wx-n{cursor:default}
 
-.wx[data-c="삼국지"]{color:#d4a017}
-.wx-n[data-c="무공"]{color:#e5675c}
-.wx-n[data-c="경지"]{color:#e6a23c}
-.wx-n[data-c="문파"]{color:#5aa9e6}
-.wx-n[data-c="호칭"]{color:#b48ae6}
-.wx-n[data-c="병기"]{color:#9aa5b1}
-.wx-n[data-c="강호"]{color:#4cc38a}
-.wx-n[data-c="무림인"]{color:#e68ab8}
-.wx-n[data-c="삼국지"]{color:#d4a017}
-
-#wx-sheet.yellow{background:#fff3b0;color:#3b2f00;border-color:#e6c200}
-#wx-sheet.yellow .wx-cat{background:#ffe066;color:#3b2f00}
-#wx-sheet.yellow .wx-note{border-top-color:#d9b800}
-.wx-n{font-size:.65em;cursor:pointer;vertical-align:super;margin-left:1px;font-weight:600}
-.wx-fn{margin-top:.9em;padding-top:.5em;border-top:1px dashed rgba(128,128,128,.55);font-size:.82em;line-height:1.65;opacity:.92}
+/* 각주 */
+.wx-n{font-size:.65em;cursor:pointer;vertical-align:super;margin-left:1px;font-weight:700}
+.wx-fn{margin-top:.9em;padding:.55em .8em;border-left:3px solid rgba(128,128,128,.45);border-radius:0 8px 8px 0;background:rgba(128,128,128,.08);font-size:.82em;line-height:1.65}
+.wx-fnrow+.wx-fnrow{margin-top:.15em}
+.wx-fnum{font-weight:800;margin-right:1px}
+.wx-fnhj{opacity:.65;margin-left:1px;font-family:"Noto Serif KR","Noto Serif CJK KR","Batang",serif}
 body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 
-.wx-set{--a:#3d8b7d;--line:rgba(128,128,128,.22);display:flex;flex-direction:column;gap:10px;padding:4px 0 8px}
-.wx-card{border:1px solid var(--line);border-radius:16px;background:rgba(128,128,128,.06);overflow:hidden}
-.wx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px}
-.wx-row+.wx-row{border-top:1px solid var(--line)}
-.wx-row b{display:block;font-size:.95rem;font-weight:600}
-.wx-row small,.wx-foot small{display:block;margin-top:2px;opacity:.6;font-size:.78rem}
-.wx-sw{position:relative;width:48px;height:29px;flex:none}
+/* ── 팝업 시트 (테마와 무관하게 읽기 쉬운 어두운 카드) ── */
+#wx-sheet{--wx-cat:#b5473a;position:fixed;left:50%;top:calc(env(safe-area-inset-top,0px) + 12px);transform:translateX(-50%);width:min(92vw,460px);max-height:min(72vh,580px);overflow:auto;
+  padding:16px 48px 16px 18px;border:1px solid #343944;border-top:4px solid var(--wx-cat);border-radius:16px;
+  background:linear-gradient(180deg,color-mix(in srgb,var(--wx-cat) 10%,#1b1e25),#1b1e25 64px);color:#ececec;
+  z-index:99999;box-shadow:0 14px 40px rgba(0,0,0,.5),0 2px 6px rgba(0,0,0,.3);display:none;font-size:.95rem;line-height:1.6;text-align:left;
+  transition:opacity .45s;opacity:1}
+#wx-sheet.show{display:block;animation:wx-in .16s ease-out}
+#wx-sheet.wx-fading{opacity:0}
+@keyframes wx-in{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
+#wx-sheet,#wx-sheet *{text-shadow:none;box-sizing:border-box}
+#wx-sheet .wx-close{position:absolute;top:10px;right:10px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#ececec;font-size:13px;line-height:30px;cursor:pointer}
+#wx-sheet .wx-close:hover{background:rgba(255,255,255,.18)}
+#wx-sheet .wx-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
+#wx-sheet .wx-term{font-size:1.2rem;font-weight:800;letter-spacing:-.2px}
+#wx-sheet .wx-hanja{font-family:"Noto Serif KR","Noto Serif CJK KR","Batang",serif;font-size:1rem;opacity:.72}
+#wx-sheet .wx-sub{font-size:.78rem;opacity:.55}
+#wx-sheet .wx-cat{margin-left:auto;padding:1px 9px;border-radius:99px;border:1px solid color-mix(in srgb,var(--wx-cat) 60%,transparent);background:color-mix(in srgb,var(--wx-cat) 20%,transparent);color:color-mix(in srgb,var(--wx-cat) 70%,#fff);font-size:.74rem;font-weight:700}
+#wx-sheet .wx-mean{font-size:.98rem}
+#wx-sheet .wx-note,#wx-sheet .wx-caution{margin-top:10px;padding:8px 11px;border-radius:10px;background:rgba(255,255,255,.055);font-size:.86rem;line-height:1.55;color:#cfd2d8}
+#wx-sheet .wx-note:before{content:"📝 "}
+#wx-sheet .wx-caution{background:rgba(230,162,60,.12);color:#f0cf96}
+#wx-sheet .wx-caution:before{content:"⚠️ "}
+
+/* 俠 용어 찾기 */
+#wx-sheet .wx-lookup-list{display:flex;flex-wrap:wrap;gap:6px;margin:6px 0 10px}
+#wx-sheet .wx-lookup-list small{opacity:.6}
+#wx-sheet .wx-lookup-form{display:flex;gap:6px;margin:0}
+#wx-sheet .wx-sinput{flex:1;min-width:0;width:auto;height:auto;margin:0;padding:9px 12px;border:1px solid #454b58!important;border-radius:11px;background:#11141a!important;color:#ececec!important;-webkit-text-fill-color:#ececec;caret-color:#ececec;font-family:inherit;font-size:16px;font-weight:400;line-height:1.4;outline:none;box-shadow:none}
+#wx-sheet .wx-sinput:focus{border-color:var(--wx-cat)!important;box-shadow:0 0 0 3px color-mix(in srgb,var(--wx-cat) 25%,transparent)}
+#wx-sheet .wx-sinput::placeholder{color:#7d828c!important;-webkit-text-fill-color:#7d828c;opacity:1}
+#wx-sheet .wx-sbtn{flex:none;width:auto;margin:0;padding:8px 14px;border:1px solid #454b58!important;border-radius:11px;background:#272c36!important;color:#ececec!important;font-family:inherit;font-size:14px;font-weight:700;line-height:1.4;cursor:pointer;box-shadow:none;filter:none;opacity:1;transition:background .15s}
+#wx-sheet .wx-sbtn:hover{background:#323846!important}
+#wx-sheet .wx-sbtn:disabled{opacity:.5;cursor:wait}
+#wx-sheet .wx-chipbtn{--wx-cat:#9aa5b1;padding:4px 11px 4px 9px;border-radius:99px;font-weight:600;font-size:13.5px}
+#wx-sheet .wx-chipbtn:before{content:"";display:inline-block;width:7px;height:7px;margin-right:6px;border-radius:50%;background:var(--wx-cat);vertical-align:1px}
+#wx-sheet .wx-lookup-result{margin:10px 0;min-height:0;overflow-wrap:anywhere;font-size:.92rem;color:#cfd2d8}
+#wx-sheet .wx-lookup-result:empty{display:none}
+#wx-sheet .wx-lookup-result.wx-err{color:#f0a196}
+#wx-sheet .wx-rcard{padding:11px 13px;border:1px solid #343944;border-left:3px solid var(--wx-cat);border-radius:12px;background:rgba(255,255,255,.04);color:#ececec}
+#wx-sheet .wx-rcard .wx-term{font-size:1.05rem}
+#wx-sheet .wx-analyze{display:block;width:100%;margin-top:10px;background:linear-gradient(135deg,#b5473a,#8f3327)!important;border-color:#b5473a!important;color:#fff!important}
+#wx-sheet .wx-analyze:hover{filter:brightness(1.08)}
+
+/* 메시지 메뉴의 俠 버튼 */
+.wx-mes-btn{font-family:"Noto Serif KR","Noto Serif CJK KR","Batang","바탕",serif!important;font-weight:700!important;font-style:normal;line-height:1}
+body.wx-off .wx-mes-btn{display:none}
+
+/* ═══════════════ 설정 패널 ═══════════════ */
+.wx-drawer{--wx-a:#b5473a;--wx-a2:#c95a4b;--wx-line:rgba(128,128,128,.24);--wx-soft:rgba(128,128,128,.08)}
+.wx-drawer .wx-brand{display:inline-flex;align-items:center;gap:8px;min-width:0}
+.wx-drawer .wx-seal{flex:none;display:inline-flex;align-items:center;justify-content:center;width:24px;height:24px;border-radius:6px;background:var(--wx-a);color:#fff;font:700 15px/1 "Noto Serif KR","Batang",serif;box-shadow:inset 0 0 0 1.5px rgba(255,255,255,.35)}
+.wx-drawer .wx-vpill{padding:0 7px;border:1px solid var(--wx-line);border-radius:99px;font-size:.72em;font-weight:500;opacity:.75}
+.wx-drawer .wx-state{padding:0 8px;border-radius:99px;background:rgba(61,160,110,.18);color:#3da06e;font-size:.72em;font-weight:700}
+.wx-drawer .wx-state.off{background:var(--wx-soft);color:inherit;opacity:.6}
+
+.wx-set{display:flex;flex-direction:column;gap:10px;padding:6px 0 10px}
+.wx-set button{font-family:inherit}
+.wx-set.wx-disabled .wx-pane{opacity:.5;pointer-events:none}
+
+.wx-hero{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:13px 14px;border-radius:16px;border:1px solid color-mix(in srgb,var(--wx-a) 35%,var(--wx-line));background:linear-gradient(135deg,color-mix(in srgb,var(--wx-a) 14%,transparent),transparent 70%)}
+.wx-hero b{display:block;font-size:1rem}
+.wx-hero small{display:block;margin-top:1px;font-size:.78rem;opacity:.65}
+
+/* 탭 */
+.wx-tabs{display:flex;gap:3px;padding:4px;border-radius:14px;background:var(--wx-soft);border:1px solid var(--wx-line);overflow-x:auto;scrollbar-width:none}
+.wx-tabs::-webkit-scrollbar{display:none}
+.wx-tabs button{flex:1 0 auto;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:54px;margin:0;padding:8px 6px 7px;border:0;border-radius:10px;background:transparent;color:inherit;font-size:.78rem;font-weight:600;opacity:.62;cursor:pointer;transition:background .15s,opacity .15s}
+.wx-tabs button i{font-size:.95rem}
+.wx-tabs button:hover{opacity:.9}
+.wx-tabs button.on{opacity:1;background:var(--wx-a);color:#fff;box-shadow:0 2px 8px color-mix(in srgb,var(--wx-a) 40%,transparent)}
+.wx-pane{display:none;flex-direction:column;gap:10px;animation:wx-fade .18s ease-out}
+.wx-pane.on{display:flex}
+@keyframes wx-fade{from{opacity:0;transform:translateY(3px)}to{opacity:1;transform:none}}
+
+.wx-lab{display:flex;align-items:center;gap:6px;margin:4px 4px -4px;font-size:.76rem;font-weight:700;letter-spacing:.02em;opacity:.62}
+.wx-count{padding:0 7px;border-radius:99px;background:var(--wx-soft);font-size:.95em}
+.wx-count:empty{display:none}
+.wx-card{border:1px solid var(--wx-line);border-radius:16px;background:var(--wx-soft);overflow:hidden}
+.wx-pad{padding:12px 14px;display:flex;flex-direction:column;gap:9px}
+.wx-row{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:12px 14px}
+.wx-row+.wx-row{border-top:1px solid var(--wx-line)}
+.wx-row b{display:block;font-size:.95rem;font-weight:700}
+.wx-row small{display:block;margin-top:2px;opacity:.62;font-size:.78rem;line-height:1.45}
+.wx-dict{display:flex;align-items:center;gap:10px}
+.wx-ddot{flex:none;width:10px;height:10px;border-radius:50%;background:var(--wx-cat);box-shadow:0 0 0 3px color-mix(in srgb,var(--wx-cat) 22%,transparent)}
+
+/* 스위치 */
+.wx-sw{position:relative;width:46px;height:28px;flex:none;margin:0}
 .wx-sw input{position:absolute;inset:0;width:100%;height:100%;opacity:0;margin:0;cursor:pointer;z-index:1}
-.wx-sw i{position:absolute;inset:0;border-radius:99px;background:rgba(128,128,128,.4);transition:.2s}
-.wx-sw i::after{content:"";position:absolute;top:3px;left:3px;width:23px;height:23px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
-.wx-sw input:checked+i{background:var(--a)}
-.wx-sw input:checked+i::after{transform:translateX(19px)}
-.wx-lab{font-size:.74rem;font-weight:600;opacity:.6;margin:6px 4px -2px}
-.wx-seg{display:flex;gap:4px;padding:4px;border-radius:14px;background:rgba(128,128,128,.14)}
-.wx-seg button{flex:1;padding:10px 6px;border:0;border-radius:11px;background:transparent;color:inherit;font-size:.88rem;cursor:pointer;transition:.15s}
-.wx-seg button.on{background:var(--a);color:#fff;font-weight:600;box-shadow:0 2px 8px rgba(61,139,125,.45)}
-.wx-chips{display:flex;gap:8px}
-.wx-chip{flex:1;padding:11px 8px;border-radius:14px;border:1.5px solid var(--line);background:transparent;color:inherit;opacity:.55;font-size:.9rem;cursor:pointer;transition:.15s}
-.wx-chip.on{opacity:1;border-color:var(--a);background:rgba(61,139,125,.16);font-weight:600}
-.wx-det summary{list-style:none;display:flex;justify-content:space-between;align-items:center;padding:13px 14px;font-weight:600;font-size:.92rem;cursor:pointer}
-.wx-det summary::-webkit-details-marker{display:none}
-.wx-det summary span{opacity:.6;font-weight:400;font-size:.85rem}
-.wx-det[open] summary{border-bottom:1px solid var(--line)}
-.wx-add{display:flex;flex-direction:column;gap:8px;padding:12px 14px 14px}
-.wx-add .text_pole{width:100%;margin:0;box-sizing:border-box;border-radius:12px}
-.wx-add small{opacity:.7;font-size:.8rem;min-height:1em}
+.wx-sw i{position:absolute;inset:0;border-radius:99px;background:rgba(128,128,128,.42);transition:.2s}
+.wx-sw i:after{content:"";position:absolute;top:3px;left:3px;width:22px;height:22px;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.3);transition:.2s}
+.wx-sw input:checked+i{background:var(--wx-a)}
+.wx-sw input:checked+i:after{transform:translateX(18px)}
+.wx-sw input:focus-visible+i{outline:2px solid var(--wx-a);outline-offset:2px}
+.wx-sw-lg{width:52px;height:31px}.wx-sw-lg i:after{width:25px;height:25px}.wx-sw-lg input:checked+i:after{transform:translateX(21px)}
+
+/* 표시 방식 카드 */
+.wx-modes{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.wx-modes button{display:flex;flex-direction:column;align-items:flex-start;gap:2px;margin:0;padding:10px 11px 11px;border:1.5px solid var(--wx-line);border-radius:14px;background:var(--wx-soft);color:inherit;text-align:left;cursor:pointer;transition:border-color .15s,background .15s}
+.wx-modes button.on{border-color:var(--wx-a);background:color-mix(in srgb,var(--wx-a) 10%,transparent)}
+.wx-modes b{font-size:.9rem}
+.wx-modes small{font-size:.74rem;opacity:.6;line-height:1.4}
+.wx-mprev{position:relative;display:block;width:100%;min-height:58px;margin-bottom:6px;padding:26px 8px 6px;border-radius:9px;background:rgba(128,128,128,.13);font-size:.78rem;line-height:1.4}
+.wx-mprev u{color:#e5675c;font-weight:700;text-underline-offset:2px}
+.wx-mprev sup{color:#e5675c;font-size:.7em;font-weight:700}
+.wx-mcard{position:absolute;top:5px;left:8px;right:8px;padding:2px 7px;border-radius:6px;border-top:2px solid #e5675c;background:#1b1e25;color:#ececec;font-size:.68rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-mline{display:block;margin-top:4px;padding-top:3px;border-top:1px dashed rgba(128,128,128,.5);font-size:.66rem;opacity:.75;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.wx-mprev:has(.wx-mline){padding-top:9px}
+
+/* 색상 안내 */
+.wx-legend{display:flex;flex-wrap:wrap;gap:6px}
+.wx-legend span{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 8px;border-radius:99px;border:1px solid color-mix(in srgb,var(--wx-cat) 45%,transparent);background:color-mix(in srgb,var(--wx-cat) 12%,transparent);color:var(--wx-cat);font-size:.76rem;font-weight:700}
+.wx-legend span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--wx-cat)}
+.wx-legend .wx-lg-cand{--wx-cat:#9b5ab6;border-style:dashed}
+
+.wx-tip,.wx-desc{margin:0 4px;font-size:.8rem;line-height:1.55;opacity:.75}
+.wx-desc{margin:0;opacity:.8}
+.wx-tip i,.wx-desc i{margin-right:4px;color:var(--wx-a)}
+.wx-hanzi{font-family:"Noto Serif KR","Batang",serif;color:var(--wx-a)}
+
+/* 입력 · 버튼 */
+.wx-set .text_pole{width:100%;margin:0;border-radius:11px;font-size:15px;line-height:1.45;padding:9px 12px;min-height:42px}
+.wx-set textarea.text_pole{min-height:64px;resize:vertical}
+.wx-set select.text_pole{padding-right:30px}
+.wx-search{position:relative}
+.wx-search i{position:absolute;left:12px;top:50%;transform:translateY(-50%);opacity:.45;font-size:.85rem;pointer-events:none}
+.wx-search .text_pole{padding-left:34px}
 .wx-search-row{display:flex;gap:6px;align-items:stretch}
 .wx-search-row .text_pole{flex:1;min-width:0}
-.wx-search-btn{flex:none;padding:0 14px;border-radius:12px;border:1px solid var(--a);background:rgba(61,139,125,.16);color:inherit;font-size:.86rem;font-weight:600;cursor:pointer;white-space:nowrap}
-.wx-search-btn:disabled{opacity:.5;cursor:wait}
-.wx-btn{width:100%;padding:12px;border-radius:12px;border:1px solid var(--line);background:transparent;color:inherit;font-size:.92rem;cursor:pointer}
-.wx-primary{background:var(--a);border-color:var(--a);color:#fff;font-weight:600}
-.wx-mine{display:flex;flex-direction:column;gap:6px}
-.wx-mrow{display:flex;align-items:center;justify-content:space-between;gap:8px;padding:8px 12px;border:1px solid var(--line);border-radius:10px;font-size:.9rem}
-.wx-mrow button{padding:5px 12px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;cursor:pointer;flex:none}
-.wx-foot{display:flex;flex-direction:column;gap:2px;padding:0 4px}
-.wx-link{align-self:flex-start;padding:4px 0;border:0;background:none;color:inherit;opacity:.55;font-size:.8rem;text-decoration:underline;cursor:pointer}
+.wx-btns{display:flex;gap:8px;flex-wrap:wrap}
+.wx-btns .wx-btn{flex:1}
+.wx-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0;padding:10px 12px;border-radius:12px;border:1px solid var(--wx-line);background:var(--wx-soft);color:inherit;font-size:.9rem;font-weight:600;cursor:pointer;transition:filter .15s,background .15s}
+.wx-btn:hover{background:rgba(128,128,128,.16)}
+.wx-btn:disabled{opacity:.5;cursor:wait}
+.wx-primary{background:var(--wx-a);border-color:var(--wx-a);color:#fff}
+.wx-primary:hover{background:var(--wx-a2)}
+.wx-ghost{flex:none;width:auto;white-space:nowrap;border-color:color-mix(in srgb,var(--wx-a) 55%,transparent);color:var(--wx-a2);background:color-mix(in srgb,var(--wx-a) 10%,transparent)}
+.wx-link{align-self:center;margin:2px 0 0;padding:4px 8px;border:0;background:none;color:inherit;opacity:.5;font-size:.78rem;text-decoration:underline;cursor:pointer}
+.wx-link:hover{opacity:.8;color:#d9534f}
+.wx-msg{min-height:0;font-size:.8rem;opacity:.85}
+.wx-msg:empty{display:none}
+.wx-msg[data-state="ok"]{color:#3da06e;opacity:1}
+.wx-msg[data-state="err"]{color:#d9534f;opacity:1}
+.wx-msg[data-state="busy"]{opacity:.6}
+.wx-info{font-size:.76rem;opacity:.6}
 
+/* 알약 필터 · 분류 칩 */
+.wx-pills{display:flex;gap:5px;flex-wrap:wrap}
+.wx-pills button,.wx-chip{margin:0;padding:5px 13px;border-radius:99px;border:1px solid var(--wx-line);background:transparent;color:inherit;font-size:.82rem;font-weight:600;opacity:.7;cursor:pointer;transition:.15s}
+.wx-pills button.on,.wx-chip.on{opacity:1;border-color:var(--wx-a);background:var(--wx-a);color:#fff}
+.wx-chips{display:flex;gap:6px;flex-wrap:wrap}
+.wx-chip{flex:1;min-width:4.5em;padding:8px}
+
+/* 목록 행 */
+.wx-dlist{display:flex;flex-direction:column;gap:6px;max-height:340px;overflow-y:auto;padding-right:2px}
+.wx-mine{display:flex;flex-direction:column;gap:6px}
+.wx-mine>small{padding:12px;border:1px dashed var(--wx-line);border-radius:12px;text-align:center;font-size:.8rem;opacity:.6}
+.wx-dlist>small{opacity:.6;text-align:center;padding:10px}
+.wx-erow,.wx-mrow{display:flex;flex-direction:column;gap:5px;padding:10px 12px;border:1px solid var(--wx-line);border-radius:12px;background:var(--wx-soft);font-size:.86rem}
+.wx-mrow{flex-direction:row;align-items:center;justify-content:space-between}
+.wx-mrow>span{min-width:0;font-weight:700;overflow-wrap:anywhere}
+.wx-einfo{display:flex;flex-direction:column;gap:3px}
+.wx-ehead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
+.wx-ehead b{font-size:.95rem}
+.wx-ehead .wx-hanja{font-family:"Noto Serif KR","Batang",serif;opacity:.6;font-size:.85em}
+.wx-ecat{--wx-cat:#9aa5b1;padding:0 8px;border-radius:99px;background:color-mix(in srgb,var(--wx-cat) 16%,transparent);color:var(--wx-cat);font-size:.7rem;font-weight:700}
+.wx-erow small,.wx-einfo small{opacity:.75;font-size:.8rem;line-height:1.5}
+.wx-eacts{display:flex;gap:6px;justify-content:flex-end;flex:none}
+.wx-eacts button,.wx-mrow button{margin:0;padding:4px 11px;border-radius:9px;border:1px solid var(--wx-line);background:transparent;color:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
+.wx-eacts button:hover{background:rgba(128,128,128,.14)}
+.wx-eacts .wx-eadd{border-color:var(--wx-a);background:color-mix(in srgb,var(--wx-a) 12%,transparent);color:var(--wx-a2)}
 .wx-hide{display:none}
 
-.wx-erow{display:flex;flex-direction:column;gap:6px;padding:9px 11px;border:1px solid var(--line);border-radius:10px;font-size:.88rem}
-.wx-einfo{display:flex;flex-direction:column;gap:2px}
-.wx-ehead{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-.wx-ecat{font-size:.72rem;padding:1px 7px;border-radius:99px;background:rgba(128,128,128,.16);opacity:.8}
-.wx-einfo small{opacity:.75;font-size:.78rem;line-height:1.4;min-height:0}
-.wx-eacts{display:flex;gap:6px;justify-content:flex-end}
-.wx-eacts button{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-size:.78rem;cursor:pointer}
-.wx-eacts .wx-eadd{border-color:var(--a);background:rgba(61,139,125,.14);font-weight:600}
+@media (max-width:420px){
+  .wx-modes{grid-template-columns:1fr 1fr;gap:6px}
+  .wx-tabs button{min-width:48px;font-size:.72rem}
+  .wx-search-row{flex-wrap:wrap}.wx-ghost{width:100%}
+}
 
-/* v1.3.0: 팝업 닫기 버튼·서서히 사라짐·용어 찾기 창 */
-#wx-sheet{max-height:min(70vh,560px);overflow:auto;transition:opacity .45s;opacity:1;padding-right:40px}
-#wx-sheet.wx-fading{opacity:0}
-#wx-sheet .wx-close{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(128,128,128,.22);color:inherit;font-size:14px;line-height:30px;padding:0;cursor:pointer}
-#wx-sheet .wx-lookup-list{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-#wx-sheet .wx-lookup-list .menu_button,#wx-sheet .wx-lookup-form .menu_button,#wx-sheet .wx-analyze{width:auto;margin:0;padding:5px 10px}
-#wx-sheet .wx-lookup-list small{opacity:.7}
-#wx-sheet .wx-lookup-form{display:flex;gap:6px}
-#wx-sheet .wx-lookup-form input{flex:1;min-width:0;margin:0}
-#wx-sheet .wx-lookup-result{margin:8px 0;min-height:1.2em;overflow-wrap:anywhere}
-#wx-sheet .wx-analyze{display:block;width:100%;margin-top:4px}
-#wx-sheet .wx-analyze:disabled,#wx-sheet .wx-lookup-form button:disabled{opacity:.5;cursor:wait}
+/* ═══════════════ 줄바꿈: 단어 중간에서 끊기지 않게 ═══════════════ */
+body.wx-keepall #chat .mes_text{word-break:keep-all;overflow-wrap:anywhere}
+#chat .wx,#chat .wx-candidate,#chat .wx-ambiguous{white-space:nowrap}
+#wx-sheet,.wx-set{word-break:keep-all;overflow-wrap:anywhere}
 
-/* v1.2.1: 칩 3개(무협/삼국지/선협) 좁은 화면 대응, 내 용어 행 버튼 묶음 */
-.wx-chips{flex-wrap:wrap}
-.wx-chip{min-width:4.5em}
-.wx-mrow .wx-eacts{flex:none}
-.wx-mrow>span{min-width:0;overflow-wrap:anywhere}
+/* ═══════════════ 라이트 테마 팝업 ═══════════════ */
+body.wx-theme-light #wx-sheet{border-color:#e7dfe3;background:linear-gradient(180deg,color-mix(in srgb,var(--wx-cat) 9%,#fffdfc),#fffdfc 64px);color:#2b2a30;box-shadow:0 14px 40px rgba(60,40,50,.18),0 2px 6px rgba(60,40,50,.08)}
+body.wx-theme-light #wx-sheet .wx-close{background:rgba(0,0,0,.06);color:#55525a}
+body.wx-theme-light #wx-sheet .wx-close:hover{background:rgba(0,0,0,.1)}
+body.wx-theme-light #wx-sheet .wx-cat{color:color-mix(in srgb,var(--wx-cat) 70%,#000);background:color-mix(in srgb,var(--wx-cat) 14%,transparent)}
+body.wx-theme-light #wx-sheet .wx-note{background:rgba(0,0,0,.035);color:#4d4a52}
+body.wx-theme-light #wx-sheet .wx-caution{background:rgba(230,162,60,.14);color:#8a5a10}
+body.wx-theme-light #wx-sheet .wx-sinput{border-color:#dcd4d8!important;background:#fff!important;color:#2b2a30!important;-webkit-text-fill-color:#2b2a30;caret-color:#2b2a30}
+body.wx-theme-light #wx-sheet .wx-sinput::placeholder{color:#a19ca3!important;-webkit-text-fill-color:#a19ca3}
+body.wx-theme-light #wx-sheet .wx-sbtn{border-color:#e0d9dc!important;background:#f6f3f4!important;color:#2b2a30!important}
+body.wx-theme-light #wx-sheet .wx-sbtn:hover{background:#eee9eb!important}
+body.wx-theme-light #wx-sheet .wx-analyze{background:linear-gradient(135deg,#c4513f,#a63d30)!important;border-color:#b5473a!important;color:#fff!important}
+body.wx-theme-light #wx-sheet .wx-lookup-result{color:#4d4a52}
+body.wx-theme-light #wx-sheet .wx-lookup-result.wx-err{color:#c0392b}
+body.wx-theme-light #wx-sheet .wx-rcard{border-color:#ebe4e7;background:#fff;color:#2b2a30}
+body.wx-theme-light .wx-mcard{background:#fff;color:#2b2a30;box-shadow:0 1px 4px rgba(0,0,0,.12)}
+.wx-theme button{flex:1}
