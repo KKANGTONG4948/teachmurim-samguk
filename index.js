@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.3.0 — 변경 내역은 CHANGELOG.md
+// v1.3.1 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.3.0';
+  const VERSION = '1.3.1';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const notify = (type, text) => { try { toastr[type](text); } catch {} };
@@ -429,9 +429,13 @@
   function ensureMesButton(textEl) {
     const box = textEl.closest('.mes')?.querySelector('.extraMesButtons');
     if (!box || box.querySelector('.wx-mes-btn')) return;
+    // 책 아이콘은 다른 확장과 겹치기 쉬워 '俠' 글자로 표시
     const b = document.createElement('div');
-    b.className = 'mes_button wx-mes-btn fa-solid fa-book-open interactable';
+    b.className = 'mes_button wx-mes-btn interactable';
+    b.textContent = '俠';
     b.title = '무협 용어 찾기';
+    b.setAttribute('role', 'button');
+    b.setAttribute('aria-label', '무협 용어 찾기');
     b.tabIndex = 0;
     box.prepend(b);
   }
@@ -441,10 +445,10 @@
     showSheet(
       '<div class="wx-head"><span class="wx-term">용어 찾기</span></div>' +
       '<div class="wx-lookup-list"></div>' +
-      '<form class="wx-lookup-form"><input class="text_pole" aria-label="찾을 용어" placeholder="예: 원본초" maxlength="20" required>' +
-      '<button type="submit" class="menu_button">검색</button></form>' +
+      '<form class="wx-lookup-form"><input class="wx-sinput" type="text" aria-label="찾을 용어" placeholder="예: 원본초" maxlength="20" autocomplete="off" required>' +
+      '<button type="submit" class="wx-sbtn">검색</button></form>' +
       '<div class="wx-lookup-result" role="status"></div>' +
-      '<button type="button" class="menu_button wx-analyze">✨ 이 메시지에서 새 용어 찾기 (모델 사용)</button>', 'lookup');
+      '<button type="button" class="wx-sbtn wx-analyze">✨ 이 메시지에서 새 용어 찾기 (모델 사용)</button>', 'lookup');
     sheet.classList.remove('yellow');
     sheet.dataset.term = '';
     const list = sheet.querySelector('.wx-lookup-list');
@@ -468,7 +472,7 @@
       for (const k of keys) {
         const button = document.createElement('button');
         button.type = 'button';
-        button.className = 'menu_button';
+        button.className = 'wx-sbtn wx-chipbtn';
         button.textContent = ALL[k]?.[0] === '선협' ? k + ' · 선협' : k;
         button.onclick = () => { if (ALL[k]) display(k); };
         list.append(button);

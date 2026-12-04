@@ -99,13 +99,21 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 #wx-sheet.wx-fading{opacity:0}
 #wx-sheet .wx-close{position:absolute;top:8px;right:8px;width:30px;height:30px;border:0;border-radius:50%;background:rgba(128,128,128,.22);color:inherit;font-size:14px;line-height:30px;padding:0;cursor:pointer}
 #wx-sheet .wx-lookup-list{display:flex;flex-wrap:wrap;gap:6px;margin:4px 0 8px}
-#wx-sheet .wx-lookup-list .menu_button,#wx-sheet .wx-lookup-form .menu_button,#wx-sheet .wx-analyze{width:auto;margin:0;padding:5px 10px}
 #wx-sheet .wx-lookup-list small{opacity:.7}
-#wx-sheet .wx-lookup-form{display:flex;gap:6px}
-#wx-sheet .wx-lookup-form input{flex:1;min-width:0;margin:0}
+#wx-sheet .wx-lookup-form{display:flex;gap:6px;margin:0}
+/* 테마(text_pole·menu_button) 색을 타지 않도록 창 안 요소는 색을 직접 지정 */
+#wx-sheet .wx-sinput{flex:1;min-width:0;width:auto;height:auto;margin:0;padding:8px 11px;border:1px solid #4a505d!important;border-radius:10px;background:#11141a!important;color:#e8e8e8!important;-webkit-text-fill-color:#e8e8e8;caret-color:#e8e8e8;font-family:inherit;font-size:16px;font-weight:400;line-height:1.4;outline:none;box-shadow:none}
+#wx-sheet .wx-sinput:focus{border-color:#7f8aa3!important}
+#wx-sheet .wx-sinput::placeholder{color:#7d828c!important;-webkit-text-fill-color:#7d828c;opacity:1}
+#wx-sheet .wx-sbtn{flex:none;width:auto;margin:0;padding:7px 13px;border:1px solid #4a505d!important;border-radius:10px;background:#2a2f3a!important;color:#e8e8e8!important;font-family:inherit;font-size:14px;font-weight:600;line-height:1.4;cursor:pointer;box-shadow:none;filter:none;opacity:1}
+#wx-sheet .wx-sbtn:hover{background:#353b48!important}
+#wx-sheet .wx-chipbtn{padding:5px 11px;font-weight:500}
 #wx-sheet .wx-lookup-result{margin:8px 0;min-height:1.2em;overflow-wrap:anywhere}
 #wx-sheet .wx-analyze{display:block;width:100%;margin-top:4px}
-#wx-sheet .wx-analyze:disabled,#wx-sheet .wx-lookup-form button:disabled{opacity:.5;cursor:wait}
+#wx-sheet .wx-sbtn:disabled{opacity:.5;cursor:wait}
+#wx-sheet,#wx-sheet *{text-shadow:none}
+/* 메시지 메뉴의 俠 버튼 */
+.wx-mes-btn{font-family:"Noto Serif KR","Noto Serif CJK KR","Batang","바탕",serif!important;font-weight:700!important;font-style:normal;line-height:1}
 
 /* v1.2.1: 칩 3개(무협/삼국지/선협) 좁은 화면 대응, 내 용어 행 버튼 묶음 */
 .wx-chips{flex-wrap:wrap}
