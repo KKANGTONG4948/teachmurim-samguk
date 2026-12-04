@@ -1176,17 +1176,42 @@
       }
       if (strict) throw new Error('연결 프로필을 사용할 수 없습니다.');
     }
+    // generateRaw는 결과에 사용자의 정규식 스크립트(AI 출력)를 적용해 JSON이 깨질 수 있으므로
+    // 가능하면 정규식을 거치지 않는 generateRawData + extractMessageFromData를 쓴다.
+    if (typeof c.generateRawData === 'function' && typeof c.extractMessageFromData === 'function') {
+      const data = await c.generateRawData({ prompt, systemPrompt: sys, responseLength: maxTokens });
+      const text = c.extractMessageFromData(data);
+      return typeof text === 'string' ? text : '';
+    }
     const g = c.generateRaw;
     if (strict && g.length <= 1) return await g({ prompt, systemPrompt: sys, responseLength: maxTokens });
-    try { return await g(strict ? { prompt, systemPrompt: sys, responseLength: maxTokens } : { prompt, systemPrompt: sys }); }
+    try { return await g({ prompt, systemPrompt: sys, responseLength: maxTokens }); }
     catch { return await g(prompt, null, false, false, sys); }
   }
   const parse = (t, a, b) => {
-    try {
-      const i = t.indexOf(a), j = t.lastIndexOf(b);
-      if (i < 0 || j < i) return null;
-      return JSON.parse(t.slice(i, j + 1));
-    } catch { return null; }
+    if (typeof t !== 'string') return null;
+    const body = t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?/gi, '');
+    const i = body.indexOf(a), j = body.lastIndexOf(b);
+    if (i < 0 || j < i) return null;
+    const raw = body.slice(i, j + 1);
+    try { return JSON.parse(raw); } catch {}
+    // 모델이 따옴표를 “ ”로 내보낸 경우 한 번 더 시도
+    try { return JSON.parse(raw.replace(/[“”„‟]/g, '"')); } catch { return null; }
+  };
+  // 실패 원인을 사용자에게 짧게 알려 준다
+  const failReason = err => {
+    const m = String(err?.message || err || '');
+    if (/빈 응답|No message generated/i.test(m)) return '모델 응답이 비었습니다 (최대 토큰·추론 모델 설정 확인)';
+    if (/형식/.test(m)) return '모델 응답이 JSON 형식이 아닙니다';
+    if (/abort|cancel/i.test(m)) return '생성이 중단되었습니다';
+    return '모델 연결 오류 (API 연결·프로필 확인)';
+  };
+  const askJson = async (prompt, open, close, options) => {
+    const reply = await ask(SYS, prompt, options);
+    if (typeof reply !== 'string' || !reply.trim()) throw new Error('빈 응답');
+    const data = parse(reply, open, close);
+    if (data == null) { console.warn('[무협 용어 사전] JSON 파싱 실패:', reply.slice(0, 500)); throw new Error('응답 형식 오류'); }
+    return data;
   };
   const SYS = '너는 무협·삼국지·선협 소설 용어 해설가다. 선협 고유 표현은 선협으로 분류한다. 삼국지의 정사와 연의 묘사가 다르면 구분한다. 경지 순서나 설정이 작품마다 다르면 각주에 밝힌다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 뜻(m)은 기존 사전처럼 「화살을 쏘는 병기.」「촉 지역(지금의 사천). 유비의 근거지.」처럼 핵심을 명사구로 쓴다. 각주(n)도 「적은 병력으로 큰 군세를 막는 데 쓰임.」처럼 짧게 쓴다. 용어의 뜻이나 사실은 그대로 유지한다. 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
@@ -1261,16 +1286,16 @@
       try {
         const prompt = '문맥: ' + around + '\n\n해설할 말: ' + k +
           '\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
-        const data = parse(await ask(SYS, prompt), '{', '}');
-        if (!data || !dictionaryText(data.m)) throw new Error('응답 형식 오류');
+        const data = await askJson(prompt, '{', '}', { maxTokens: 1500 });
+        if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
         addExtra(k, data);
         rebuild();
         run();
         refreshList();
         if (ALL[k]) display(k);
         else result.textContent = dictionaryText(data.m) + (dictionaryText(data.n) ? ' · ' + dictionaryText(data.n) : '');
-      } catch {
-        result.textContent = '해석 실패 · 사용 모델의 연결과 응답을 확인해 주세요.';
+      } catch (err) {
+        result.textContent = '해석 실패 · ' + failReason(err);
       } finally {
         submit.disabled = false;
       }
@@ -1297,7 +1322,7 @@
         CFG.SAM && '삼국지의 본명·자·별칭·관직·계책·지명',
         CFG.XIAN && '선협의 경지·영기·술법·법보·단약·종문'
       ].filter(Boolean).join(', ');
-      const arr = parse(await ask(SYS, `다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`), '[', ']');
+      const arr = await askJson(`다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`, '[', ']', { maxTokens: 3000 });
       if (!Array.isArray(arr) || ctx().chat[id] !== msg || msg.mes !== original) return;
       const terms = new Map();
       arr.forEach(o => {
@@ -1685,7 +1710,7 @@
       sbtn.disabled = true;
       msg.textContent = `"${k}" 모델에서 검색 중…`;
       try {
-        const o = parse(await ask(SYS, `해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`), '{', '}');
+        const o = await askJson(`해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`, '{', '}', { maxTokens: 1500 });
         if (!o || !o.m) throw new Error('응답 형식 오류');
         const meaning = dictionaryText(o.m);
         if (!meaning) throw new Error('응답 형식 오류');
@@ -1695,8 +1720,8 @@
         addGroup = groupOf(searchedCat);
         sync();
         msg.textContent = `"${k}" 검색 완료 — 확인 후 [사전에 추가]를 눌러주세요.`;
-      } catch {
-        msg.textContent = '검색 실패 — 사용 모델(연결 프로필)을 확인해 주세요.';
+      } catch (err) {
+        msg.textContent = '검색 실패 — ' + failReason(err);
       } finally {
         sbtn.disabled = false;
       }
