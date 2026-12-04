@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   무협 용어 사전 v1.5.0
+   무협 용어 사전 v1.5.1
    - 채팅: 용어 색칠 · 각주
    - 팝업(#wx-sheet): 용어 풀이 · 俠 용어 찾기
    - 설정 패널(.wx-set): 테마(밝음/어두움)에 맞춰지는 중립색 + 인주색 포인트
@@ -213,6 +213,8 @@ body.wx-off .wx-mes-btn{display:none}
 
 /* ═══════════════ 줄바꿈: 단어 중간에서 끊기지 않게 ═══════════════ */
 body.wx-keepall #chat .mes_text{word-break:keep-all;overflow-wrap:anywhere}
+/* 중국어·일본어 문단은 일반 줄바꿈 (keep-all이면 문장 전체가 한 단어로 취급돼 글자 사이가 벌어짐) */
+body.wx-keepall #chat .mes_text.wx-cjk,body.wx-keepall #chat .mes_text .wx-cjk{word-break:normal}
 #chat .wx,#chat .wx-candidate,#chat .wx-ambiguous{white-space:nowrap}
 #wx-sheet,.wx-set{word-break:keep-all;overflow-wrap:anywhere}
 
