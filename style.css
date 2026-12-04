@@ -93,3 +93,9 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 .wx-eacts{display:flex;gap:6px;justify-content:flex-end}
 .wx-eacts button{padding:4px 10px;border-radius:8px;border:1px solid var(--line);background:transparent;color:inherit;font-size:.78rem;cursor:pointer}
 .wx-eacts .wx-eadd{border-color:var(--a);background:rgba(61,139,125,.14);font-weight:600}
+
+/* v1.2.1: 칩 3개(무협/삼국지/선협) 좁은 화면 대응, 내 용어 행 버튼 묶음 */
+.wx-chips{flex-wrap:wrap}
+.wx-chip{min-width:4.5em}
+.wx-mrow .wx-eacts{flex:none}
+.wx-mrow>span{min-width:0;overflow-wrap:anywhere}

@@ -1,6 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
+// v1.2.1 — 변경 내역은 CHANGELOG.md
 // 용어 추가: D 안에 '용어':['분류','한자','뜻','각주(선택)'] 한 줄 추가
 (() => { try {
+  const VERSION = '1.2.1';
   const D = {
     // ── 무공 ──
     "내공": ["무공","內功","몸 안에 기를 쌓아 무공에 쓰는 힘.","내공의 양과 질에 따라 같은 무공도 위력이 달라짐."],
@@ -892,11 +894,13 @@
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   delete CFG.API;
   const saveCfg = () => { try { localStorage.setItem('wx_cfg', JSON.stringify(CFG)); } catch {} };
+  // 이전 버전이 localStorage에 평문으로 남긴 API 키를 즉시 지운다 (메모리에서만 지우면 설정을 바꿀 때까지 남음)
+  if (saved && typeof saved === 'object' && Object.hasOwn(saved, 'API')) saveCfg();
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-  const JOSA = /^(?:들|님|군|씨)?(?:에게서|으로서|으로써|으로부터|에서부터|께서는|께서도|에게는|에게도|에게만|한테는|한테도|한테서|으로는|으로도|으로만|으로의|에서는|에서도|에서만|이라는|이라고|이라면|이라며|이라서|이나마|조차도|까지도|부터도|께서|에게|한테|에서|으로|로서|로써|부터|까지|마저|조차|밖에|처럼|같이|보다|대로|만큼|마다|이랑|이나|라도|이라도|이란|이며|이고|이다|이라|이야|이여|이든|이든지|인지|인가|만의|만은|만도|만이|만을|로의|로는|로도|로만|과의|와는|과는|와도|과도|에는|에도|에만|은|는|이|가|을|를|의|에|로|와|과|도|만|랑|께|뿐|쯤|씩|나|며|고|다|라|란|야|아|여|든|인|일|임)?(?=$|[^가-힣])/;
+  const JOSA = /^(?:들|님|군|씨)?(?:이었습니다|이었지만|이었으나|이었는데|이었다|이었고|이었던|이었을|였습니다|였지만|였으나|였는데|이지만|이므로|이니까|이라도|였다|였고|였던|였을|인데|이니|에게서|으로서|으로써|으로부터|에서부터|께서는|께서도|에게는|에게도|에게만|한테는|한테도|한테서|으로는|으로도|으로만|으로의|에서는|에서도|에서만|이라는|이라고|이라면|이라며|이라서|이나마|조차도|까지도|부터도|께서|에게|한테|에서|으로|로서|로써|부터|까지|마저|조차|밖에|처럼|같이|보다|대로|만큼|마다|이랑|이나|라도|이라도|이란|이며|이고|이다|이라|이야|이여|이든|이든지|인지|인가|만의|만은|만도|만이|만을|로의|로는|로도|로만|과의|와는|과는|와도|과도|에는|에도|에만|은|는|이|가|을|를|의|에|로|와|과|도|만|랑|께|뿐|쯤|씩|나|며|고|다|라|란|야|아|여|든|인|일|임)?(?=$|[^가-힣])/;
   const dictionaryText = value => {
     if (typeof value !== 'string') return '';
     const endings = {
@@ -911,13 +915,29 @@
       ending => endings[ending]
     );
   };
-  let extra = {}, ALL, re, spacedKeys;
-  try { extra = JSON.parse(localStorage.getItem('wx_extra') || '{}'); } catch {}
-  for (const row of Object.values(extra)) {
-    if (Array.isArray(row)) { row[2] = dictionaryText(row[2]); if (row[3]) row[3] = dictionaryText(row[3]); }
-  }
-  let mine = {};
-  try { mine = JSON.parse(localStorage.getItem('wx_mine') || '{}'); } catch {}
+  // 저장된 용어 정리: 배열이 아니거나 뜻이 빈 항목(구버전·손상 데이터)은 버려서 전체가 멈추지 않게 한다
+  const loadTerms = (storageKey, normalize) => {
+    let raw = {};
+    try { raw = JSON.parse(localStorage.getItem(storageKey) || '{}'); } catch {}
+    if (!raw || typeof raw !== 'object' || Array.isArray(raw)) raw = {};
+    const out = {};
+    let changed = false;
+    for (const [k, row] of Object.entries(raw)) {
+      const key = String(k).trim();
+      if (key.length < 2 || !Array.isArray(row)) { changed = true; continue; }
+      const text = v => typeof v === 'string' ? v.trim() : '';
+      const m = normalize ? dictionaryText(row[2]) : text(row[2]);
+      if (!m) { changed = true; continue; }
+      const next = [CATS.includes(row[0]) ? row[0] : '강호', text(row[1]), m, normalize ? dictionaryText(row[3]) : text(row[3])];
+      if (key !== k || row.length !== 4 || next.some((v, i) => v !== row[i])) changed = true;
+      out[key] = next;
+    }
+    if (changed) { try { localStorage.setItem(storageKey, JSON.stringify(out)); } catch {} }
+    return out;
+  };
+  let ALL, re, spacedKeys;
+  let extra = loadTerms('wx_extra', true);
+  let mine = loadTerms('wx_mine', false);
   const categoryEnabled = category => category === '삼국지' ? CFG.SAM : category === '선협' ? CFG.XIAN : CFG.WUXIA;
   // 뜻이 여럿인 짧은 말은 직접 검색할 때 사전 뜻을 표시한다.
   const ambiguous = new Set(['서서','장수','정보','장소','조상','가정','현장']);
@@ -979,10 +999,11 @@
         const prev = start > 0 ? t[start - 1] : '';
         const tail = t.slice(end);
         if ((prev && /[가-힣]/.test(prev)) || (tail && /[가-힣]/.test(tail[0]) && !JOSA.test(tail))) continue;
+        const key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
+        if (!pending && !ALL[key]) continue; // 사전에서 못 찾는 매치는 건너뜀 (예외로 전체가 멈추지 않게)
         if (start > last) f.append(t.slice(last, start));
         const s = document.createElement('span');
         s.className = uncertain ? 'wx-ambiguous' : pending ? 'wx-candidate' : 'wx';
-        const key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
         s.dataset.k = key;
         if (pending) {
           s.dataset.k = m[0];
@@ -1069,11 +1090,15 @@
       if (ALL[key]) show(key, ALL[key]);
       return;
     }
+    if (el.classList.contains('wx-ambiguous')) {
+      if (ALL[key]) show(key, ALL[key], '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.');
+      return;
+    }
     if (CFG.MODE === 'popup' && ALL[key]) show(key, ALL[key]);
   }
   document.addEventListener('click', e => {
     if (sheet.contains(e.target)) return;
-    const el = CFG.ON && e.target.closest('#chat .wx, #chat .wx-candidate');
+    const el = CFG.ON && e.target.closest('#chat .wx, #chat .wx-candidate, #chat .wx-ambiguous');
     if (el) openTerm(el);
     else sheet.classList.remove('show');
   });
@@ -1086,10 +1111,11 @@
   });
   window.addEventListener('resize', () => sheet.classList.remove('show'));
   document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) sheet.classList.remove('show'); }, true);
-  const show = (k, [c, h, m, note]) => {
+  const show = (k, [c, h, m, note], caution = '') => {
     sheet.innerHTML =
       `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat">${H(c)}</span></div>` +
-      `<div>${H(m)}</div>` + (note ? `<div class="wx-note">📝 ${H(note)}</div>` : '');
+      `<div>${H(m)}</div>` + (note ? `<div class="wx-note">📝 ${H(note)}</div>` : '') +
+      (caution ? `<div class="wx-note">⚠️ ${H(caution)}</div>` : '');
     sheet.classList.toggle('yellow', c === '삼국지');
     sheet.classList.add('show');
     sheet.dataset.term = k;
@@ -1172,7 +1198,7 @@
     #chat .mes_text .wx-lookup { display: block; margin-top: .75rem; font-size: .875em; }
     body:not(.wx-off):not(.wx-mode-note) #chat .mes_text .wx[data-k] { text-decoration: underline solid; text-underline-offset: .18em; border-bottom: 0; }
     body:not(.wx-off) #chat .wx-candidate { color: #9b5ab6; text-decoration: underline dotted; text-underline-offset: .18em; font-weight: 700; cursor: pointer; }
-    body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline solid; text-underline-offset: .18em; }
+    body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline solid; text-underline-offset: .18em; cursor: pointer; }
     #chat .wx-lookup > summary { cursor: pointer; width: fit-content; }
     #chat .wx-lookup form { display: flex; flex-wrap: wrap; gap: .4rem; margin-top: .4rem; }
     #chat .wx-lookup input { flex: 1 1 8rem; min-width: 0; width: auto; margin: 0; }
@@ -1255,10 +1281,13 @@
 
   // 2) 새 답변이 오면 사전에 없는 용어를 모델이 찾아 자동 등록 (켜진 사전만 분석)
   let busy = false;
+  let queuedId = null;
   async function scan(id) {
-    if (!CFG.ON || !CFG.AUTO_SCAN || (!CFG.WUXIA && !CFG.SAM && !CFG.XIAN) || busy) return;
+    if (!CFG.ON || !CFG.AUTO_SCAN || (!CFG.WUXIA && !CFG.SAM && !CFG.XIAN)) return;
+    // 분석 중에 새 답변·스와이프가 오면 버리지 않고 마지막 것 하나를 이어서 분석한다
+    if (busy) { queuedId = id; return; }
     const msg = ctx().chat[id];
-    if (!msg || msg.is_user) return;
+    if (!msg || msg.is_user || typeof msg.mes !== 'string') return;
     busy = true;
     try {
       const original = msg.mes;
@@ -1278,13 +1307,18 @@
       });
       candidates.set(msg, { text: original, terms });
       run(document.querySelectorAll('#chat .mes[mesid="' + Number(id) + '"] .mes_text'));
-    } catch {} finally { busy = false; }
+    } catch (err) {
+      console.warn('[무협 용어 사전] 자동 분석 실패', err);
+    } finally {
+      busy = false;
+      if (queuedId !== null) { const next = queuedId; queuedId = null; scan(next); }
+    }
   }
   const { eventSource, eventTypes } = ctx();
   eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, scan);
 
   const panel = `<div class="inline-drawer">
-    <div class="inline-drawer-toggle inline-drawer-header"><b>무협 용어 사전 <span style="display:inline-block;margin-inline-start:.35em;padding:.05em .38em;border:1px solid currentColor;border-radius:.35em;font-size:.72em;font-weight:normal;opacity:.8">v1.2.0</span></b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
+    <div class="inline-drawer-toggle inline-drawer-header"><b>무협 용어 사전 <span style="display:inline-block;margin-inline-start:.35em;padding:.05em .38em;border:1px solid currentColor;border-radius:.35em;font-size:.72em;font-weight:normal;opacity:.8">v${VERSION}</span></b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
     <div class="inline-drawer-content"><div class="wx-set">
       <div class="wx-card">
         <div class="wx-row"><div><b>무협 용어 사전 켜기</b><small>채팅의 색칠·용어 찾기·자동 분석</small></div><label class="wx-sw"><input type="checkbox" id="wx_on" aria-label="무협 용어 사전 켜기"><i></i></label></div>
@@ -1325,12 +1359,12 @@
         <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
         <div class="wx-add">
           <div class="wx-search-row">
-            <input class="text_pole" id="wx_k" placeholder="용어 입력 (예: 흡성대법)">
+            <input class="text_pole" id="wx_k" maxlength="20" placeholder="용어 입력 (예: 흡성대법)">
             <button type="button" class="wx-search-btn" id="wx_search">🔍 모델 검색</button>
           </div>
-          <textarea class="text_pole" id="wx_m" rows="2" placeholder="모델 검색 결과가 여기에 채워집니다 (직접 수정 가능)"></textarea>
-          <input class="text_pole" id="wx_n" placeholder="보충 각주 (선택)">
-          <div class="wx-chips"><button type="button" class="wx-chip on" id="wx_a1">무협</button><button type="button" class="wx-chip" id="wx_a2">삼국지</button></div>
+          <textarea class="text_pole" id="wx_m" rows="2" maxlength="500" placeholder="모델 검색 결과가 여기에 채워집니다 (직접 수정 가능)"></textarea>
+          <input class="text_pole" id="wx_n" maxlength="300" placeholder="보충 각주 (선택)">
+          <div class="wx-chips"><button type="button" class="wx-chip on" id="wx_a1">무협</button><button type="button" class="wx-chip" id="wx_a2">삼국지</button><button type="button" class="wx-chip" id="wx_a3">선협</button></div>
           <button type="button" class="wx-btn wx-primary" id="wx_add">사전에 추가</button>
           <small id="wx_msg"></small>
           <div class="wx-mine" id="wx_mine"></div>
@@ -1348,8 +1382,10 @@
   if (host) {
     host.insertAdjacentHTML('beforeend', panel);
     const q = id => document.getElementById(id);
-    let addSam = false;
+    // 추가할 용어의 사전: 'wuxia' | 'sam' | 'xian'. 무협일 때는 모델이 고른 세부 분류(무공·문파 등)를 유지
+    let addGroup = 'wuxia';
     let searchedCat = '';
+    const groupOf = c => c === '삼국지' ? 'sam' : c === '선협' ? 'xian' : 'wuxia';
     const counts = () => {
       const all = { ...extra, ...D, ...mine };
       let x = 0, y = 0, z = 0;
@@ -1381,8 +1417,9 @@
       q('wx_sam').checked = CFG.SAM;
       q('wx_xian').checked = CFG.XIAN;
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
-      q('wx_a1').classList.toggle('on', !addSam);
-      q('wx_a2').classList.toggle('on', addSam);
+      q('wx_a1').classList.toggle('on', addGroup === 'wuxia');
+      q('wx_a2').classList.toggle('on', addGroup === 'sam');
+      q('wx_a3').classList.toggle('on', addGroup === 'xian');
       document.body.classList.toggle('wx-off', !CFG.ON);
       document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
     };
@@ -1524,16 +1561,43 @@
     const renderMine = () => {
       const box = q('wx_mine');
       box.textContent = '';
-      Object.keys(mine).forEach(k => {
+      const keys = Object.keys(mine);
+      if (!keys.length) {
+        const empty = document.createElement('small');
+        empty.textContent = '아직 추가한 용어가 없습니다.';
+        box.append(empty);
+        return;
+      }
+      keys.forEach(k => {
         const row = document.createElement('div');
         row.className = 'wx-mrow';
         const t = document.createElement('span');
-        t.textContent = k;
+        t.textContent = `${k} · ${mine[k][0]}`;
+        const acts = document.createElement('div');
+        acts.className = 'wx-eacts';
+        const e = document.createElement('button');
+        e.type = 'button';
+        e.textContent = '수정';
+        e.onclick = () => {
+          const [c, , m, note] = mine[k];
+          q('wx_k').value = k;
+          q('wx_m').value = m;
+          q('wx_n').value = note || '';
+          searchedCat = c;
+          addGroup = groupOf(c);
+          sync();
+          q('wx_msg').textContent = `"${k}" 수정 중 — 고친 뒤 [사전에 추가]를 눌러 주세요.`;
+          q('wx_m').focus();
+        };
         const x = document.createElement('button');
         x.type = 'button';
         x.textContent = '삭제';
-        x.onclick = () => { delete mine[k]; saveMine(); redo(); renderMine(); renderDict(false); upd(); };
-        row.append(t, x);
+        x.onclick = () => {
+          if (!confirm(`"${k}" 용어를 삭제할까요?`)) return;
+          delete mine[k]; saveMine(); redo(); renderMine(); renderDict(false); upd();
+        };
+        acts.append(e, x);
+        row.append(t, acts);
         box.append(row);
       });
     };
@@ -1608,8 +1672,9 @@
         redo();
       }
     };
-    q('wx_a1').onclick = () => { addSam = false; if (searchedCat === '삼국지') searchedCat = ''; sync(); };
-    q('wx_a2').onclick = () => { addSam = true; searchedCat = '삼국지'; sync(); };
+    q('wx_a1').onclick = () => { addGroup = 'wuxia'; sync(); };
+    q('wx_a2').onclick = () => { addGroup = 'sam'; sync(); };
+    q('wx_a3').onclick = () => { addGroup = 'xian'; sync(); };
 
     // 모델 검색으로 용어 뜻 자동 채우기
     q('wx_search').onclick = async () => {
@@ -1620,14 +1685,14 @@
       sbtn.disabled = true;
       msg.textContent = `"${k}" 모델에서 검색 중…`;
       try {
-        const o = parse(await ask(SYS, `해설할 용어: "${k}"\n\n무협·삼국지(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`), '{', '}');
+        const o = parse(await ask(SYS, `해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`), '{', '}');
         if (!o || !o.m) throw new Error('응답 형식 오류');
         const meaning = dictionaryText(o.m);
         if (!meaning) throw new Error('응답 형식 오류');
         q('wx_m').value = meaning;
         q('wx_n').value = dictionaryText(o.n);
         searchedCat = CATS.includes(o.c) ? o.c : '';
-        addSam = (searchedCat === '삼국지');
+        addGroup = groupOf(searchedCat);
         sync();
         msg.textContent = `"${k}" 검색 완료 — 확인 후 [사전에 추가]를 눌러주세요.`;
       } catch {
@@ -1640,15 +1705,23 @@
     q('wx_add').onclick = () => {
       const k = q('wx_k').value.replace(/\s+/g, ''), m = q('wx_m').value.trim(), msg = q('wx_msg');
       if (k.length < 2 || !m) { msg.textContent = '용어(2글자 이상)를 입력하고 모델 검색 또는 뜻을 채워 주세요.'; return; }
-      const cat = addSam ? '삼국지' : (searchedCat && searchedCat !== '삼국지' ? searchedCat : '강호');
-      mine[k] = [cat, '', m, q('wx_n').value.trim()];
+      const cat = addGroup === 'sam' ? '삼국지' : addGroup === 'xian' ? '선협'
+        : (searchedCat && groupOf(searchedCat) === 'wuxia' ? searchedCat : '강호');
+      const existed = Object.hasOwn(mine, k);
+      const hanja = existed ? mine[k][1] : '';
+      mine[k] = [cat, hanja, m, q('wx_n').value.trim()];
       saveMine();
       ['wx_k', 'wx_m', 'wx_n'].forEach(id => { q(id).value = ''; });
       searchedCat = '';
-      msg.textContent = `"${k}" 사전에 추가됨`;
+      addGroup = 'wuxia';
+      sync();
+      msg.textContent = existed ? `"${k}" 수정됨` : `"${k}" 사전에 추가됨`;
       redo(); renderMine(); renderDict(false); upd();
     };
-    q('wx_reset').onclick = () => { extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); renderExtra(); renderDict(false); upd(); };
+    q('wx_reset').onclick = () => {
+      const n = Object.keys(extra).length;
+      if (!n || !confirm(`모델이 학습한 용어 ${n}개를 모두 지울까요? 되돌릴 수 없습니다.`)) return;
+      extra = {}; try { localStorage.removeItem('wx_extra'); } catch {} redo(); renderExtra(); renderDict(false); upd(); };
     sync(); upd(); renderMine(); renderExtra(); fillProf();
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
