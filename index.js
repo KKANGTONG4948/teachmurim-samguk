@@ -1,10 +1,12 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.3.1 — 변경 내역은 CHANGELOG.md
+// v1.4.0 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.3.1';
+  const VERSION = '1.4.0';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
+  const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
+  const catColor = c => CAT_COLOR[c] || '#9aa5b1';
   const notify = (type, text) => { try { toastr[type](text); } catch {} };
 
   // ── 기본 사전: dictionary.json (파일이 깨져도 플러그인은 내 용어·학습 용어로 계속 동작) ──
@@ -209,7 +211,16 @@
     order.forEach((k, i) => {
       const [, h, m] = ALL[k];
       const r = document.createElement('div');
-      r.textContent = `[${i + 1}] ${ALL[k][0] === '선협' ? '[선협] ' : ''}${k}${h ? `(${h})` : ''}: ${m}`;
+      r.className = 'wx-fnrow';
+      const num = document.createElement('span');
+      num.className = 'wx-fnum';
+      num.style.color = catColor(ALL[k][0]);
+      num.textContent = `[${i + 1}]`;
+      const term = document.createElement('b');
+      term.textContent = k;
+      r.append(num, ' ', term);
+      if (h) { const hj = document.createElement('span'); hj.className = 'wx-fnhj'; hj.textContent = `(${h})`; r.append(hj); }
+      r.append(`: ${m}`);
       fn.append(r);
     });
     el.insertBefore(fn, el.querySelector(':scope > .wx-lookup'));
@@ -308,12 +319,12 @@
   window.addEventListener('resize', hideSoon);
   document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) hideSoon(); }, true);
   const termHtml = (k, [c, h, m, note], caution = '') =>
-    `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat">${H(c)}</span></div>` +
-    `<div>${H(m)}</div>` + (note ? `<div class="wx-note">📝 ${H(note)}</div>` : '') +
-    (caution ? `<div class="wx-note">⚠️ ${H(caution)}</div>` : '');
+    `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat" style="--wx-cat:${catColor(c)}">${H(c)}</span></div>` +
+    `<div class="wx-mean">${H(m)}</div>` + (note ? `<div class="wx-note">${H(note)}</div>` : '') +
+    (caution ? `<div class="wx-caution">${H(caution)}</div>` : '');
   const show = (k, row, caution = '') => {
     showSheet(termHtml(k, row, caution), 'term');
-    sheet.classList.toggle('yellow', row[0] === '삼국지');
+    sheet.style.setProperty('--wx-cat', catColor(row[0]));
     sheet.dataset.term = k;
   };
 
@@ -417,12 +428,6 @@
     body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline dotted; text-decoration-color: rgba(128,128,128,.7); text-underline-offset: .18em; cursor: pointer; }
     #chat .mes_text .wx[data-c="선협"], #chat .mes_text .wx-n[data-c="선협"] { color: #a875d4; text-decoration: underline dotted; text-underline-offset: .18em; background-color: rgba(151, 91, 214, .14); cursor: pointer; }
     #chat .mes_text .wx[data-c="삼국지"] { text-decoration: underline dotted; text-decoration-color: #c08b22; text-underline-offset: .18em; background-color: rgba(214, 158, 36, .17); cursor: pointer; }
-    .wx-dlist { display: flex; flex-direction: column; gap: 6px; max-height: 280px; overflow-y: auto; padding-right: 2px; }
-    .wx-dlist .wx-erow { display: flex; flex-direction: column; gap: 4px; padding: 8px 10px; border: 1px solid rgba(128,128,128,.22); border-radius: 10px; font-size: .86rem; }
-    .wx-dlist .wx-ehead { display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
-    .wx-dlist .wx-ecat { font-size: .72rem; padding: 1px 7px; border-radius: 99px; background: rgba(128,128,128,.16); opacity: .85; }
-    .wx-dlist .wx-hanja { opacity: .65; font-size: .82em; }
-    .wx-dlist small { opacity: .78; font-size: .78rem; line-height: 1.4; min-height: 0; }
   `;
   document.head.append(lookupStyle);
 
@@ -443,13 +448,13 @@
   function openLookup(message) {
     if (!CFG.ON) return;
     showSheet(
-      '<div class="wx-head"><span class="wx-term">용어 찾기</span></div>' +
+      '<div class="wx-head"><span class="wx-term">용어 찾기</span><span class="wx-sub">이 메시지</span></div>' +
       '<div class="wx-lookup-list"></div>' +
       '<form class="wx-lookup-form"><input class="wx-sinput" type="text" aria-label="찾을 용어" placeholder="예: 원본초" maxlength="20" autocomplete="off" required>' +
       '<button type="submit" class="wx-sbtn">검색</button></form>' +
       '<div class="wx-lookup-result" role="status"></div>' +
       '<button type="button" class="wx-sbtn wx-analyze">✨ 이 메시지에서 새 용어 찾기 (모델 사용)</button>', 'lookup');
-    sheet.classList.remove('yellow');
+    sheet.style.setProperty('--wx-cat', '#b5473a');
     sheet.dataset.term = '';
     const list = sheet.querySelector('.wx-lookup-list');
     const form = sheet.querySelector('.wx-lookup-form');
@@ -458,8 +463,7 @@
     const result = sheet.querySelector('.wx-lookup-result');
     const analyze = sheet.querySelector('.wx-analyze');
     const display = k => {
-      const [category, hanja, meaning, note] = ALL[k];
-      result.textContent = [k + (hanja ? ' (' + hanja + ')' : ''), category, meaning, note].filter(Boolean).join(' · ');
+      result.innerHTML = `<div class="wx-rcard" style="--wx-cat:${catColor(ALL[k][0])}">${termHtml(k, ALL[k], COMMON.has(k) && !mine[k] && !extra[k] ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '')}</div>`;
     };
     const refreshList = () => {
       const keys = new Set([...message.querySelectorAll('.wx[data-k], .wx-ambiguous[data-k]')].map(span => span.dataset.k));
@@ -473,7 +477,8 @@
         const button = document.createElement('button');
         button.type = 'button';
         button.className = 'wx-sbtn wx-chipbtn';
-        button.textContent = ALL[k]?.[0] === '선협' ? k + ' · 선협' : k;
+        button.style.setProperty('--wx-cat', catColor(ALL[k]?.[0]));
+        button.textContent = k;
         button.onclick = () => { if (ALL[k]) display(k); };
         list.append(button);
       }
@@ -486,6 +491,7 @@
       const k = ALL[typed] ? typed : typed.replace(/\s+/g, '');
       if (k.length < 2) { result.textContent = '용어를 2글자 이상 입력해 주세요.'; return; }
       if (ALL[k]) { display(k); return; }
+      result.classList.remove('wx-err');
       const copy = message.cloneNode(true);
       copy.querySelectorAll('.wx-lookup,.wx-n,.wx-fn').forEach(el => el.remove());
       const text = copy.textContent;
@@ -503,9 +509,10 @@
         run();
         refreshList();
         if (ALL[k]) display(k);
-        else result.textContent = dictionaryText(data.m) + (dictionaryText(data.n) ? ' · ' + dictionaryText(data.n) : '');
+        else result.textContent = '💡 ' + dictionaryText(data.m) + (dictionaryText(data.n) ? ' · ' + dictionaryText(data.n) : '');
       } catch (err) {
         result.textContent = '해석 실패 · ' + failReason(err);
+        result.classList.add('wx-err');
       } finally {
         submit.disabled = false;
       }
@@ -568,79 +575,108 @@
   const { eventSource, eventTypes } = ctx();
   eventSource.on(eventTypes.CHARACTER_MESSAGE_RENDERED, id => scan(id)); // 두 번째 인자(메시지 종류)가 manual로 들어가지 않게
 
-  const panel = `<div class="inline-drawer">
-    <div class="inline-drawer-toggle inline-drawer-header"><b>무협 용어 사전 <span style="display:inline-block;margin-inline-start:.35em;padding:.05em .38em;border:1px solid currentColor;border-radius:.35em;font-size:.72em;font-weight:normal;opacity:.8">v${VERSION}</span></b><div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div></div>
+  const panel = `<div class="inline-drawer wx-drawer">
+    <div class="inline-drawer-toggle inline-drawer-header">
+      <span class="wx-brand"><span class="wx-seal">俠</span><b>무협 용어 사전</b><span class="wx-vpill">v${VERSION}</span><span class="wx-state" id="wx_state"></span></span>
+      <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
+    </div>
     <div class="inline-drawer-content"><div class="wx-set">
-      <div class="wx-card">
-        <div class="wx-row"><div><b>무협 용어 사전 켜기</b><small>채팅의 색칠·용어 찾기·자동 분석</small></div><label class="wx-sw"><input type="checkbox" id="wx_on" aria-label="무협 용어 사전 켜기"><i></i></label></div>
-        <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 모델을 한 번 더 호출 (API 사용량 증가). 꺼 둬도 메시지 메뉴(…)의 📖에서 직접 찾을 수 있음</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+      <div class="wx-hero">
+        <div><b>무협 용어 사전 켜기</b><small>채팅 속 용어 색칠 · 팝업/각주 · 俠 용어 찾기</small></div>
+        <label class="wx-sw wx-sw-lg"><input type="checkbox" id="wx_on" aria-label="무협 용어 사전 켜기"><i></i></label>
       </div>
-      <div class="wx-lab">사용 모델</div>
-      <div class="wx-card" style="padding:10px 12px">
-        <select class="text_pole" id="wx_prof" style="width:100%;margin:0"></select>
-        <div style="display:flex;gap:8px;flex-wrap:wrap;margin-top:8px">
-          <button type="button" class="wx-btn wx-primary" id="wx_connect">연결</button>
-          <button type="button" class="wx-btn" id="wx_test">테스트</button>
+      <div class="wx-tabs" role="tablist">
+        <button type="button" role="tab" data-tab="view" class="on"><i class="fa-solid fa-eye"></i><span>표시</span></button>
+        <button type="button" role="tab" data-tab="dict"><i class="fa-solid fa-book"></i><span>사전</span></button>
+        <button type="button" role="tab" data-tab="words"><i class="fa-solid fa-pen-nib"></i><span>내 용어</span></button>
+        <button type="button" role="tab" data-tab="model"><i class="fa-solid fa-wand-magic-sparkles"></i><span>모델</span></button>
+        <button type="button" role="tab" data-tab="backup"><i class="fa-solid fa-box-archive"></i><span>백업</span></button>
+      </div>
+
+      <section class="wx-pane on" id="wx_tab_view" data-pane="view">
+        <div class="wx-lab">표시 방식</div>
+        <div class="wx-modes" id="wx_mode">
+          <button type="button" data-v="popup"><span class="wx-mprev"><u>내공</u>을 끌어올렸다<span class="wx-mcard">내공 · 몸 안에 쌓은 기운</span></span><b>탭하면 팝업</b><small>단어를 누르면 화면 위에 풀이</small></button>
+          <button type="button" data-v="note"><span class="wx-mprev"><u>내공</u><sup>[1]</sup>을 끌어올렸다<span class="wx-mline">[1] 내공(內功): 몸 안에…</span></span><b>위첨자 + 각주</b><small>메시지 아래에 각주로 정리</small></button>
         </div>
-        <small id="wx_profmsg" role="status" style="display:block;margin-top:6px"></small>
-      </div>
-      <div class="wx-lab">표시 방식</div>
-      <div class="wx-seg" id="wx_mode"><button type="button" data-v="popup">탭하면 팝업</button><button type="button" data-v="note">위첨자 + 각주</button></div>
-      <div class="wx-lab">사전 켜기 / 끄기</div>
-      <div class="wx-card">
-        <div class="wx-row"><div><b>무협 용어</b><small id="wx_d1"></small></div><label class="wx-sw"><input type="checkbox" id="wx_wuxia"><i></i></label></div>
-        <div class="wx-row"><div><b>삼국지 용어</b><small id="wx_d2"></small></div><label class="wx-sw"><input type="checkbox" id="wx_sam"><i></i></label></div>
-        <div class="wx-row"><div><b>선협 용어</b><small id="wx_d3"></small></div><label class="wx-sw"><input type="checkbox" id="wx_xian"><i></i></label></div>
-        <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·완성·강남처럼 평소에 쓰는 말과 같은 용어. 켜면 회색 점선만 긋고 각주는 달지 않음</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
-      </div>
-      <details class="wx-card wx-det" id="wx_dict_det">
-        <summary>📖 사전 찾아보기 · 검색<span id="wx_dtotal"></span></summary>
-        <div class="wx-add">
-          <input class="text_pole" id="wx_q" placeholder="용어, 한자, 뜻, 분류 검색 (예: 내공, 적벽, 영근)">
-          <div class="wx-seg" id="wx_df">
+        <div class="wx-lab">색상 안내</div>
+        <div class="wx-legend">
+          <span style="--wx-cat:#e5675c">무공</span><span style="--wx-cat:#e6a23c">경지</span><span style="--wx-cat:#5aa9e6">문파</span><span style="--wx-cat:#b48ae6">호칭</span><span style="--wx-cat:#9aa5b1">병기</span><span style="--wx-cat:#4cc38a">강호</span><span style="--wx-cat:#e68ab8">무림인</span><span style="--wx-cat:#d4a017">삼국지</span><span style="--wx-cat:#a875d4">선협</span><span class="wx-lg-cand">새 용어 후보</span>
+        </div>
+        <div class="wx-card">
+          <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·완성·강남처럼 평소 쓰는 말과 같은 용어. 켜면 회색 점선만 긋고 각주는 달지 않음</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
+        </div>
+        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
+      </section>
+
+      <section class="wx-pane" id="wx_tab_dict" data-pane="dict">
+        <div class="wx-lab">사용할 사전</div>
+        <div class="wx-card">
+          <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#e5675c"></span><div><b>무협</b><small id="wx_d1"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_wuxia"><i></i></label></div>
+          <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#d4a017"></span><div><b>삼국지</b><small id="wx_d2"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_sam"><i></i></label></div>
+          <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#a875d4"></span><div><b>선협</b><small id="wx_d3"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_xian"><i></i></label></div>
+        </div>
+        <div class="wx-lab">사전 찾아보기 <span class="wx-count" id="wx_dtotal"></span></div>
+        <div class="wx-card wx-pad">
+          <div class="wx-search"><i class="fa-solid fa-magnifying-glass"></i><input class="text_pole" id="wx_q" placeholder="용어 · 한자 · 뜻 · 분류 (예: 내공, 赤壁)"></div>
+          <div class="wx-pills" id="wx_df">
             <button type="button" data-f="all" class="on">전체</button>
             <button type="button" data-f="wuxia">무협</button>
             <button type="button" data-f="sam">삼국지</button>
             <button type="button" data-f="xian">선협</button>
           </div>
-          <small id="wx_dinfo"></small>
+          <small class="wx-info" id="wx_dinfo"></small>
           <div class="wx-dlist" id="wx_dlist"></div>
         </div>
-      </details>
-      <details class="wx-card wx-det">
-        <summary>＋ 내 용어 추가<span id="wx_mcount"></span></summary>
-        <div class="wx-add">
+      </section>
+
+      <section class="wx-pane" id="wx_tab_words" data-pane="words">
+        <div class="wx-lab">내 용어 추가 · 수정 <span class="wx-count" id="wx_mcount"></span></div>
+        <div class="wx-card wx-pad wx-form">
           <div class="wx-search-row">
-            <input class="text_pole" id="wx_k" maxlength="20" placeholder="용어 입력 (예: 흡성대법)">
-            <button type="button" class="wx-search-btn" id="wx_search">🔍 모델 검색</button>
+            <input class="text_pole" id="wx_k" maxlength="20" placeholder="용어 (예: 흡성대법)">
+            <button type="button" class="wx-btn wx-ghost" id="wx_search"><i class="fa-solid fa-wand-magic-sparkles"></i> 모델로 채우기</button>
           </div>
-          <textarea class="text_pole" id="wx_m" rows="2" maxlength="500" placeholder="모델 검색 결과가 여기에 채워집니다 (직접 수정 가능)"></textarea>
+          <textarea class="text_pole" id="wx_m" rows="2" maxlength="500" placeholder="뜻 (모델로 채우거나 직접 입력)"></textarea>
           <input class="text_pole" id="wx_n" maxlength="300" placeholder="보충 각주 (선택)">
           <div class="wx-chips"><button type="button" class="wx-chip on" id="wx_a1">무협</button><button type="button" class="wx-chip" id="wx_a2">삼국지</button><button type="button" class="wx-chip" id="wx_a3">선협</button></div>
-          <button type="button" class="wx-btn wx-primary" id="wx_add">사전에 추가</button>
-          <small id="wx_msg"></small>
-          <div class="wx-mine" id="wx_mine"></div>
+          <button type="button" class="wx-btn wx-primary" id="wx_add"><i class="fa-solid fa-plus"></i> 사전에 추가</button>
+          <small class="wx-msg" id="wx_msg" role="status"></small>
         </div>
-      </details>
-      <details class="wx-card wx-det">
-        <summary>📚 모델이 학습한 용어<span id="wx_ecount"></span></summary>
-        <div class="wx-add">
-          <div class="wx-mine" id="wx_extra"></div>
-          <button type="button" class="wx-link" id="wx_reset">학습한 용어 전체 초기화</button>
+        <div class="wx-mine" id="wx_mine"></div>
+        <div class="wx-lab">모델이 학습한 용어 <span class="wx-count" id="wx_ecount"></span></div>
+        <div class="wx-mine" id="wx_extra"></div>
+        <button type="button" class="wx-link" id="wx_reset">학습한 용어 전체 초기화</button>
+      </section>
+
+      <section class="wx-pane" id="wx_tab_model" data-pane="model">
+        <div class="wx-lab">사전이 쓸 모델</div>
+        <div class="wx-card wx-pad">
+          <select class="text_pole" id="wx_prof"></select>
+          <div class="wx-btns">
+            <button type="button" class="wx-btn wx-primary" id="wx_connect"><i class="fa-solid fa-plug"></i> 연결</button>
+            <button type="button" class="wx-btn" id="wx_test"><i class="fa-solid fa-vial"></i> 테스트</button>
+          </div>
+          <small class="wx-msg" id="wx_profmsg" role="status"></small>
         </div>
-      </details>
-      <details class="wx-card wx-det">
-        <summary>💾 백업 · 복원<span>설정·내 용어·학습 용어</span></summary>
-        <div class="wx-add">
-          <small>설정·용어는 실리태번 설정에 저장되어 같은 계정의 PC·폰에서 함께 쓰입니다. 파일로도 백업해 두세요.</small>
-          <div style="display:flex;gap:8px;flex-wrap:wrap">
-            <button type="button" class="wx-btn" id="wx_export" style="flex:1">내보내기</button>
-            <button type="button" class="wx-btn" id="wx_import" style="flex:1">가져오기</button>
+        <div class="wx-lab">자동 분석</div>
+        <div class="wx-card">
+          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+        </div>
+        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 꺼 둬도 <b class="wx-hanzi">俠</b> 버튼의 <b>새 용어 찾기</b>로 원하는 메시지만 분석할 수 있어요.</p>
+      </section>
+
+      <section class="wx-pane" id="wx_tab_backup" data-pane="backup">
+        <div class="wx-card wx-pad">
+          <p class="wx-desc"><i class="fa-solid fa-cloud"></i> 설정·내 용어·학습 용어는 실리태번 설정에 저장돼서 같은 실리태번이라면 PC·폰 어디서나 같은 사전을 써요.</p>
+          <div class="wx-btns">
+            <button type="button" class="wx-btn" id="wx_export"><i class="fa-solid fa-file-export"></i> 내보내기</button>
+            <button type="button" class="wx-btn" id="wx_import"><i class="fa-solid fa-file-import"></i> 가져오기</button>
           </div>
           <input type="file" id="wx_import_file" accept=".json,application/json" hidden>
-          <small id="wx_bmsg" role="status"></small>
+          <small class="wx-msg" id="wx_bmsg" role="status"></small>
         </div>
-      </details>
+      </section>
     </div></div></div>`;
   const host = document.querySelector('#extensions_settings2') || document.querySelector('#extensions_settings');
   if (host) {
@@ -687,6 +723,10 @@
       q('wx_a3').classList.toggle('on', addGroup === 'xian');
       document.body.classList.toggle('wx-off', !CFG.ON);
       document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
+      const st = q('wx_state');
+      st.textContent = CFG.ON ? '켜짐' : '꺼짐';
+      st.classList.toggle('off', !CFG.ON);
+      document.querySelector('.wx-set')?.classList.toggle('wx-disabled', !CFG.ON);
     };
     const fillProf = (refresh = false) => {
       const sel = q('wx_prof'), ps = profiles();
@@ -722,12 +762,14 @@
       const label = profileSelect.selectedOptions[0].textContent;
       profileSelect.disabled = connectBtn.disabled = testBtn.disabled = true;
       profileMsg.textContent = `${label} 응답 확인 중…`;
+      profileMsg.dataset.state = 'busy';
       try {
         const reply = await ask('You are responding to a connection check.', 'Reply with OK.', {
           profile, maxTokens: 128, strict: true
         });
         if (typeof reply !== 'string' || !reply.trim()) {
           profileMsg.textContent = `${label} 확인 실패 · 모델의 응답이 비어 있습니다.`;
+          profileMsg.dataset.state = 'err';
           return;
         }
         if (saveSelection) {
@@ -737,8 +779,10 @@
         profileMsg.textContent = saveSelection
           ? `${label} 연결 성공 · 사전 사용 모델로 저장했습니다.`
           : `${label} 테스트 성공 · 모델 응답을 받았습니다.`;
+        profileMsg.dataset.state = 'ok';
       } catch {
         profileMsg.textContent = `${label} 응답 실패 · SillyTavern의 API 연결과 프로필 설정을 확인해 주세요.`;
+        profileMsg.dataset.state = 'err';
       } finally {
         profileSelect.disabled = connectBtn.disabled = testBtn.disabled = false;
       }
@@ -749,8 +793,7 @@
     let dictFilter = 'all';
     let dictLimit = 80;
     const renderDict = (resetLimit = true) => {
-      const det = q('wx_dict_det');
-      if (!det || !det.open) return;
+      if (!q('wx_tab_dict')?.classList.contains('on')) return;
       if (resetLimit) dictLimit = 80;
       const box = q('wx_dlist');
       const info = q('wx_dinfo');
@@ -791,6 +834,7 @@
         }
         const cat = document.createElement('span');
         cat.className = 'wx-ecat';
+        cat.style.setProperty('--wx-cat', catColor(c));
         cat.textContent = c;
         head.append(cat);
         if (mine[k] || extra[k]) {
@@ -814,7 +858,15 @@
       }
       box.append(frag);
     };
-    q('wx_dict_det').addEventListener('toggle', () => { if (q('wx_dict_det').open) renderDict(true); });
+    // 탭 전환 (마지막으로 본 탭 기억)
+    const openTab = name => {
+      document.querySelectorAll('.wx-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
+      document.querySelectorAll('.wx-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === name));
+      try { sessionStorage.setItem('wx_tab', name); } catch {}
+      if (name === 'dict') renderDict(true);
+      if (name === 'model') fillProf(true);
+    };
+    document.querySelector('.wx-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) openTab(b.dataset.tab); });
     q('wx_q').oninput = () => renderDict(true);
     q('wx_df').onclick = e => {
       const b = e.target.closest('button[data-f]');
@@ -888,6 +940,7 @@
         term.textContent = k;
         const cat = document.createElement('span');
         cat.className = 'wx-ecat';
+        cat.style.setProperty('--wx-cat', catColor(c));
         cat.textContent = c;
         head.append(term, cat);
         const desc = document.createElement('small');
@@ -1027,6 +1080,9 @@
       if (!n || !confirm(`모델이 학습한 용어 ${n}개를 모두 지울까요? 되돌릴 수 없습니다.`)) return;
       extra = {}; saveExtra(); redo(); renderExtra(); renderDict(false); upd(); };
     sync(); upd(); renderMine(); renderExtra(); fillProf();
+    let lastTab = 'view';
+    try { lastTab = sessionStorage.getItem('wx_tab') || 'view'; } catch {}
+    openTab(document.querySelector(`.wx-tabs [data-tab="${lastTab}"]`) ? lastTab : 'view');
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
   document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
