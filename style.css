@@ -77,6 +77,10 @@ body.wx-off .wx-mes-btn{display:none}
 
 /* ═══════════════ 설정 패널 ═══════════════ */
 .wx-drawer{--wx-a:#b5473a;--wx-a2:#c95a4b;--wx-line:rgba(128,128,128,.24);--wx-soft:rgba(128,128,128,.08)}
+/* 실리태번 기본 확장 헤더의 어두운 그라데이션 대신, 테마 밝기에 맞는 차분한 헤더 */
+#extensions_settings .wx-drawer>.inline-drawer-toggle.inline-drawer-header,#extensions_settings2 .wx-drawer>.inline-drawer-toggle.inline-drawer-header{background-image:none;background-color:var(--wx-soft);border:1px solid var(--wx-line);border-radius:12px;padding:6px 10px}
+#extensions_settings .wx-drawer>.inline-drawer-toggle.inline-drawer-header:hover,#extensions_settings2 .wx-drawer>.inline-drawer-toggle.inline-drawer-header:hover{filter:none;background-color:rgba(128,128,128,.14)}
+.wx-drawer>.inline-drawer-header .inline-drawer-icon{filter:none;opacity:.45;font-size:1.1em}
 .wx-drawer .wx-brand{display:inline-flex;align-items:center;gap:8px;min-width:0}
 .wx-drawer .wx-seal{flex:none;display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border:1.5px solid var(--wx-a);border-radius:50%;background:transparent;color:inherit;font:700 14px/1 "Noto Serif KR","Noto Serif CJK KR","Batang",serif}
 .wx-drawer .wx-vpill{padding:0 7px;border:1px solid var(--wx-line);border-radius:99px;font-size:.72em;font-weight:500;opacity:.75}
