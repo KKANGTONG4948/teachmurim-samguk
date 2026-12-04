@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.4.0 — 변경 내역은 CHANGELOG.md
+// v1.5.0 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.4.0';
+  const VERSION = '1.5.0';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -52,7 +52,8 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', KEEP_ALL: true, PROFILE: '' }, savedCfg);
+  if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   delete CFG.API;
   const saveCfg = () => { store.cfg = { ...CFG }; persist(); };
@@ -289,7 +290,21 @@
     fadeTimer = setTimeout(() => sheet.classList.add('wx-fading'), POPUP_LINGER_MS - 500);
     hideTimer = setTimeout(hideSheet, POPUP_LINGER_MS);
   };
+  // ── 라이트/다크: 자동이면 실리태번 글자색으로 테마 밝기를 판단 ──
+  const isLightTheme = () => {
+    if (CFG.THEME !== 'auto') return CFG.THEME === 'light';
+    const m = getComputedStyle(document.body).color.match(/\d+(\.\d+)?/g);
+    if (!m) return false;
+    const [r, g, b] = m.map(Number);
+    return (0.299 * r + 0.587 * g + 0.114 * b) < 128; // 글자가 어두우면 밝은 테마
+  };
+  const applyTheme = () => {
+    document.body.classList.toggle('wx-theme-light', isLightTheme());
+    document.body.classList.toggle('wx-keepall', CFG.KEEP_ALL !== false);
+  };
+  applyTheme();
   const showSheet = (html, mode) => {
+    applyTheme();
     clearTimeout(hideTimer); clearTimeout(fadeTimer); hideTimer = fadeTimer = null;
     sheet.classList.remove('wx-fading');
     sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기">✕</button>' + html;
@@ -599,11 +614,18 @@
           <button type="button" data-v="popup"><span class="wx-mprev"><u>내공</u>을 끌어올렸다<span class="wx-mcard">내공 · 몸 안에 쌓은 기운</span></span><b>탭하면 팝업</b><small>단어를 누르면 화면 위에 풀이</small></button>
           <button type="button" data-v="note"><span class="wx-mprev"><u>내공</u><sup>[1]</sup>을 끌어올렸다<span class="wx-mline">[1] 내공(內功): 몸 안에…</span></span><b>위첨자 + 각주</b><small>메시지 아래에 각주로 정리</small></button>
         </div>
+        <div class="wx-lab">팝업 테마</div>
+        <div class="wx-pills wx-theme" id="wx_theme">
+          <button type="button" data-t="auto"><i class="fa-solid fa-circle-half-stroke"></i> 자동</button>
+          <button type="button" data-t="light"><i class="fa-solid fa-sun"></i> 라이트</button>
+          <button type="button" data-t="dark"><i class="fa-solid fa-moon"></i> 다크</button>
+        </div>
         <div class="wx-lab">색상 안내</div>
         <div class="wx-legend">
           <span style="--wx-cat:#e5675c">무공</span><span style="--wx-cat:#e6a23c">경지</span><span style="--wx-cat:#5aa9e6">문파</span><span style="--wx-cat:#b48ae6">호칭</span><span style="--wx-cat:#9aa5b1">병기</span><span style="--wx-cat:#4cc38a">강호</span><span style="--wx-cat:#e68ab8">무림인</span><span style="--wx-cat:#d4a017">삼국지</span><span style="--wx-cat:#a875d4">선협</span><span class="wx-lg-cand">새 용어 후보</span>
         </div>
         <div class="wx-card">
+          <div class="wx-row"><div><b>단어가 중간에 끊기지 않게</b><small>줄 끝에서 ‘흑룡/검’처럼 단어가 쪼개지지 않도록 단어 단위로 줄바꿈</small></div><label class="wx-sw"><input type="checkbox" id="wx_keepall"><i></i></label></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·완성·강남처럼 평소 쓰는 말과 같은 용어. 켜면 회색 점선만 긋고 각주는 달지 않음</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
@@ -717,6 +739,9 @@
       q('wx_sam').checked = CFG.SAM;
       q('wx_xian').checked = CFG.XIAN;
       q('wx_common').checked = CFG.COMMON;
+      q('wx_keepall').checked = CFG.KEEP_ALL !== false;
+      q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
+      applyTheme();
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
       q('wx_a1').classList.toggle('on', addGroup === 'wuxia');
       q('wx_a2').classList.toggle('on', addGroup === 'sam');
@@ -980,6 +1005,14 @@
     q('wx_sam').onchange = e => { CFG.SAM = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
+    q('wx_keepall').onchange = e => { CFG.KEEP_ALL = e.target.checked; saveCfg(); sync(); };
+    q('wx_theme').onclick = e => {
+      const b = e.target.closest('[data-t]');
+      if (!b) return;
+      CFG.THEME = b.dataset.t; saveCfg(); sync();
+      // 미리보기 (문서 클릭 핸들러가 바로 닫지 않도록 한 박자 뒤에 연다)
+      setTimeout(() => show('내공', ALL['내공'] || ['무공', '內功', '몸 안에 기를 쌓아 무공에 쓰는 힘.', '']), 0);
+    };
 
     // 백업 내보내기 / 가져오기 (가져올 때는 기존 용어에 합치고, 같은 용어는 파일 쪽으로 덮어씀)
     q('wx_export').onclick = () => {
@@ -1009,6 +1042,7 @@
           const { PROFILE, API, ...rest } = data.cfg;
           Object.assign(CFG, rest);
           if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
+          if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
           saveCfg();
         }
         persist();
