@@ -1,5 +1,5 @@
 /* ═══════════════════════════════════════════════
-   무협 용어 사전 v1.5.2
+   무협 용어 사전 v1.6.0
    - 채팅: 용어 색칠 · 각주
    - 팝업(#wx-sheet): 용어 풀이 · 俠 용어 찾기
    - 설정 패널(.wx-set): 테마(밝음/어두움)에 맞춰지는 중립색 + 인주색 포인트
@@ -235,3 +235,12 @@ body.wx-theme-light #wx-sheet .wx-lookup-result.wx-err{color:#c0392b}
 body.wx-theme-light #wx-sheet .wx-rcard{border-color:#ebe4e7;background:#fff;color:#2b2a30}
 body.wx-theme-light .wx-mcard{background:#fff;color:#2b2a30;box-shadow:0 1px 4px rgba(0,0,0,.12)}
 .wx-theme button{flex:1}
+
+/* ═══════════════ 글자를 골라 뜻 보기 버튼 ═══════════════ */
+.wx-selbtn{position:fixed;z-index:99998;display:inline-flex;align-items:center;gap:6px;margin:0;padding:6px 13px 6px 9px;border:1px solid #343944;border-radius:99px;background:#1b1e25;color:#ececec;font-family:inherit;font-size:14px;font-weight:700;line-height:1.3;white-space:nowrap;box-shadow:0 6px 18px rgba(0,0,0,.35);cursor:pointer;animation:wx-in2 .14s ease-out;-webkit-tap-highlight-color:transparent}
+.wx-selbtn[hidden]{display:none}
+.wx-selbtn b{display:inline-flex;align-items:center;justify-content:center;width:1.45em;height:1.45em;border:1.5px solid #b5473a;border-radius:50%;font-family:"Noto Serif KR","Noto Serif CJK KR","Batang",serif;font-size:.85em}
+.wx-selbtn:hover{filter:brightness(1.12)}
+body.wx-theme-light .wx-selbtn{border-color:#e2d9dd;background:#fffdfc;color:#2b2a30;box-shadow:0 6px 18px rgba(60,40,50,.2)}
+body.wx-off .wx-selbtn{display:none}
+@keyframes wx-in2{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
