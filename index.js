@@ -201,8 +201,10 @@
     const order = [];
     spans.forEach(s => {
       const k = s.dataset.k;
-      let i = order.indexOf(k);
-      if (i < 0) { order.push(k); i = order.length - 1; }
+      // 같은 용어는 메시지에서 처음 나온 곳에만 번호를 단다 (두 번째부터는 색칠만)
+      if (order.includes(k)) return;
+      order.push(k);
+      const i = order.length - 1;
       const n = document.createElement('sup');
       n.className = 'wx-n'; n.dataset.k = k; n.dataset.c = s.dataset.c; n.textContent = `[${i + 1}]`;
       s.after(n);
@@ -210,7 +212,7 @@
     const fn = document.createElement('div');
     fn.className = 'wx-fn';
     order.forEach((k, i) => {
-      const [, h, m] = ALL[k];
+      const [, h, m, note] = ALL[k];
       const r = document.createElement('div');
       r.className = 'wx-fnrow';
       const num = document.createElement('span');
@@ -222,6 +224,7 @@
       r.append(num, ' ', term);
       if (h) { const hj = document.createElement('span'); hj.className = 'wx-fnhj'; hj.textContent = `(${h})`; r.append(hj); }
       r.append(`: ${m}`);
+      if (note) { const nt = document.createElement('span'); nt.className = 'wx-fnnote'; nt.textContent = ' 📝 ' + note; r.append(nt); }
       fn.append(r);
     });
     el.insertBefore(fn, el.querySelector(':scope > .wx-lookup'));
@@ -462,7 +465,8 @@
     const blocks = textEl.querySelectorAll(':scope > p, :scope > div, :scope > li, :scope > blockquote, :scope > ul > li, :scope > ol > li, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > pre');
     if (blocks.length) {
       textEl.classList.remove('wx-cjk');
-      blocks.forEach(b => b.classList.toggle('wx-cjk', CJK_RUN.test(b.textContent)));
+      // 확장이 단 각주(한자 표기가 들어 있음)는 판별에서 뺀다
+      blocks.forEach(b => b.classList.toggle('wx-cjk', !b.classList.contains('wx-fn') && CJK_RUN.test(b.textContent)));
     } else {
       textEl.classList.toggle('wx-cjk', CJK_RUN.test(textEl.textContent));
     }

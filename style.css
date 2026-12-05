@@ -25,6 +25,7 @@ body.wx-mode-note .wx-n{cursor:default}
 .wx-fn{margin-top:.9em;padding:.55em .8em;border-left:3px solid rgba(128,128,128,.45);border-radius:0 8px 8px 0;background:rgba(128,128,128,.08);font-size:.82em;line-height:1.65}
 .wx-fnrow+.wx-fnrow{margin-top:.15em}
 .wx-fnum{font-weight:800;margin-right:1px}
+.wx-fnnote{opacity:.7;font-size:.95em}
 .wx-fnhj{opacity:.65;margin-left:1px;font-family:"Noto Serif KR","Noto Serif CJK KR","Batang",serif}
 body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 
@@ -215,6 +216,7 @@ body.wx-off .wx-mes-btn{display:none}
 body.wx-keepall #chat .mes_text{word-break:keep-all;overflow-wrap:anywhere}
 /* 중국어·일본어 문단은 일반 줄바꿈 (keep-all이면 문장 전체가 한 단어로 취급돼 글자 사이가 벌어짐) */
 body.wx-keepall #chat .mes_text.wx-cjk,body.wx-keepall #chat .mes_text .wx-cjk{word-break:normal}
+body.wx-keepall #chat .mes_text .wx-fn{word-break:keep-all}
 #chat .wx,#chat .wx-candidate,#chat .wx-ambiguous{white-space:nowrap}
 #wx-sheet,.wx-set{word-break:keep-all;overflow-wrap:anywhere}
 
