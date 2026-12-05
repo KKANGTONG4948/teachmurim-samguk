@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.5.1 — 변경 내역은 CHANGELOG.md
+// v1.5.2 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.5.1';
+  const VERSION = '1.5.2';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -304,8 +304,16 @@
     document.body.classList.toggle('wx-keepall', CFG.KEEP_ALL !== false);
   };
   applyTheme();
+  // 팝업 글자 크기를 채팅 본문 글자 크기에 맞춘다 (실리태번 글꼴 크기·테마 사용자 CSS 반영)
+  const syncSheetFont = () => {
+    const ref = document.querySelector('#chat .mes_text');
+    const px = ref ? parseFloat(getComputedStyle(ref).fontSize) : NaN;
+    if (Number.isFinite(px) && px > 6) sheet.style.fontSize = px + 'px';
+    else sheet.style.removeProperty('font-size');
+  };
   const showSheet = (html, mode) => {
     applyTheme();
+    syncSheetFont();
     clearTimeout(hideTimer); clearTimeout(fadeTimer); hideTimer = fadeTimer = null;
     sheet.classList.remove('wx-fading');
     sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기">✕</button>' + html;
