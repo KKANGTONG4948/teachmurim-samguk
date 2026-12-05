@@ -461,15 +461,22 @@
   // 띄어쓰기가 없는 중국어·일본어 문단은 단어 단위 줄바꿈(keep-all)을 쓰면 문장 전체가 한 단어가 되어
   // 양쪽 정렬 테마에서 글자 사이가 벌어진다 → 그런 문단만 일반 줄바꿈으로 되돌린다 (화면 표시만, 원문은 그대로)
   const CJK_RUN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]{4,}/;
+  const CJK_CHAR = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]/;
   function markCjk(textEl) {
-    const blocks = textEl.querySelectorAll(':scope > p, :scope > div, :scope > li, :scope > blockquote, :scope > ul > li, :scope > ol > li, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > pre');
-    if (blocks.length) {
-      textEl.classList.remove('wx-cjk');
-      // 확장이 단 각주(한자 표기가 들어 있음)는 판별에서 뺀다
-      blocks.forEach(b => b.classList.toggle('wx-cjk', !b.classList.contains('wx-fn') && CJK_RUN.test(b.textContent)));
-    } else {
-      textEl.classList.toggle('wx-cjk', CJK_RUN.test(textEl.textContent));
+    // 태그 종류(details·표·section·사용자 HTML 등)와 상관없이, 글자를 직접 담은 블록마다 판별한다
+    textEl.classList.remove('wx-cjk');
+    textEl.querySelectorAll('.wx-cjk').forEach(x => x.classList.remove('wx-cjk'));
+    const isBlock = e => e === textEl || !getComputedStyle(e).display.startsWith('inline');
+    const own = new Map(); // 블록 → 그 블록에 직접 속한 글자
+    const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT);
+    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
+      if (!CJK_CHAR.test(n.data)) continue;
+      let el = n.parentElement;
+      if (!el || el.closest('.wx-fn')) continue; // 확장이 단 각주(한자 표기)는 뺀다
+      while (!isBlock(el)) el = el.parentElement;
+      own.set(el, (own.get(el) || '') + n.data);
     }
+    own.forEach((text, el) => { if (CJK_RUN.test(text)) el.classList.add('wx-cjk'); });
   }
 
   function ensureMesButton(textEl) {
