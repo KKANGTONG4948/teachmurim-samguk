@@ -143,10 +143,6 @@ body.wx-off .wx-mes-btn{display:none}
 .wx-mprev:has(.wx-mline){padding-top:9px}
 
 /* 색상 안내 */
-.wx-legend{display:flex;flex-wrap:wrap;gap:6px}
-.wx-legend span{display:inline-flex;align-items:center;gap:5px;padding:2px 10px 2px 8px;border-radius:99px;border:1px solid color-mix(in srgb,var(--wx-cat) 45%,transparent);background:color-mix(in srgb,var(--wx-cat) 12%,transparent);color:var(--wx-cat);font-size:.76rem;font-weight:700}
-.wx-legend span:before{content:"";width:6px;height:6px;border-radius:50%;background:var(--wx-cat)}
-.wx-legend .wx-lg-cand{--wx-cat:#9b5ab6;border-style:dashed}
 
 .wx-tip,.wx-desc{margin:0 4px;font-size:.8rem;line-height:1.55;opacity:.75}
 .wx-desc{margin:0;opacity:.8}
@@ -204,7 +200,6 @@ body.wx-off .wx-mes-btn{display:none}
 .wx-eacts button,.wx-mrow button{margin:0;padding:4px 11px;border-radius:9px;border:1px solid var(--wx-line);background:transparent;color:inherit;font-size:.78rem;font-weight:600;cursor:pointer}
 .wx-eacts button:hover{background:rgba(128,128,128,.14)}
 .wx-eacts .wx-eadd{border-color:var(--wx-a);background:color-mix(in srgb,var(--wx-a) 12%,transparent);color:var(--wx-a2)}
-.wx-hide{display:none}
 
 @media (max-width:420px){
   .wx-modes{grid-template-columns:1fr 1fr;gap:6px}
@@ -212,13 +207,9 @@ body.wx-off .wx-mes-btn{display:none}
   .wx-search-row{flex-wrap:wrap}.wx-ghost{width:100%}
 }
 
-/* ═══════════════ 줄바꿈: 단어 중간에서 끊기지 않게 ═══════════════ */
-body.wx-keepall:not(.wx-off) #chat .mes_text{word-break:keep-all;overflow-wrap:anywhere}
-/* 중국어·일본어 문단은 일반 줄바꿈 (keep-all이면 문장 전체가 한 단어로 취급돼 글자 사이가 벌어짐) */
-body.wx-keepall:not(.wx-off) #chat .mes_text.wx-cjk,body.wx-keepall:not(.wx-off) #chat .mes_text .wx-cjk{word-break:normal}
-body.wx-keepall:not(.wx-off) #chat .mes_text .wx-fn{word-break:keep-all}
+/* ═══════════════ 용어는 줄 끝에서 쪼개지지 않게 ═══════════════ */
 #chat .wx,#chat .wx-candidate,#chat .wx-ambiguous{white-space:nowrap}
-#wx-sheet,.wx-set{word-break:keep-all;overflow-wrap:anywhere}
+#wx-sheet,.wx-set,#chat .mes_text .wx-fn{word-break:keep-all;overflow-wrap:anywhere}
 
 /* ═══════════════ 라이트 테마 팝업 ═══════════════ */
 body.wx-theme-light #wx-sheet{border-color:#e7dfe3;background:linear-gradient(180deg,color-mix(in srgb,var(--wx-cat) 9%,#fffdfc),#fffdfc 64px);color:#2b2a30;box-shadow:0 14px 40px rgba(60,40,50,.18),0 2px 6px rgba(60,40,50,.08)}
@@ -246,3 +237,11 @@ body.wx-theme-light .wx-mcard{background:#fff;color:#2b2a30;box-shadow:0 1px 4px
 body.wx-theme-light .wx-selbtn{border-color:#e2d9dd;background:#fffdfc;color:#2b2a30;box-shadow:0 6px 18px rgba(60,40,50,.2)}
 body.wx-off .wx-selbtn{display:none}
 @keyframes wx-in2{from{opacity:0;transform:translateY(4px)}to{opacity:1;transform:none}}
+
+/* ═══════════════ 본문 속 용어 표시 ═══════════════ */
+body.wx-off #chat .wx-mes-btn { display: none; }
+body:not(.wx-off):not(.wx-mode-note) #chat .mes_text .wx[data-k] { text-decoration: underline solid; text-underline-offset: .18em; border-bottom: 0; }
+body:not(.wx-off) #chat .wx-candidate { color: #9b5ab6; text-decoration: underline dotted; text-underline-offset: .18em; font-weight: 700; cursor: pointer; }
+body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline dotted; text-decoration-color: rgba(128,128,128,.7); text-underline-offset: .18em; cursor: pointer; }
+#chat .mes_text .wx[data-c="선협"], #chat .mes_text .wx-n[data-c="선협"] { color: #a875d4; text-decoration: underline dotted; text-underline-offset: .18em; background-color: rgba(151, 91, 214, .14); cursor: pointer; }
+#chat .mes_text .wx[data-c="삼국지"] { text-decoration: underline dotted; text-decoration-color: #c08b22; text-underline-offset: .18em; background-color: rgba(214, 158, 36, .17); cursor: pointer; }

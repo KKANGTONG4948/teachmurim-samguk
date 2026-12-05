@@ -52,12 +52,13 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', KEEP_ALL: true, SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   delete CFG.API;
+  delete CFG.KEEP_ALL; // v1.6.1에서 줄바꿈 기능 제거
   const saveCfg = () => { store.cfg = { ...CFG }; persist(); };
-  if (Object.hasOwn(savedCfg, 'API')) saveCfg();
+  if (Object.hasOwn(savedCfg, 'API') || Object.hasOwn(savedCfg, 'KEEP_ALL')) saveCfg();
   const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const JOSA = /^(?:들|님|군|씨)?(?:이었습니다|이었지만|이었으나|이었는데|이었다|이었고|이었던|이었을|였습니다|였지만|였으나|였는데|이지만|이므로|이니까|이라도|였다|였고|였던|였을|인데|이니|에게서|으로서|으로써|으로부터|에서부터|께서는|께서도|에게는|에게도|에게만|한테는|한테도|한테서|으로는|으로도|으로만|으로의|에서는|에서도|에서만|이라는|이라고|이라면|이라며|이라서|이나마|조차도|까지도|부터도|께서|에게|한테|에서|으로|로서|로써|부터|까지|마저|조차|밖에|처럼|같이|보다|대로|만큼|마다|이랑|이나|라도|이라도|이란|이며|이고|이다|이라|이야|이여|이든|이든지|인지|인가|만의|만은|만도|만이|만을|로의|로는|로도|로만|과의|와는|과는|와도|과도|에는|에도|에만|은|는|이|가|을|를|의|에|로|와|과|도|만|랑|께|뿐|쯤|씩|나|며|고|다|라|란|야|아|여|든|인|일|임)?(?=$|[^가-힣])/;
@@ -247,7 +248,6 @@
       if (commonRe) walk(el, commonRe, null, true);
       notes(el);
       el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
-      markCjk(el);
       ensureMesButton(el);
     });
   };
@@ -304,7 +304,6 @@
   };
   const applyTheme = () => {
     document.body.classList.toggle('wx-theme-light', isLightTheme());
-    document.body.classList.toggle('wx-keepall', CFG.KEEP_ALL !== false);
   };
   applyTheme();
   // 팝업 글자 크기를 채팅 본문 글자 크기에 맞춘다 (실리태번 글꼴 크기·테마 사용자 CSS 반영)
@@ -447,37 +446,6 @@
 
   // ── 메시지 메뉴(…)의 📖 버튼 → 이 메시지의 용어 목록 · 직접 검색 · 새 용어 분석 ──
   document.querySelectorAll('#wx-ask').forEach(button => button.remove());
-  const lookupStyle = document.createElement('style');
-  lookupStyle.textContent = `
-    body.wx-off #chat .wx-mes-btn { display: none; }
-    body:not(.wx-off):not(.wx-mode-note) #chat .mes_text .wx[data-k] { text-decoration: underline solid; text-underline-offset: .18em; border-bottom: 0; }
-    body:not(.wx-off) #chat .wx-candidate { color: #9b5ab6; text-decoration: underline dotted; text-underline-offset: .18em; font-weight: 700; cursor: pointer; }
-    body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline dotted; text-decoration-color: rgba(128,128,128,.7); text-underline-offset: .18em; cursor: pointer; }
-    #chat .mes_text .wx[data-c="선협"], #chat .mes_text .wx-n[data-c="선협"] { color: #a875d4; text-decoration: underline dotted; text-underline-offset: .18em; background-color: rgba(151, 91, 214, .14); cursor: pointer; }
-    #chat .mes_text .wx[data-c="삼국지"] { text-decoration: underline dotted; text-decoration-color: #c08b22; text-underline-offset: .18em; background-color: rgba(214, 158, 36, .17); cursor: pointer; }
-  `;
-  document.head.append(lookupStyle);
-
-  // 띄어쓰기가 없는 중국어·일본어 문단은 단어 단위 줄바꿈(keep-all)을 쓰면 문장 전체가 한 단어가 되어
-  // 양쪽 정렬 테마에서 글자 사이가 벌어진다 → 그런 문단만 일반 줄바꿈으로 되돌린다 (화면 표시만, 원문은 그대로)
-  const CJK_RUN = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]{4,}/;
-  const CJK_CHAR = /[\u3400-\u4dbf\u4e00-\u9fff\uf900-\ufaff\u3040-\u30ff]/;
-  function markCjk(textEl) {
-    // 태그 종류(details·표·section·사용자 HTML 등)와 상관없이, 글자를 직접 담은 블록마다 판별한다
-    textEl.classList.remove('wx-cjk');
-    textEl.querySelectorAll('.wx-cjk').forEach(x => x.classList.remove('wx-cjk'));
-    const isBlock = e => e === textEl || !getComputedStyle(e).display.startsWith('inline');
-    const own = new Map(); // 블록 → 그 블록에 직접 속한 글자
-    const walker = document.createTreeWalker(textEl, NodeFilter.SHOW_TEXT);
-    for (let n = walker.nextNode(); n; n = walker.nextNode()) {
-      if (!CJK_CHAR.test(n.data)) continue;
-      let el = n.parentElement;
-      if (!el || el.closest('.wx-fn')) continue; // 확장이 단 각주(한자 표기)는 뺀다
-      while (!isBlock(el)) el = el.parentElement;
-      own.set(el, (own.get(el) || '') + n.data);
-    }
-    own.forEach((text, el) => { if (CJK_RUN.test(text)) el.classList.add('wx-cjk'); });
-  }
 
   function ensureMesButton(textEl) {
     const box = textEl.closest('.mes')?.querySelector('.extraMesButtons');
@@ -736,14 +704,9 @@
           <button type="button" data-t="light"><i class="fa-solid fa-sun"></i> 라이트</button>
           <button type="button" data-t="dark"><i class="fa-solid fa-moon"></i> 다크</button>
         </div>
-        <div class="wx-lab">색상 안내</div>
-        <div class="wx-legend">
-          <span style="--wx-cat:#e5675c">무공</span><span style="--wx-cat:#e6a23c">경지</span><span style="--wx-cat:#5aa9e6">문파</span><span style="--wx-cat:#b48ae6">호칭</span><span style="--wx-cat:#9aa5b1">병기</span><span style="--wx-cat:#4cc38a">강호</span><span style="--wx-cat:#e68ab8">무림인</span><span style="--wx-cat:#d4a017">삼국지</span><span style="--wx-cat:#a875d4">선협</span><span class="wx-lg-cand">새 용어 후보</span>
-        </div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창처럼 채팅 밖에서도 드래그(폰은 길게 눌러 선택)하면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
-          <div class="wx-row"><div><b>단어가 중간에 끊기지 않게</b><small>줄 끝에서 ‘흑룡/검’처럼 단어가 쪼개지지 않도록 단어 단위로 줄바꿈</small></div><label class="wx-sw"><input type="checkbox" id="wx_keepall"><i></i></label></div>
-          <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·완성·강남처럼 평소 쓰는 말과 같은 용어. 켜면 회색 점선만 긋고 각주는 달지 않음</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
+          <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창 등 채팅 밖 글자를 고르면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
+          <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
       </section>
@@ -856,7 +819,6 @@
       q('wx_sam').checked = CFG.SAM;
       q('wx_xian').checked = CFG.XIAN;
       q('wx_common').checked = CFG.COMMON;
-      q('wx_keepall').checked = CFG.KEEP_ALL !== false;
       q('wx_select').checked = CFG.SELECT !== false;
       q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
       applyTheme();
@@ -951,7 +913,7 @@
         return k.toLowerCase().includes(kw) || (h || '').toLowerCase().includes(kw) || c.toLowerCase().includes(kw) || (m || '').toLowerCase().includes(kw) || (note || '').toLowerCase().includes(kw);
       });
       keys.sort((a, b) => a.localeCompare(b, 'ko'));
-      info.textContent = kw ? `검색 결과 ${keys.length}개` : `총 ${keys.length}개`;
+      info.textContent = kw ? `검색 결과 ${keys.length}개` : dictFilter === 'all' ? '' : `${keys.length}개`;
       box.textContent = '';
       if (!keys.length) {
         const empty = document.createElement('small');
@@ -1123,7 +1085,6 @@
     q('wx_sam').onchange = e => { CFG.SAM = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
-    q('wx_keepall').onchange = e => { CFG.KEEP_ALL = e.target.checked; saveCfg(); sync(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
     q('wx_theme').onclick = e => {
       const b = e.target.closest('[data-t]');
