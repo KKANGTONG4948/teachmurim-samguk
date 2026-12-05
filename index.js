@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.5.1 — 변경 내역은 CHANGELOG.md
+// v1.6.0 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.5.1';
+  const VERSION = '1.6.0';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -52,7 +52,7 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', KEEP_ALL: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', KEEP_ALL: true, SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   delete CFG.API;
@@ -106,7 +106,7 @@
     '출사 파문 산문 장부 상단 동전 대도 표창 고수 천마 장비 마초 황충 법정 유선 주창 마대 장제 유기 저수 원상 ' +
     '조예 조모 전위 노숙 능통 대교 연주 청주 양주 강동 강남 강북 강하 강릉 남양 양양 완성 상용 단양 시상 화공 ' +
     '수공 대영 성문 조서 상표 선양 주목 자사 사도 사공 시중 수선 선인 연체 결단 금단 진원 신통 부문 신식 연단 ' +
-    '이화 도심 영계 천도 서진 독기 원한 동문 원신 도련님 은자 외기 수검').split(' '));
+    '이화 도심 영계 천도 서진 독기 원한 동문 원신 도련님 은자 외기 수검 양봉 장막 이전 서성 동아 모사 정사 이유 반장 주연 안정 천수 남안 무위 유수 선제 도원 진무 오의 하북 도위 연기 상인 합체 대승 성인 육신 마수 귀족 경지 기운 천재 폐물 깨달음 오도 해독 복수 하산 일류 절정 전수 제자 문하 연공 강기 검사 일장 일초 칠보 고독 공동 공덕 성지 내문 외문 진전 친전 회수 법인 업력 천기 오행 선녀 인족 청성 출도').split(' '));
   const lookupOnly = new Set('내력 원기 사기 한기 열기 편법 제독 입문 의관 비전 계단 시진 일각 수전 검수 장수 조상 조식 정보 장소 번성 장판 회계 관중 가정 성도 백마 현장 주부 장사 군사 군기 정통 수사 산수 병목 돌파 수인 부록 신념 봉인 혼백 분신 화신 진화 영수 동부 인계 상계 하계 인과 개방 무고 장도 중검 은거 공법'.split(' '));
   const rebuild = () => {
     const src = { ...extra, ...D, ...mine };
@@ -201,8 +201,10 @@
     const order = [];
     spans.forEach(s => {
       const k = s.dataset.k;
-      let i = order.indexOf(k);
-      if (i < 0) { order.push(k); i = order.length - 1; }
+      // 같은 용어는 메시지에서 처음 나온 곳에만 번호를 단다 (두 번째부터는 색칠만)
+      if (order.includes(k)) return;
+      order.push(k);
+      const i = order.length - 1;
       const n = document.createElement('sup');
       n.className = 'wx-n'; n.dataset.k = k; n.dataset.c = s.dataset.c; n.textContent = `[${i + 1}]`;
       s.after(n);
@@ -210,7 +212,7 @@
     const fn = document.createElement('div');
     fn.className = 'wx-fn';
     order.forEach((k, i) => {
-      const [, h, m] = ALL[k];
+      const [, h, m, note] = ALL[k];
       const r = document.createElement('div');
       r.className = 'wx-fnrow';
       const num = document.createElement('span');
@@ -222,6 +224,7 @@
       r.append(num, ' ', term);
       if (h) { const hj = document.createElement('span'); hj.className = 'wx-fnhj'; hj.textContent = `(${h})`; r.append(hj); }
       r.append(`: ${m}`);
+      if (note) { const nt = document.createElement('span'); nt.className = 'wx-fnnote'; nt.textContent = ' 📝 ' + note; r.append(nt); }
       fn.append(r);
     });
     el.insertBefore(fn, el.querySelector(':scope > .wx-lookup'));
@@ -304,8 +307,16 @@
     document.body.classList.toggle('wx-keepall', CFG.KEEP_ALL !== false);
   };
   applyTheme();
+  // 팝업 글자 크기를 채팅 본문 글자 크기에 맞춘다 (실리태번 글꼴 크기·테마 사용자 CSS 반영)
+  const syncSheetFont = () => {
+    const ref = document.querySelector('#chat .mes_text');
+    const px = ref ? parseFloat(getComputedStyle(ref).fontSize) : NaN;
+    if (Number.isFinite(px) && px > 6) sheet.style.fontSize = px + 'px';
+    else sheet.style.removeProperty('font-size');
+  };
   const showSheet = (html, mode) => {
     applyTheme();
+    syncSheetFont();
     clearTimeout(hideTimer); clearTimeout(fadeTimer); hideTimer = fadeTimer = null;
     sheet.classList.remove('wx-fading');
     sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기">✕</button>' + html;
@@ -454,7 +465,8 @@
     const blocks = textEl.querySelectorAll(':scope > p, :scope > div, :scope > li, :scope > blockquote, :scope > ul > li, :scope > ol > li, :scope > h1, :scope > h2, :scope > h3, :scope > h4, :scope > h5, :scope > h6, :scope > pre');
     if (blocks.length) {
       textEl.classList.remove('wx-cjk');
-      blocks.forEach(b => b.classList.toggle('wx-cjk', CJK_RUN.test(b.textContent)));
+      // 확장이 단 각주(한자 표기가 들어 있음)는 판별에서 뺀다
+      blocks.forEach(b => b.classList.toggle('wx-cjk', !b.classList.contains('wx-fn') && CJK_RUN.test(b.textContent)));
     } else {
       textEl.classList.toggle('wx-cjk', CJK_RUN.test(textEl.textContent));
     }
@@ -556,6 +568,89 @@
       result.textContent = status;
     });
   }
+  // ── 아무 곳에서나 글자를 골라 뜻 보기 ──
+  // 요약 창·다른 확장 창처럼 채팅 메시지가 아닌 곳은 색칠할 수 없으니, 글자를 드래그(폰은 길게 눌러 선택)하면
+  // 선택 옆에 '俠 뜻 보기' 버튼을 띄운다. 입력칸(textarea)에 든 요약문도 지원.
+  const selBtn = document.createElement('button');
+  selBtn.type = 'button';
+  selBtn.className = 'wx-selbtn';
+  selBtn.innerHTML = '<b>俠</b> 뜻 보기';
+  selBtn.hidden = true;
+  document.body.append(selBtn);
+  let selInfo = null;
+  const readSelection = () => {
+    const a = document.activeElement;
+    if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search)$/i.test(a.type))) && !sheet.contains(a) && !a.closest('.wx-set')) {
+      const s0 = a.selectionStart, s1 = a.selectionEnd, v = a.value || '';
+      // 입력칸에 선택된 글자가 있을 때만 입력칸 기준 (채팅 입력칸은 늘 커서만 있으므로 아래 화면 선택으로 넘어감)
+      if (s0 != null && s1 > s0) return { text: v.slice(s0, s1), context: v.slice(Math.max(0, s0 - 550), s1 + 550), rect: a.getBoundingClientRect(), field: true };
+    }
+    const sel = window.getSelection();
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    const range = sel.getRangeAt(0);
+    const node = range.commonAncestorContainer;
+    const el = node.nodeType === 1 ? node : node.parentElement;
+    if (!el || sheet.contains(el) || el.closest('.wx-set, .wx-selbtn')) return null;
+    const block = el.closest('p, li, td, blockquote, .mes_text') || el.closest('div') || el;
+    const full = block.textContent || '';
+    const text = sel.toString();
+    const at = full.indexOf(text);
+    const context = at < 0 ? full.slice(0, 1200) : full.slice(Math.max(0, at - 550), at + text.length + 550);
+    const rects = range.getClientRects();
+    return { text, context, rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
+  };
+  const placeSelBtn = () => {
+    const info = CFG.ON && CFG.SELECT !== false ? readSelection() : null;
+    const t = info ? info.text.trim().replace(/\s+/g, ' ') : '';
+    if (!t || t.length < 2 || t.length > 20 || !/[가-힣㐀-鿿]/.test(t)) { selBtn.hidden = true; selInfo = null; return; }
+    selInfo = { ...info, text: t };
+    selBtn.hidden = false;
+    const r = info.rect, bw = selBtn.offsetWidth || 96, bh = selBtn.offsetHeight || 34;
+    let x = info.field ? r.right - bw - 10 : r.right - bw / 2;
+    let y = info.field ? r.top + 10 : r.bottom + 10;
+    x = Math.max(8, Math.min(window.innerWidth - bw - 8, x));
+    if (y + bh > window.innerHeight - 8) y = r.top - bh - 10;
+    selBtn.style.left = x + 'px';
+    selBtn.style.top = Math.max(8, y) + 'px';
+  };
+  let selTimer = null;
+  const queueSel = () => { clearTimeout(selTimer); selTimer = setTimeout(placeSelBtn, 220); };
+  document.addEventListener('selectionchange', queueSel);
+  document.addEventListener('select', queueSel, true);
+  document.addEventListener('mouseup', queueSel, true);
+  document.addEventListener('touchend', queueSel, true);
+  window.addEventListener('scroll', () => { if (!selBtn.hidden) placeSelBtn(); }, true);
+  // 버튼을 눌러도 선택·입력칸 포커스가 풀리지 않게
+  selBtn.addEventListener('mousedown', e => e.preventDefault());
+  selBtn.addEventListener('click', e => {
+    e.preventDefault(); e.stopPropagation();
+    const info = selInfo;
+    selBtn.hidden = true; selInfo = null;
+    if (info) explainSelection(info.text, info.context);
+  });
+
+  async function explainSelection(raw, context) {
+    const spaced = raw.trim().replace(/\s+/g, ' ');
+    const k = ALL[spaced] ? spaced : spaced.replace(/\s+/g, '');
+    const caution = key => (COMMON.has(key) && !mine[key] && !extra[key]) ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '';
+    if (ALL[k]) { show(k, ALL[k], caution(k)); return; }
+    showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문맥을 읽고 풀이하는 중…</div>`, 'lookup');
+    sheet.style.setProperty('--wx-cat', '#b5473a');
+    sheet.dataset.term = '';
+    const result = sheet.querySelector('.wx-lookup-result');
+    try {
+      const prompt = '문맥: ' + String(context || '').slice(0, 1300) + '\n\n해설할 말: ' + k +
+        '\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
+      const data = await askJson(prompt, '{', '}', { maxTokens: 1500 });
+      if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
+      if (!sheet.contains(result)) return; // 기다리는 사이 다른 창을 열었음
+      if (k.length >= 2 && k.length <= 20) { addExtra(k, data); rebuild(); run(); }
+      show(k, ALL[k] || [CATS.includes(data.c) ? data.c : '강호', '', dictionaryText(data.m), dictionaryText(data.n)]);
+    } catch (err) {
+      if (sheet.contains(result)) { result.textContent = '해석 실패 · ' + failReason(err); result.classList.add('wx-err'); }
+    }
+  }
+
   run();
 
   // 2) 새 답변이 오면 사전에 없는 용어를 모델이 찾아 자동 등록 (켜진 사전만 분석)
@@ -639,6 +734,7 @@
           <span style="--wx-cat:#e5675c">무공</span><span style="--wx-cat:#e6a23c">경지</span><span style="--wx-cat:#5aa9e6">문파</span><span style="--wx-cat:#b48ae6">호칭</span><span style="--wx-cat:#9aa5b1">병기</span><span style="--wx-cat:#4cc38a">강호</span><span style="--wx-cat:#e68ab8">무림인</span><span style="--wx-cat:#d4a017">삼국지</span><span style="--wx-cat:#a875d4">선협</span><span class="wx-lg-cand">새 용어 후보</span>
         </div>
         <div class="wx-card">
+          <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창처럼 채팅 밖에서도 드래그(폰은 길게 눌러 선택)하면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
           <div class="wx-row"><div><b>단어가 중간에 끊기지 않게</b><small>줄 끝에서 ‘흑룡/검’처럼 단어가 쪼개지지 않도록 단어 단위로 줄바꿈</small></div><label class="wx-sw"><input type="checkbox" id="wx_keepall"><i></i></label></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·완성·강남처럼 평소 쓰는 말과 같은 용어. 켜면 회색 점선만 긋고 각주는 달지 않음</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
@@ -754,6 +850,7 @@
       q('wx_xian').checked = CFG.XIAN;
       q('wx_common').checked = CFG.COMMON;
       q('wx_keepall').checked = CFG.KEEP_ALL !== false;
+      q('wx_select').checked = CFG.SELECT !== false;
       q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
       applyTheme();
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
@@ -1020,6 +1117,7 @@
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_keepall').onchange = e => { CFG.KEEP_ALL = e.target.checked; saveCfg(); sync(); };
+    q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
     q('wx_theme').onclick = e => {
       const b = e.target.closest('[data-t]');
       if (!b) return;
