@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.5 — 변경 내역은 CHANGELOG.md
+// v1.6.6 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.5';
+  const VERSION = '1.6.6';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -398,7 +398,11 @@
     sheet.dataset.mode = mode;
     sheet.classList.add('show');
   };
-  sheet.addEventListener('click', e => { if (e.target.closest('.wx-close')) hideSheet(); });
+  sheet.addEventListener('click', e => {
+    if (e.target.closest('.wx-close')) { hideSheet(); return; }
+    // 연표 풀이 팝업은 연표 목록 밖(탭·검색칸 등)이나 팝업 자체를 누르면 닫는다
+    if (!e.target.closest('.wx-tl')) sheet.querySelectorAll('.wx-tlpop').forEach(c => c.remove());
+  });
   document.addEventListener('click', e => {
     if (e.composedPath().includes(sheet)) return; // 클릭으로 창 내용이 바뀌어도(대상이 DOM에서 빠져도) 창 안 클릭으로 본다
     const btn = e.target.closest('#chat .wx-mes-btn');
@@ -579,20 +583,26 @@
       walk(t, tlRe);
       t.querySelectorAll('.wx[data-k]').forEach(w => w.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k]?.[0])));
     });
+    // 용어를 누르면 그 줄 바로 위에 작은 팝업으로 풀이 (위 공간이 없으면 아래)
+    const closePop = () => sheet.querySelectorAll('.wx-tlpop').forEach(c => c.remove());
     box.onclick = e => {
       const w = e.target.closest('.wx[data-k]');
-      if (!w || !ALL[w.dataset.k]) return;
-      const row = w.closest('.wx-ev');
-      const open = row.nextElementSibling?.classList.contains('wx-rcard') && row.nextElementSibling.dataset.k === w.dataset.k;
-      box.querySelectorAll('.wx-rcard').forEach(c => c.remove());
-      if (open) return;
+      const old = sheet.querySelector('.wx-tlpop');
+      if (!w || !ALL[w.dataset.k]) { closePop(); return; }
+      closePop();
+      if (old?.dataset.k === w.dataset.k) return;
       const card = document.createElement('div');
-      card.className = 'wx-rcard';
+      card.className = 'wx-rcard wx-tlpop';
       card.dataset.k = w.dataset.k;
       card.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k][0]));
       card.innerHTML = termHtml(w.dataset.k, ALL[w.dataset.k]);
-      row.after(card);
+      sheet.append(card);
+      const sr = sheet.getBoundingClientRect(), rr = w.closest('.wx-ev').getBoundingClientRect();
+      let top = rr.top - sr.top + sheet.scrollTop - card.offsetHeight - 6;
+      if (rr.top - sr.top - card.offsetHeight - 6 < 8) top = rr.bottom - sr.top + sheet.scrollTop + 6;
+      card.style.top = top + 'px';
     };
+    box.onscroll = closePop;
     if (cur) requestAnimationFrame(() => { box.scrollTop = cur.offsetTop - box.offsetTop - box.clientHeight / 3; });
     const pane = box.closest('.wx-lpane');
     const qi = pane?.querySelector('.wx-tlq');
@@ -603,7 +613,7 @@
     const box = pane.querySelector('.wx-tl'), msg = pane.querySelector('.wx-tlmsg');
     const rows = [...box.querySelectorAll('.wx-ev')];
     const q = String(raw || '').trim().replace(/\s+/g, '');
-    box.querySelectorAll('.wx-rcard').forEach(c => c.remove());
+    sheet.querySelectorAll('.wx-tlpop').forEach(c => c.remove());
     rows.forEach(r => { r.hidden = false; r.classList.remove('wx-cur'); });
     box.querySelectorAll('.wx-era').forEach(e => { e.hidden = false; });
     msg.textContent = '';
