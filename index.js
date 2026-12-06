@@ -643,7 +643,7 @@
     if (!message && !tl) return;
     const tabs = message && tl;
     const tlPane = '<div class="wx-lpane" data-p="tl"><div class="wx-tlnote">📜 정사 기준 참고용이에요. 달은 음력이에요.</div>' +
-      '<input class="wx-sinput wx-tlq" type="search" inputmode="search" aria-label="연도나 이름으로 찾기" placeholder="연도나 이름 (예: 208, 관우)" maxlength="12" autocomplete="off">' +
+      '<label class="wx-tlsearch"><i class="fa-solid fa-magnifying-glass"></i><input class="wx-sinput wx-tlq" type="search" inputmode="search" aria-label="연도나 이름으로 찾기" placeholder="연도나 이름 (208, 관우)" maxlength="12" autocomplete="off"></label>' +
       '<div class="wx-tlmsg" role="status"></div><div class="wx-tl"></div></div>';
     if (!message) {
       showSheet('<div class="wx-head"><span class="wx-term">삼국지 연표</span></div>' + tlPane, 'lookup');
