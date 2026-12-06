@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.2 — 변경 내역은 CHANGELOG.md
+// v1.6.3 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.2';
+  const VERSION = '1.6.3';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -52,9 +52,10 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
+  if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
   delete CFG.API;
   delete CFG.KEEP_ALL; // v1.6.2에서 줄바꿈 기능 제거
   const saveCfg = () => { store.cfg = { ...CFG }; persist(); };
@@ -194,6 +195,9 @@
 
   const notes = el => {
     const spans = el.querySelectorAll('.wx[data-k]');
+    // 같은 메시지에서 두 번째부터 나온 용어는 평범한 글자로 보이게 (팝업 모드에서는 눌러도 뜸)
+    const seen = new Set();
+    spans.forEach(s => { s.classList.toggle('wx-rep', seen.has(s.dataset.k)); seen.add(s.dataset.k); });
     const sig = CFG.MODE + '|' + [...spans].map(s => s.dataset.k).join(',');
     if (el.dataset.wxSig === sig && (CFG.MODE !== 'note' || !spans.length || el.querySelector('.wx-fn'))) return;
     el.dataset.wxSig = sig;
@@ -698,6 +702,11 @@
           <button type="button" data-v="popup"><span class="wx-mprev"><u>내공</u>을 끌어올렸다<span class="wx-mcard">내공 · 몸 안에 쌓은 기운</span></span><b>탭하면 팝업</b><small>단어를 누르면 화면 위에 풀이</small></button>
           <button type="button" data-v="note"><span class="wx-mprev"><u>내공</u><sup>[1]</sup>을 끌어올렸다<span class="wx-mline">[1] 내공(內功): 몸 안에…</span></span><b>위첨자 + 각주</b><small>메시지 아래에 각주로 정리</small></button>
         </div>
+        <div class="wx-lab">용어 표시 스타일</div>
+        <div class="wx-pills wx-theme" id="wx_style">
+          <button type="button" data-s="line"><i class="fa-solid fa-underline"></i> 밑줄만</button>
+          <button type="button" data-s="color"><i class="fa-solid fa-palette"></i> 글자색까지</button>
+        </div>
         <div class="wx-lab">팝업 테마</div>
         <div class="wx-pills wx-theme" id="wx_theme">
           <button type="button" data-t="auto"><i class="fa-solid fa-circle-half-stroke"></i> 자동</button>
@@ -828,6 +837,8 @@
       q('wx_a3').classList.toggle('on', addGroup === 'xian');
       document.body.classList.toggle('wx-off', !CFG.ON);
       document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
+      document.body.classList.toggle('wx-style-line', CFG.STYLE !== 'color');
+      q('wx_style').querySelectorAll('[data-s]').forEach(b => b.classList.toggle('on', b.dataset.s === CFG.STYLE));
       const st = q('wx_state');
       st.textContent = CFG.ON ? '켜짐' : '꺼짐';
       st.classList.toggle('off', !CFG.ON);
@@ -1086,6 +1097,11 @@
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
+    q('wx_style').onclick = e => {
+      const b = e.target.closest('[data-s]');
+      if (!b) return;
+      CFG.STYLE = b.dataset.s; saveCfg(); sync();
+    };
     q('wx_theme').onclick = e => {
       const b = e.target.closest('[data-t]');
       if (!b) return;
@@ -1119,8 +1135,9 @@
         mine = loadTerms('mine', false);
         extra = loadTerms('extra', true);
         if (data.cfg && typeof data.cfg === 'object' && confirm('백업 파일의 설정(표시 방식·사전 켜기 등)도 불러올까요?')) {
-          const { PROFILE, API, ...rest } = data.cfg;
+          const { PROFILE, API, KEEP_ALL, ...rest } = data.cfg;
           Object.assign(CFG, rest);
+          if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
           if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
           if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
           saveCfg();
@@ -1200,6 +1217,7 @@
   }
   document.body.classList.toggle('wx-off', !CFG.ON);
   document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
+  document.body.classList.toggle('wx-style-line', CFG.STYLE !== 'color');
   try { toastr.success('무협 용어 사전이 켜졌어요'); } catch {}
 } catch (e) {
   console.error('[무협 용어 사전]', e);
