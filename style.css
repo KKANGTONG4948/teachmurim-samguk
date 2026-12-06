@@ -269,10 +269,15 @@ body.wx-mode-note #chat .mes_text .wx.wx-rep{pointer-events:none}
 #wx-sheet .wx-ltabs button.on{opacity:1;background:var(--wx-cat);color:#fff}
 #wx-sheet .wx-lpane[hidden]{display:none}
 #wx-sheet .wx-tlnote{margin-bottom:6px;padding:6px 10px;border-radius:10px;background:color-mix(in srgb,#e6a23c 14%,transparent);font-size:.8em}
-#wx-sheet .wx-tl{max-height:46vh;overflow-y:auto;padding-right:2px;overscroll-behavior:contain}
+#wx-sheet .wx-tlq{width:100%;margin:0 0 4px}
+#wx-sheet .wx-tlmsg{min-height:0;font-size:.8em;opacity:.7}
+#wx-sheet .wx-tlmsg:empty{display:none}
+#wx-sheet .wx-ev[hidden],#wx-sheet .wx-era[hidden]{display:none}
+#wx-sheet .wx-tl{max-height:42vh;overflow-y:auto;padding-right:2px;overscroll-behavior:contain}
 #wx-sheet .wx-era{margin:10px 0 3px;font-size:.75em;font-weight:800;opacity:.55}
 #wx-sheet .wx-ev{display:flex;gap:10px;padding:5px 0 5px 4px;font-size:.9em;line-height:1.5}
 #wx-sheet .wx-ev.wx-cur{margin:2px -6px;padding:6px 6px 6px 10px;border-radius:10px;background:color-mix(in srgb,#d4a017 16%,transparent)}
+#wx-sheet .wx-evy small{display:block;font-size:.72em;font-weight:700;opacity:.75;line-height:1.2}
 #wx-sheet .wx-evy{flex:none;width:2.6em;font-weight:800;color:#d4a017;font-variant-numeric:tabular-nums}
 #wx-sheet .wx-evt .wx{color:color-mix(in srgb,var(--wx-cat) 85%,#fff);font-weight:700;text-decoration:underline dotted;text-underline-offset:.2em;cursor:pointer}
 body.wx-theme-light #wx-sheet .wx-evt .wx{color:color-mix(in srgb,var(--wx-cat) 70%,#000)}

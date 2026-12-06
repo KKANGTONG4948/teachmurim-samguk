@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.4 — 변경 내역은 CHANGELOG.md
+// v1.6.5 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.4';
+  const VERSION = '1.6.5';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -99,39 +99,39 @@
   };
   // ── 삼국지 연표 (정사 기준 참고용). [연도, 사건, 관련 용어, 팝업에 연도를 붙일 용어] ──
   const TL_ERAS = [[184, '황건과 동탁'], [194, '군웅할거'], [207, '적벽으로'], [214, '삼국 정립'], [234, '삼국의 끝']];
-  // 사건 문장 속 사전 용어는 자동으로 색칠되고 누르면 풀이가 펼쳐진다. 세 번째 칸: 팝업에 이 연도를 붙일 용어
+  // 사건 문장 속 사전 용어는 자동으로 색칠되고 누르면 풀이가 펼쳐진다. 세 번째 칸: 팝업에 이 연도를 붙일 용어, 네 번째: 달(정사 기록, 음력)
   const TL = [
-    [184, '장각이 일으킨 황건적의 난', ['황건적']],
-    [189, '동탁이 낙양에 들어와 헌제를 세움'],
-    [190, '원소를 맹주로 반동탁 연합군 결성'],
-    [192, '왕윤·여포가 동탁을 죽임'],
+    [184, '장각이 일으킨 황건적의 난', ['황건적'], 2],
+    [189, '동탁이 낙양에 들어와 헌제를 세움', null, 9],
+    [190, '원소를 맹주로 반동탁 연합군 결성', null, 1],
+    [192, '왕윤·여포가 동탁을 죽임', null, 4],
     [194, '도겸이 죽고 유비가 서주를 맡음'],
     [196, '조조가 헌제를 허도로 맞아들임', ['허도']],
-    [198, '하비 전투, 여포 처형', ['하비']],
-    [200, '관도 대전, 조조가 원소를 꺾음', ['관도']],
-    [200, '손책이 죽고 손권이 뒤를 이음'],
+    [198, '하비 전투, 여포 처형', ['하비'], 12],
+    [200, '관도 대전, 조조가 원소를 꺾음', ['관도'], 10],
+    [200, '손책이 죽고 손권이 뒤를 이음', null, 4],
     [207, '유비의 삼고초려, 제갈량을 얻음', ['삼고초려']],
-    [208, '장판 전투, 조운·장비의 활약', ['장판']],
-    [208, '적벽대전, 주유·황개의 화공', ['적벽']],
-    [211, '동관 전투, 조조가 마초를 깨뜨림', ['동관']],
+    [208, '장판 전투, 조운·장비의 활약', ['장판'], 9],
+    [208, '적벽대전, 주유·황개의 화공', ['적벽'], 12],
+    [211, '동관 전투, 조조가 마초를 깨뜨림', ['동관'], 9],
     [214, '유비가 유장에게서 익주를 얻음'],
-    [219, '정군산 전투, 황충이 하후연을 벰', ['정군산']],
-    [219, '여몽에게 형주를 잃고 관우 전사'],
-    [220, '조조가 죽고 조비가 위를 세움'],
-    [221, '유비, 촉한 황제 즉위'],
-    [222, '이릉 대전, 육손이 유비를 꺾음', ['이릉']],
-    [223, '유비, 백제성에서 유선을 부탁하고 죽음', ['백제성']],
+    [219, '정군산 전투, 황충이 하후연을 벰', ['정군산'], 1],
+    [219, '여몽에게 형주를 잃고 관우 전사', null, 12],
+    [220, '조조가 죽고(1월) 조비가 위를 세움(10월)'],
+    [221, '유비, 촉한 황제 즉위', null, 4],
+    [222, '이릉 대전, 육손이 유비를 꺾음', ['이릉'], 6],
+    [223, '유비, 백제성에서 유선을 부탁하고 죽음', ['백제성'], 4],
     [225, '남만 정벌, 맹획 칠종칠금', ['남만', '칠종칠금']],
     [228, '제갈량의 첫 북벌, 마속이 가정을 잃음'],
-    [229, '손권, 오 황제 즉위'],
-    [234, '오장원에서 제갈량 사망', ['오장원']],
-    [249, '사마의의 고평릉 사변'],
-    [263, '등애·종회가 촉한을 멸함'],
-    [265, '사마염이 진을 세움'],
-    [280, '손호의 오 멸망, 진의 통일']
+    [229, '손권, 오 황제 즉위', null, 4],
+    [234, '오장원에서 제갈량 사망', ['오장원'], 8],
+    [249, '사마의의 고평릉 사변', null, 1],
+    [263, '등애·종회가 촉한을 멸함', null, 11],
+    [265, '사마염이 진을 세움', null, 12],
+    [280, '손호의 오 멸망, 진의 통일', null, 3]
   ];
   const TL_YEAR = new Map();
-  TL.forEach(([y, t, marks = []], i) => marks.forEach(k => { if (!TL_YEAR.has(k)) TL_YEAR.set(k, [y, t, i]); }));
+  TL.forEach(([y, t, marks, m], i) => (marks || []).forEach(k => { if (!TL_YEAR.has(k)) TL_YEAR.set(k, [y, t, i, m]); }));
   const timelineOn = () => CFG.TIMELINE !== false && CFG.SAM !== false;
   let ALL, re, spacedKeys, commonRe = null;
   // 사용자가 '그만 표시'한 용어: 본문에서 색칠하지 않음 (사전 찾아보기·검색에서는 그대로 보임)
@@ -421,7 +421,7 @@
   document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) hideSoon(); }, true);
   const yearHtml = (k, link) => {
     const y = timelineOn() && TL_YEAR.get(k);
-    return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
+    return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년${y[3] ? ' ' + y[3] + '월' : ''}</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
   };
   const termHtml = (k, [c, h, m, note], caution = '', hideBtn = false, yearLink = false) =>
     `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}` +
@@ -554,7 +554,7 @@
     const tlKeys = Object.keys(ALL).filter(k => !k.includes(' ') && tlText.includes(k)).sort((a, b) => b.length - a.length);
     const tlRe = tlKeys.length ? new RegExp(tlKeys.map(esc).join('|'), 'g') : /(?!)/g;
     let era = 0, cur = null;
-    TL.forEach(([y, text], i) => {
+    TL.forEach(([y, text, , mo], i) => {
       while (era < TL_ERAS.length && TL_ERAS[era][0] <= y) {
         const end = era + 1 < TL_ERAS.length ? TL_ERAS[era + 1][0] - 1 : 280;
         const h = document.createElement('div');
@@ -568,6 +568,7 @@
       const ys = document.createElement('span');
       ys.className = 'wx-evy';
       ys.textContent = y;
+      if (mo) { const ms = document.createElement('small'); ms.textContent = mo + '월'; ys.append(ms); }
       const t = document.createElement('span');
       t.className = 'wx-evt';
       t.textContent = text;
@@ -592,6 +593,47 @@
       row.after(card);
     };
     if (cur) requestAnimationFrame(() => { box.scrollTop = cur.offsetTop - box.offsetTop - box.clientHeight / 3; });
+    const pane = box.closest('.wx-lpane');
+    const qi = pane?.querySelector('.wx-tlq');
+    if (qi) qi.oninput = () => searchTimeline(pane, qi.value);
+  };
+  // 연도(208, 208년)는 그 해 사건을 강조하고, 없으면 가장 가까운 해로. 글자는 그 말이 든 사건만 남긴다
+  const searchTimeline = (pane, raw) => {
+    const box = pane.querySelector('.wx-tl'), msg = pane.querySelector('.wx-tlmsg');
+    const rows = [...box.querySelectorAll('.wx-ev')];
+    const q = String(raw || '').trim().replace(/\s+/g, '');
+    box.querySelectorAll('.wx-rcard').forEach(c => c.remove());
+    rows.forEach(r => { r.hidden = false; r.classList.remove('wx-cur'); });
+    box.querySelectorAll('.wx-era').forEach(e => { e.hidden = false; });
+    msg.textContent = '';
+    if (!q) return;
+    const ym = q.match(/^(\d{2,3})(?:년)?(?:[.\/-]?(\d{1,2})월?)?$/);
+    if (ym) {
+      const y = Number(ym[1]), mo = ym[2] ? Number(ym[2]) : 0;
+      let hits = rows.filter((r, i) => TL[i][0] === y && (!mo || TL[i][3] === mo));
+      if (!hits.length && mo) {
+        hits = rows.filter((r, i) => TL[i][0] === y);
+        if (hits.length) msg.textContent = `${y}년 ${mo}월에는 적힌 사건이 없어서 ${y}년 사건을 보여 줄게요.`;
+      }
+      if (!hits.length) {
+        const near = TL.reduce((best, e) => Math.abs(e[0] - y) < Math.abs(best - y) ? e[0] : best, TL[0][0]);
+        hits = rows.filter((r, i) => TL[i][0] === near);
+        msg.textContent = y < 184 || y > 280 ? `연표는 184~280년이에요. 가장 가까운 ${near}년을 보여 줄게요.` : `${y}년에는 적힌 사건이 없어서 가까운 ${near}년을 보여 줄게요.`;
+      }
+      hits.forEach(r => r.classList.add('wx-cur'));
+      if (hits[0]) box.scrollTop = hits[0].offsetTop - box.offsetTop - 40;
+      return;
+    }
+    let n = 0;
+    rows.forEach((r, i) => { const ok = TL[i][1].replace(/\s+/g, '').includes(q); r.hidden = !ok; if (ok) n++; });
+    // 남은 사건이 없는 시대 제목은 숨긴다
+    box.querySelectorAll('.wx-era').forEach(e => {
+      let x = e.nextElementSibling, any = false;
+      while (x && !x.classList.contains('wx-era')) { if (x.classList.contains('wx-ev') && !x.hidden) any = true; x = x.nextElementSibling; }
+      e.hidden = !any;
+    });
+    msg.textContent = n ? `‘${raw.trim()}’ 사건 ${n}개` : `‘${raw.trim()}’이(가) 나오는 사건이 없어요.`;
+    box.scrollTop = 0;
   };
   // message 없이 부르면 연표만, at(사건 번호)을 주면 연표 탭에서 그 사건으로 이동
   function openLookup(message, at = null) {
@@ -599,7 +641,9 @@
     const tl = timelineOn();
     if (!message && !tl) return;
     const tabs = message && tl;
-    const tlPane = '<div class="wx-lpane" data-p="tl"><div class="wx-tlnote">📜 정사 기준 참고용이에요.</div><div class="wx-tl"></div></div>';
+    const tlPane = '<div class="wx-lpane" data-p="tl"><div class="wx-tlnote">📜 정사 기준 참고용이에요. 달은 음력이에요.</div>' +
+      '<input class="wx-sinput wx-tlq" type="search" inputmode="search" aria-label="연도나 이름으로 찾기" placeholder="연도나 이름 (예: 208, 관우)" maxlength="12" autocomplete="off">' +
+      '<div class="wx-tlmsg" role="status"></div><div class="wx-tl"></div></div>';
     if (!message) {
       showSheet('<div class="wx-head"><span class="wx-term">삼국지 연표</span></div>' + tlPane, 'lookup');
       sheet.style.setProperty('--wx-cat', '#d4a017');
@@ -661,6 +705,13 @@
       event.preventDefault();
       if (!CFG.ON || submit.disabled) return;
       const typed = input.value.trim().replace(/\s+/g, ' ');
+      if (tabs && /^\d{2,3}(?:년)?(?:[.\/-]?\d{1,2}월?)?$/.test(typed.replace(/\s+/g, ''))) { // 연도는 연표 탭에서 찾는다
+        sheet.querySelector('.wx-ltabs [data-p="tl"]').click();
+        const qi = sheet.querySelector('.wx-tlq');
+        qi.value = typed;
+        searchTimeline(qi.closest('.wx-lpane'), typed);
+        return;
+      }
       const k = ALL[typed] ? typed : typed.replace(/\s+/g, '');
       if (k.length < 2) { result.textContent = '용어를 2글자 이상 입력해 주세요.'; return; }
       if (ALL[k]) { display(k); return; }
