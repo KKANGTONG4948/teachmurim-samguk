@@ -1261,7 +1261,6 @@
   document.body.classList.toggle('wx-off', !CFG.ON);
   document.body.classList.toggle('wx-mode-note', CFG.MODE === 'note');
   document.body.classList.toggle('wx-style-line', CFG.STYLE !== 'color');
-  try { toastr.success('무협 용어 사전이 켜졌어요'); } catch {}
 } catch (e) {
   console.error('[무협 용어 사전]', e);
   try { toastr.error('무협 용어 사전 오류: ' + e.message); } catch {}
