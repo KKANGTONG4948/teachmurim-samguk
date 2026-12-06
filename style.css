@@ -7,15 +7,15 @@
 
 /* ── 채팅 속 용어 ── */
 .wx{cursor:pointer;font-weight:600;border-bottom:1px dotted currentColor;-webkit-tap-highlight-color:transparent}
-.wx[data-c="무공"],.wx-n[data-c="무공"]{color:#e5675c}
-.wx[data-c="경지"],.wx-n[data-c="경지"]{color:#e6a23c}
-.wx[data-c="문파"],.wx-n[data-c="문파"]{color:#5aa9e6}
-.wx[data-c="호칭"],.wx-n[data-c="호칭"]{color:#b48ae6}
-.wx[data-c="병기"],.wx-n[data-c="병기"]{color:#9aa5b1}
-.wx[data-c="강호"],.wx-n[data-c="강호"]{color:#4cc38a}
-.wx[data-c="무림인"],.wx-n[data-c="무림인"]{color:#e68ab8}
-.wx[data-c="삼국지"],.wx-n[data-c="삼국지"]{color:#d4a017}
-.wx[data-c="선협"],.wx-n[data-c="선협"]{color:#a875d4}
+.wx[data-c="무공"],.wx-n[data-c="무공"]{color:#e5675c;--wxc:#e5675c}
+.wx[data-c="경지"],.wx-n[data-c="경지"]{color:#e6a23c;--wxc:#e6a23c}
+.wx[data-c="문파"],.wx-n[data-c="문파"]{color:#5aa9e6;--wxc:#5aa9e6}
+.wx[data-c="호칭"],.wx-n[data-c="호칭"]{color:#b48ae6;--wxc:#b48ae6}
+.wx[data-c="병기"],.wx-n[data-c="병기"]{color:#9aa5b1;--wxc:#9aa5b1}
+.wx[data-c="강호"],.wx-n[data-c="강호"]{color:#4cc38a;--wxc:#4cc38a}
+.wx[data-c="무림인"],.wx-n[data-c="무림인"]{color:#e68ab8;--wxc:#e68ab8}
+.wx[data-c="삼국지"],.wx-n[data-c="삼국지"]{color:#d4a017;--wxc:#d4a017}
+.wx[data-c="선협"],.wx-n[data-c="선협"]{color:#a875d4;--wxc:#a875d4}
 body.wx-off .wx{color:inherit!important;border-bottom:0;font-weight:inherit;pointer-events:none}
 body.wx-mode-note .wx{cursor:default;border-bottom:0}
 body.wx-mode-note .wx-n{cursor:default}
@@ -245,3 +245,16 @@ body:not(.wx-off) #chat .wx-candidate { color: #9b5ab6; text-decoration: underli
 body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline dotted; text-decoration-color: rgba(128,128,128,.7); text-underline-offset: .18em; cursor: pointer; }
 #chat .mes_text .wx[data-c="선협"], #chat .mes_text .wx-n[data-c="선협"] { color: #a875d4; text-decoration: underline dotted; text-underline-offset: .18em; background-color: rgba(151, 91, 214, .14); cursor: pointer; }
 #chat .mes_text .wx[data-c="삼국지"] { text-decoration: underline dotted; text-decoration-color: #c08b22; text-underline-offset: .18em; background-color: rgba(214, 158, 36, .17); cursor: pointer; }
+
+/* ═══════════════ 용어 표시 스타일: 밑줄만 (기본) ═══════════════ */
+body.wx-style-line #chat .mes_text .wx[data-c]{color:inherit;background:none;font-weight:inherit;border-bottom:0;text-decoration:underline solid;text-decoration-thickness:2px;text-underline-offset:.22em;text-decoration-color:var(--wxc,#b5473a)}
+/* 같은 메시지에서 두 번째부터 나온 용어는 평범한 글자로 (각주 모드는 누를 필요 없음) */
+#chat .mes_text .wx.wx-rep{color:inherit!important;background:none!important;font-weight:inherit!important;border-bottom:0!important;text-decoration:none!important}
+body.wx-mode-note #chat .mes_text .wx.wx-rep{pointer-events:none}
+
+/* ═══════════════ 용어 숨기기 ═══════════════ */
+#wx-sheet .wx-hidebtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border:1px solid rgba(128,128,128,.35);border-radius:99px;background:transparent;color:inherit;font-size:.78em;opacity:.7;cursor:pointer}
+#wx-sheet .wx-hidebtn:hover{opacity:1}
+.wx-ehide{margin-left:auto;padding:1px 8px;border:1px solid var(--wx-line);border-radius:99px;background:transparent;color:inherit;font-size:.72rem;opacity:.6;cursor:pointer;white-space:nowrap}
+.wx-ehide:hover{opacity:1}
+.wx-erow.wx-ishidden>small,.wx-erow.wx-ishidden .wx-ehead>b{opacity:.5}
