@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.3 — 변경 내역은 CHANGELOG.md
+// v1.6.4 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.3';
+  const VERSION = '1.6.4';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -52,7 +52,7 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, TIMELINE: true, SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -97,6 +97,42 @@
     if (changed) persist();
     return out;
   };
+  // ── 삼국지 연표 (정사 기준 참고용). [연도, 사건, 관련 용어, 팝업에 연도를 붙일 용어] ──
+  const TL_ERAS = [[184, '황건과 동탁'], [194, '군웅할거'], [207, '적벽으로'], [214, '삼국 정립'], [234, '삼국의 끝']];
+  // 사건 문장 속 사전 용어는 자동으로 색칠되고 누르면 풀이가 펼쳐진다. 세 번째 칸: 팝업에 이 연도를 붙일 용어
+  const TL = [
+    [184, '장각이 일으킨 황건적의 난', ['황건적']],
+    [189, '동탁이 낙양에 들어와 헌제를 세움'],
+    [190, '원소를 맹주로 반동탁 연합군 결성'],
+    [192, '왕윤·여포가 동탁을 죽임'],
+    [194, '도겸이 죽고 유비가 서주를 맡음'],
+    [196, '조조가 헌제를 허도로 맞아들임', ['허도']],
+    [198, '하비 전투, 여포 처형', ['하비']],
+    [200, '관도 대전, 조조가 원소를 꺾음', ['관도']],
+    [200, '손책이 죽고 손권이 뒤를 이음'],
+    [207, '유비의 삼고초려, 제갈량을 얻음', ['삼고초려']],
+    [208, '장판 전투, 조운·장비의 활약', ['장판']],
+    [208, '적벽대전, 주유·황개의 화공', ['적벽']],
+    [211, '동관 전투, 조조가 마초를 깨뜨림', ['동관']],
+    [214, '유비가 유장에게서 익주를 얻음'],
+    [219, '정군산 전투, 황충이 하후연을 벰', ['정군산']],
+    [219, '여몽에게 형주를 잃고 관우 전사'],
+    [220, '조조가 죽고 조비가 위를 세움'],
+    [221, '유비, 촉한 황제 즉위'],
+    [222, '이릉 대전, 육손이 유비를 꺾음', ['이릉']],
+    [223, '유비, 백제성에서 유선을 부탁하고 죽음', ['백제성']],
+    [225, '남만 정벌, 맹획 칠종칠금', ['남만', '칠종칠금']],
+    [228, '제갈량의 첫 북벌, 마속이 가정을 잃음'],
+    [229, '손권, 오 황제 즉위'],
+    [234, '오장원에서 제갈량 사망', ['오장원']],
+    [249, '사마의의 고평릉 사변'],
+    [263, '등애·종회가 촉한을 멸함'],
+    [265, '사마염이 진을 세움'],
+    [280, '손호의 오 멸망, 진의 통일']
+  ];
+  const TL_YEAR = new Map();
+  TL.forEach(([y, t, marks = []], i) => marks.forEach(k => { if (!TL_YEAR.has(k)) TL_YEAR.set(k, [y, t, i]); }));
+  const timelineOn = () => CFG.TIMELINE !== false && CFG.SAM !== false;
   let ALL, re, spacedKeys, commonRe = null;
   // 사용자가 '그만 표시'한 용어: 본문에서 색칠하지 않음 (사전 찾아보기·검색에서는 그대로 보임)
   const HIDDEN = new Set(Array.isArray(store.hidden) ? store.hidden.filter(k => typeof k === 'string' && k) : []);
@@ -285,6 +321,8 @@
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
   sheet.addEventListener('click', e => {
+    const link = e.target.closest('.wx-tllink');
+    if (link) { openLookup(termMessage?.isConnected ? termMessage : null, Number(link.dataset.i)); return; }
     if (!e.target.closest('.wx-hidebtn')) return;
     const k = sheet.dataset.term;
     if (!k) return;
@@ -294,6 +332,7 @@
 
   function openTerm(el) {
     const key = el.dataset.k;
+    termMessage = el.closest('.mes_text');
     if (sheet.classList.contains('show') && sheet.dataset.mode === 'term' && sheet.dataset.term === key) {
       hideSheet();
       return;
@@ -360,7 +399,7 @@
   };
   sheet.addEventListener('click', e => { if (e.target.closest('.wx-close')) hideSheet(); });
   document.addEventListener('click', e => {
-    if (sheet.contains(e.target)) return;
+    if (e.composedPath().includes(sheet)) return; // 클릭으로 창 내용이 바뀌어도(대상이 DOM에서 빠져도) 창 안 클릭으로 본다
     const btn = e.target.closest('#chat .wx-mes-btn');
     if (btn) {
       const text = btn.closest('.mes')?.querySelector('.mes_text');
@@ -380,12 +419,19 @@
   });
   window.addEventListener('resize', hideSoon);
   document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) hideSoon(); }, true);
-  const termHtml = (k, [c, h, m, note], caution = '') =>
-    `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat" style="--wx-cat:${catColor(c)}">${H(c)}</span></div>` +
+  const yearHtml = (k, link) => {
+    const y = timelineOn() && TL_YEAR.get(k);
+    return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
+  };
+  const termHtml = (k, [c, h, m, note], caution = '', hideBtn = false, yearLink = false) =>
+    `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}` +
+    (hideBtn ? '<button type="button" class="wx-hidebtn" title="이 용어 그만 표시" aria-label="이 용어 그만 표시"><i class="fa-solid fa-eye-slash"></i></button>' : '') +
+    `<span class="wx-cat" style="--wx-cat:${catColor(c)}">${H(c)}</span></div>` +
     `<div class="wx-mean">${H(m)}</div>` + (note ? `<div class="wx-note">${H(note)}</div>` : '') +
-    (caution ? `<div class="wx-caution">${H(caution)}</div>` : '');
+    (caution ? `<div class="wx-caution">${H(caution)}</div>` : '') + yearHtml(k, yearLink);
+  let termMessage = null;
   const show = (k, row, caution = '', hideBtn = false) => {
-    showSheet(termHtml(k, row, caution) + (hideBtn ? '<button type="button" class="wx-hidebtn"><i class="fa-solid fa-eye-slash"></i> 이 용어 그만 표시</button>' : ''), 'term');
+    showSheet(termHtml(k, row, caution, hideBtn, hideBtn), 'term');
     sheet.style.setProperty('--wx-cat', catColor(row[0]));
     sheet.dataset.term = k;
   };
@@ -478,7 +524,10 @@
     if (data == null) { console.warn('[무협 용어 사전] JSON 파싱 실패:', reply.slice(0, 500)); throw new Error('응답 형식 오류'); }
     return data;
   };
-  const SYS = '너는 무협·삼국지·선협 소설 용어 해설가다. 선협 고유 표현은 선협으로 분류한다. 삼국지의 정사와 연의 묘사가 다르면 구분한다. 경지 순서나 설정이 작품마다 다르면 각주에 밝힌다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 뜻(m)은 기존 사전처럼 「화살을 쏘는 병기.」「촉 지역(지금의 사천). 유비의 근거지.」처럼 핵심을 명사구로 쓴다. 각주(n)도 「적은 병력으로 큰 군세를 막는 데 쓰임.」처럼 짧게 쓴다. 용어의 뜻이나 사실은 그대로 유지한다. 요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
+  // 새 용어 풀이가 기본 사전과 같은 말투가 되도록 실제 항목 몇 개를 예시로 보여 준다
+  const STYLE_SAMPLES = ['내공', '표사', '적벽', '고육지계', '영근', '집령진']
+    .filter(k => D[k]).map(k => `- ${k}: m「${D[k][2]}」` + (D[k][3] ? ` n「${D[k][3]}」` : '')).join('\n');
+  const SYS = '너는 무협·삼국지·선협 소설 용어 해설가다. 선협 고유 표현은 선협으로 분류한다. 삼국지의 정사와 연의 묘사가 다르면 구분한다. 경지 순서나 설정이 작품마다 다르면 각주에 밝힌다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 뜻(m)은 기존 사전처럼 「화살을 쏘는 병기.」「촉 지역(지금의 사천). 유비의 근거지.」처럼 핵심을 명사구로 쓴다. 각주(n)도 「적은 병력으로 큰 군세를 막는 데 쓰임.」처럼 짧게 쓴다. 용어의 뜻이나 사실은 그대로 유지한다. 뜻은 40자 안팎, 각주는 50자 안팎으로, 아래 기존 사전 항목과 같은 말투·길이로 쓴다.\n' + STYLE_SAMPLES + '\n요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
   // ── 메시지 메뉴(…)의 📖 버튼 → 이 메시지의 용어 목록 · 직접 검색 · 새 용어 분석 ──
   document.querySelectorAll('#wx-ask').forEach(button => button.remove());
@@ -497,17 +546,89 @@
     box.prepend(b);
   }
 
-  function openLookup(message) {
+  // 연표: 사건 문장 속 용어를 색칠하고, 누르면 그 아래에 풀이를 펼친다
+  const renderTimeline = (box, at) => { // at: 강조할 사건 번호
+    box.replaceChildren();
+    // 연표 문장에서는 일상어(유비·원소·주유 등)도 인물·지명이 확실하므로 모두 색칠한다
+    const tlText = TL.map(e => e[1]).join('\n');
+    const tlKeys = Object.keys(ALL).filter(k => !k.includes(' ') && tlText.includes(k)).sort((a, b) => b.length - a.length);
+    const tlRe = tlKeys.length ? new RegExp(tlKeys.map(esc).join('|'), 'g') : /(?!)/g;
+    let era = 0, cur = null;
+    TL.forEach(([y, text], i) => {
+      while (era < TL_ERAS.length && TL_ERAS[era][0] <= y) {
+        const end = era + 1 < TL_ERAS.length ? TL_ERAS[era + 1][0] - 1 : 280;
+        const h = document.createElement('div');
+        h.className = 'wx-era';
+        h.textContent = `${TL_ERAS[era][1]} · ${TL_ERAS[era][0]}–${end}`;
+        box.append(h);
+        era++;
+      }
+      const row = document.createElement('div');
+      row.className = 'wx-ev';
+      const ys = document.createElement('span');
+      ys.className = 'wx-evy';
+      ys.textContent = y;
+      const t = document.createElement('span');
+      t.className = 'wx-evt';
+      t.textContent = text;
+      row.append(ys, t);
+      if (i === at) { row.classList.add('wx-cur'); cur = row; }
+      box.append(row);
+      walk(t, tlRe);
+      t.querySelectorAll('.wx[data-k]').forEach(w => w.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k]?.[0])));
+    });
+    box.onclick = e => {
+      const w = e.target.closest('.wx[data-k]');
+      if (!w || !ALL[w.dataset.k]) return;
+      const row = w.closest('.wx-ev');
+      const open = row.nextElementSibling?.classList.contains('wx-rcard') && row.nextElementSibling.dataset.k === w.dataset.k;
+      box.querySelectorAll('.wx-rcard').forEach(c => c.remove());
+      if (open) return;
+      const card = document.createElement('div');
+      card.className = 'wx-rcard';
+      card.dataset.k = w.dataset.k;
+      card.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k][0]));
+      card.innerHTML = termHtml(w.dataset.k, ALL[w.dataset.k]);
+      row.after(card);
+    };
+    if (cur) requestAnimationFrame(() => { box.scrollTop = cur.offsetTop - box.offsetTop - box.clientHeight / 3; });
+  };
+  // message 없이 부르면 연표만, at(사건 번호)을 주면 연표 탭에서 그 사건으로 이동
+  function openLookup(message, at = null) {
     if (!CFG.ON) return;
+    const tl = timelineOn();
+    if (!message && !tl) return;
+    const tabs = message && tl;
+    const tlPane = '<div class="wx-lpane" data-p="tl"><div class="wx-tlnote">📜 정사 기준 참고용이에요.</div><div class="wx-tl"></div></div>';
+    if (!message) {
+      showSheet('<div class="wx-head"><span class="wx-term">삼국지 연표</span></div>' + tlPane, 'lookup');
+      sheet.style.setProperty('--wx-cat', '#d4a017');
+      sheet.dataset.term = '';
+      renderTimeline(sheet.querySelector('.wx-tl'), at);
+      return;
+    }
     showSheet(
-      '<div class="wx-head"><span class="wx-term">용어 찾기</span><span class="wx-sub">이 메시지</span></div>' +
+      '<div class="wx-head"><span class="wx-term">용어 찾기</span>' + (tabs ? '' : '<span class="wx-sub">이 메시지</span>') + '</div>' +
+      (tabs ? '<div class="wx-ltabs" role="tablist"><button type="button" data-p="msg">이 메시지</button><button type="button" data-p="tl">📜 삼국지 연표</button></div>' : '') +
+      '<div class="wx-lpane" data-p="msg">' +
       '<div class="wx-lookup-list"></div>' +
       '<form class="wx-lookup-form"><input class="wx-sinput" type="text" aria-label="찾을 용어" placeholder="예: 원본초" maxlength="20" autocomplete="off" required>' +
       '<button type="submit" class="wx-sbtn">검색</button></form>' +
       '<div class="wx-lookup-result" role="status"></div>' +
-      '<button type="button" class="wx-sbtn wx-analyze">✨ 이 메시지에서 새 용어 찾기 (모델 사용)</button>', 'lookup');
+      '<button type="button" class="wx-sbtn wx-analyze">✨ 이 메시지에서 새 용어 찾기 (모델 사용)</button></div>' +
+      (tabs ? tlPane : ''), 'lookup');
     sheet.style.setProperty('--wx-cat', '#b5473a');
     sheet.dataset.term = '';
+    if (tabs) {
+      let drawn = false;
+      const pick = p => {
+        sheet.querySelectorAll('.wx-ltabs [data-p]').forEach(b => b.classList.toggle('on', b.dataset.p === p));
+        sheet.querySelectorAll('.wx-lpane').forEach(x => { x.hidden = x.dataset.p !== p; });
+        if (p === 'tl' && !drawn) { drawn = true; renderTimeline(sheet.querySelector('.wx-tl'), at); }
+      };
+      sheet.querySelector('.wx-ltabs').onclick = e => { const b = e.target.closest('[data-p]'); if (b) pick(b.dataset.p); };
+      pick(at != null ? 'tl' : 'msg');
+    }
     const list = sheet.querySelector('.wx-lookup-list');
     const form = sheet.querySelector('.wx-lookup-form');
     const input = form.querySelector('input');
@@ -731,8 +852,8 @@
       <section class="wx-pane on" id="wx_tab_view" data-pane="view">
         <div class="wx-lab">표시 방식</div>
         <div class="wx-modes" id="wx_mode">
-          <button type="button" data-v="popup"><span class="wx-mprev"><u>내공</u>을 끌어올렸다<span class="wx-mcard">내공 · 몸 안에 쌓은 기운</span></span><b>탭하면 팝업</b><small>단어를 누르면 화면 위에 풀이</small></button>
-          <button type="button" data-v="note"><span class="wx-mprev"><u>내공</u><sup>[1]</sup>을 끌어올렸다<span class="wx-mline">[1] 내공(內功): 몸 안에…</span></span><b>위첨자 + 각주</b><small>메시지 아래에 각주로 정리</small></button>
+          <button type="button" data-v="popup"><span class="wx-mprev"><u>내공</u>을 끌어올렸다<span class="wx-mcard">내공 · 몸 안에 쌓은 기운</span></span><b>탭하면 팝업</b></button>
+          <button type="button" data-v="note"><span class="wx-mprev"><u>내공</u><sup>[1]</sup>을 끌어올렸다<span class="wx-mline">[1] 내공(內功): 몸 안에…</span></span><b>위첨자 + 각주</b></button>
         </div>
         <div class="wx-lab">용어 표시 스타일</div>
         <div class="wx-pills wx-theme" id="wx_style">
@@ -758,6 +879,7 @@
         <div class="wx-card">
           <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#e5675c"></span><div><b>무협</b><small id="wx_d1"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_wuxia"><i></i></label></div>
           <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#d4a017"></span><div><b>삼국지</b><small id="wx_d2"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_sam"><i></i></label></div>
+          <div class="wx-row wx-sub-row"><div><b>📜 삼국지 연표</b><small>俠 창 연표 탭, 팝업에 사건 연도 표시 (정사 기준 참고용)</small></div><label class="wx-sw"><input type="checkbox" id="wx_tl"><i></i></label></div>
           <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#a875d4"></span><div><b>선협</b><small id="wx_d3"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_xian"><i></i></label></div>
         </div>
         <div class="wx-lab">사전 찾아보기 <span class="wx-count" id="wx_dtotal"></span></div>
@@ -859,6 +981,8 @@
       q('wx_common').checked = CFG.COMMON;
       q('wx_select').checked = CFG.SELECT !== false;
       q('wx_once').checked = !!CFG.ONCE;
+      q('wx_tl').checked = CFG.TIMELINE !== false;
+      q('wx_tl').disabled = !CFG.SAM;
       q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
       applyTheme();
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
@@ -1017,7 +1141,7 @@
     // 탭 전환 (마지막으로 본 탭 기억)
     const openTab = name => {
       document.querySelectorAll('.wx-tabs [data-tab]').forEach(b => { const on = b.dataset.tab === name; b.classList.toggle('on', on); b.setAttribute('aria-selected', on); });
-      document.querySelectorAll('.wx-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === name));
+      document.querySelectorAll('.wx-lpane').forEach(p => p.classList.toggle('on', p.dataset.pane === name));
       try { sessionStorage.setItem('wx_tab', name); } catch {}
       if (name === 'dict') renderDict(true);
       if (name === 'model') fillProf(true);
@@ -1137,6 +1261,7 @@
     q('wx_sam').onchange = e => { CFG.SAM = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
+    q('wx_tl').onchange = e => { CFG.TIMELINE = e.target.checked; saveCfg(); sync(); hideSheet(); };
     q('wx_once').onchange = e => { CFG.ONCE = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
     q('wx_style').onclick = e => {
