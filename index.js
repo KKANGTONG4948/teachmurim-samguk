@@ -52,7 +52,7 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -98,6 +98,9 @@
     return out;
   };
   let ALL, re, spacedKeys, commonRe = null;
+  // 사용자가 '그만 표시'한 용어: 본문에서 색칠하지 않음 (사전 찾아보기·검색에서는 그대로 보임)
+  const HIDDEN = new Set(Array.isArray(store.hidden) ? store.hidden.filter(k => typeof k === 'string' && k) : []);
+  const saveHidden = () => { store.hidden = [...HIDDEN]; persist(); };
   let extra = loadTerms('extra', true);
   let mine = loadTerms('mine', false);
   const categoryEnabled = category => category === '삼국지' ? CFG.SAM : category === '선협' ? CFG.XIAN : CFG.WUXIA;
@@ -118,8 +121,8 @@
     });
     // 기본 사전에서 온 일상어만 따로 다룬다 (내 용어·학습 용어로 같은 말을 넣었다면 평소처럼 색칠)
     const isCommon = k => src[k] === D[k] && COMMON.has(k);
-    const keys = Object.keys(ALL).filter(k => (src[k] !== D[k] || !lookupOnly.has(k)) && !isCommon(k)).sort((a, b) => b.length - a.length);
-    const commonKeys = CFG.COMMON ? Object.keys(ALL).filter(isCommon).sort((a, b) => b.length - a.length) : [];
+    const keys = Object.keys(ALL).filter(k => (src[k] !== D[k] || !lookupOnly.has(k)) && !isCommon(k) && !HIDDEN.has(k)).sort((a, b) => b.length - a.length);
+    const commonKeys = CFG.COMMON ? Object.keys(ALL).filter(k => isCommon(k) && !HIDDEN.has(k)).sort((a, b) => b.length - a.length) : [];
     commonRe = commonKeys.length ? new RegExp(commonKeys.map(esc).join('|'), 'g') : null;
     const contextual = {
       '역경': '(?=의\\s*공손찬|에서\\s*원소|\\s*전투)',
@@ -193,12 +196,12 @@
     });
   }
 
-  const notes = el => {
+  // seen: 이 메시지 앞에서 이미 나온 용어 (채팅 전체에서 한 번만 옵션일 때 이전 메시지들 것). 이 메시지 용어를 더해서 돌려준다
+  const notes = (el, seen = new Set()) => {
     const spans = el.querySelectorAll('.wx[data-k]');
-    // 같은 메시지에서 두 번째부터 나온 용어는 평범한 글자로 보이게 (팝업 모드에서는 눌러도 뜸)
-    const seen = new Set();
+    // 이미 나온 용어는 평범한 글자로 보이게 (팝업 모드에서는 눌러도 뜸)
     spans.forEach(s => { s.classList.toggle('wx-rep', seen.has(s.dataset.k)); seen.add(s.dataset.k); });
-    const sig = CFG.MODE + '|' + [...spans].map(s => s.dataset.k).join(',');
+    const sig = CFG.MODE + '|' + [...spans].map(s => s.dataset.k + (s.classList.contains('wx-rep') ? '*' : '')).join(',');
     if (el.dataset.wxSig === sig && (CFG.MODE !== 'note' || !spans.length || el.querySelector('.wx-fn'))) return;
     el.dataset.wxSig = sig;
     el.querySelectorAll('.wx-n,.wx-fn').forEach(x => x.remove());
@@ -206,14 +209,15 @@
     const order = [];
     spans.forEach(s => {
       const k = s.dataset.k;
-      // 같은 용어는 메시지에서 처음 나온 곳에만 번호를 단다 (두 번째부터는 색칠만)
-      if (order.includes(k)) return;
+      // 처음 나온 곳에만 번호를 단다
+      if (s.classList.contains('wx-rep') || order.includes(k)) return;
       order.push(k);
       const i = order.length - 1;
       const n = document.createElement('sup');
       n.className = 'wx-n'; n.dataset.k = k; n.dataset.c = s.dataset.c; n.textContent = `[${i + 1}]`;
       s.after(n);
     });
+    if (!order.length) return;
     const fn = document.createElement('div');
     fn.className = 'wx-fn';
     order.forEach((k, i) => {
@@ -250,15 +254,43 @@
       const keys = pending ? [...pending.keys()].filter(k => !ALL[k] && categoryEnabled(pending.get(k).c)) : [];
       if (keys.length) walk(el, new RegExp(keys.sort((a, b) => b.length - a.length).map(esc).join('|'), 'g'), pending);
       if (commonRe) walk(el, commonRe, null, true);
-      notes(el);
       el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
       ensureMesButton(el);
     });
+    // 각주·반복 표시: 채팅 전체에서 한 번만이면 처음 메시지부터 차례로, 아니면 메시지마다 따로
+    if (CFG.ONCE) {
+      const seen = new Set();
+      document.querySelectorAll('#chat .mes_text').forEach(el => notes(el, seen));
+    } else {
+      messages.forEach(el => { if (el.isConnected && el.closest('#chat')) notes(el); });
+    }
+  };
+  // 본문 표시를 모두 걷어 내고 다시 칠한다 (설정 변경 시)
+  const recolor = () => {
+    hideSheet();
+    document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(e => e.remove());
+    document.querySelectorAll('#chat .wx[data-k],#chat .wx-ambiguous').forEach(e => e.replaceWith(document.createTextNode(e.textContent)));
+    document.querySelectorAll('#chat .mes_text').forEach(m => { m.normalize(); delete m.dataset.wxSig; });
+    rebuild(); run();
+  };
+  let onHiddenChange = () => {};
+  const setHidden = (k, on) => {
+    if (on) HIDDEN.add(k); else HIDDEN.delete(k);
+    saveHidden();
+    recolor();
+    onHiddenChange();
   };
 
   const sheet = document.createElement('div');
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
+  sheet.addEventListener('click', e => {
+    if (!e.target.closest('.wx-hidebtn')) return;
+    const k = sheet.dataset.term;
+    if (!k) return;
+    setHidden(k, true);
+    try { toastr.info(`‘${k}’ 표시를 껐어요. 설정 › 사전 › 숨김에서 되돌릴 수 있어요.`); } catch {}
+  });
 
   function openTerm(el) {
     const key = el.dataset.k;
@@ -279,10 +311,10 @@
       return;
     }
     if (el.classList.contains('wx-ambiguous')) {
-      if (ALL[key]) show(key, ALL[key], '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.');
+      if (ALL[key]) show(key, ALL[key], '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.', true);
       return;
     }
-    if (CFG.MODE === 'popup' && ALL[key]) show(key, ALL[key]);
+    if (CFG.MODE === 'popup' && ALL[key]) show(key, ALL[key], '', true);
   }
   // ── 팝업 닫기: 바깥을 누르면 바로, 스크롤·화면 크기 변경 때는 몇 초 뒤에 닫는다 ──
   const POPUP_LINGER_MS = 3000;
@@ -352,8 +384,8 @@
     `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}<span class="wx-cat" style="--wx-cat:${catColor(c)}">${H(c)}</span></div>` +
     `<div class="wx-mean">${H(m)}</div>` + (note ? `<div class="wx-note">${H(note)}</div>` : '') +
     (caution ? `<div class="wx-caution">${H(caution)}</div>` : '');
-  const show = (k, row, caution = '') => {
-    showSheet(termHtml(k, row, caution), 'term');
+  const show = (k, row, caution = '', hideBtn = false) => {
+    showSheet(termHtml(k, row, caution) + (hideBtn ? '<button type="button" class="wx-hidebtn"><i class="fa-solid fa-eye-slash"></i> 이 용어 그만 표시</button>' : ''), 'term');
     sheet.style.setProperty('--wx-cat', catColor(row[0]));
     sheet.dataset.term = k;
   };
@@ -715,6 +747,7 @@
         </div>
         <div class="wx-card">
           <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창 등 채팅 밖 글자를 고르면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
+          <div class="wx-row"><div><b>같은 용어는 채팅에서 처음 한 번만</b><small>앞 메시지에 나온 용어는 다음부터 평범한 글자로 (팝업 모드에선 눌러도 뜸)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
@@ -735,6 +768,7 @@
             <button type="button" data-f="wuxia">무협</button>
             <button type="button" data-f="sam">삼국지</button>
             <button type="button" data-f="xian">선협</button>
+            <button type="button" data-f="hidden"><i class="fa-solid fa-eye-slash"></i> 숨김 <span id="wx_hcount"></span></button>
           </div>
           <small class="wx-info" id="wx_dinfo"></small>
           <div class="wx-dlist" id="wx_dlist"></div>
@@ -811,16 +845,11 @@
       q('wx_dtotal').textContent = `${x + y + z}개`;
       const en = Object.keys(extra).length;
       q('wx_ecount').textContent = en ? `${en}개` : '';
+      q('wx_hcount').textContent = HIDDEN.size ? HIDDEN.size : '';
       const n = Object.keys(mine).length;
       q('wx_mcount').textContent = n ? `${n}개` : '';
     };
-    const redo = () => {
-      hideSheet();
-      document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(e => e.remove());
-      document.querySelectorAll('#chat .wx[data-k],#chat .wx-ambiguous').forEach(e => e.replaceWith(document.createTextNode(e.textContent)));
-      document.querySelectorAll('#chat .mes_text').forEach(m => { m.normalize(); delete m.dataset.wxSig; });
-      rebuild(); run();
-    };
+    const redo = recolor;
     const sync = () => {
       q('wx_on').checked = CFG.ON;
       q('wx_auto').checked = CFG.AUTO_SCAN;
@@ -829,6 +858,7 @@
       q('wx_xian').checked = CFG.XIAN;
       q('wx_common').checked = CFG.COMMON;
       q('wx_select').checked = CFG.SELECT !== false;
+      q('wx_once').checked = !!CFG.ONCE;
       q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
       applyTheme();
       q('wx_mode').querySelectorAll('button').forEach(b => b.classList.toggle('on', b.dataset.v === CFG.MODE));
@@ -920,6 +950,7 @@
         if (dictFilter === 'wuxia' && (c === '삼국지' || c === '선협')) return false;
         if (dictFilter === 'sam' && c !== '삼국지') return false;
         if (dictFilter === 'xian' && c !== '선협') return false;
+        if (dictFilter === 'hidden' && !HIDDEN.has(k)) return false;
         if (!kw) return true;
         return k.toLowerCase().includes(kw) || (h || '').toLowerCase().includes(kw) || c.toLowerCase().includes(kw) || (m || '').toLowerCase().includes(kw) || (note || '').toLowerCase().includes(kw);
       });
@@ -959,6 +990,15 @@
           src.textContent = mine[k] ? '내 용어' : '학습';
           head.append(src);
         }
+        const hid = HIDDEN.has(k);
+        row.classList.toggle('wx-ishidden', hid);
+        const hb = document.createElement('button');
+        hb.type = 'button';
+        hb.className = 'wx-ehide';
+        hb.title = hid ? '본문에 다시 표시' : '본문에서 표시하지 않기';
+        hb.innerHTML = hid ? '<i class="fa-solid fa-eye"></i> 다시 표시' : '<i class="fa-solid fa-eye-slash"></i> 숨기기';
+        hb.onclick = () => setHidden(k, !hid);
+        head.append(hb);
         const desc = document.createElement('small');
         desc.textContent = m + (note ? ` (${note})` : '');
         row.append(head, desc);
@@ -1090,12 +1130,14 @@
       });
     };
     onExtraChange = () => { renderExtra(); renderDict(false); upd(); };
+    onHiddenChange = () => { renderDict(false); upd(); };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); run(); };
     q('wx_wuxia').onchange = e => { CFG.WUXIA = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_sam').onchange = e => { CFG.SAM = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
+    q('wx_once').onchange = e => { CFG.ONCE = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
     q('wx_style').onclick = e => {
       const b = e.target.closest('[data-s]');
@@ -1112,7 +1154,7 @@
 
     // 백업 내보내기 / 가져오기 (가져올 때는 기존 용어에 합치고, 같은 용어는 파일 쪽으로 덮어씀)
     q('wx_export').onclick = () => {
-      const data = { app: 'teachmurim', version: VERSION, exportedAt: new Date().toISOString(), cfg: { ...CFG }, mine, extra };
+      const data = { app: 'teachmurim', version: VERSION, exportedAt: new Date().toISOString(), cfg: { ...CFG }, mine, extra, hidden: [...HIDDEN] };
       const url = URL.createObjectURL(new Blob([JSON.stringify(data, null, 1)], { type: 'application/json' }));
       const a = document.createElement('a');
       a.href = url;
@@ -1134,6 +1176,7 @@
         store.extra = { ...extra, ...(data.extra || {}) };
         mine = loadTerms('mine', false);
         extra = loadTerms('extra', true);
+        if (Array.isArray(data.hidden)) { data.hidden.forEach(k => typeof k === 'string' && k && HIDDEN.add(k)); saveHidden(); }
         if (data.cfg && typeof data.cfg === 'object' && confirm('백업 파일의 설정(표시 방식·사전 켜기 등)도 불러올까요?')) {
           const { PROFILE, API, KEEP_ALL, ...rest } = data.cfg;
           Object.assign(CFG, rest);

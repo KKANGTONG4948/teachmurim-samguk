@@ -251,3 +251,10 @@ body.wx-style-line #chat .mes_text .wx[data-c]{color:inherit;background:none;fon
 /* 같은 메시지에서 두 번째부터 나온 용어는 평범한 글자로 (각주 모드는 누를 필요 없음) */
 #chat .mes_text .wx.wx-rep{color:inherit!important;background:none!important;font-weight:inherit!important;border-bottom:0!important;text-decoration:none!important}
 body.wx-mode-note #chat .mes_text .wx.wx-rep{pointer-events:none}
+
+/* ═══════════════ 용어 숨기기 ═══════════════ */
+#wx-sheet .wx-hidebtn{display:inline-flex;align-items:center;gap:6px;margin-top:10px;padding:4px 10px;border:1px solid rgba(128,128,128,.35);border-radius:99px;background:transparent;color:inherit;font-size:.78em;opacity:.7;cursor:pointer}
+#wx-sheet .wx-hidebtn:hover{opacity:1}
+.wx-ehide{margin-left:auto;padding:1px 8px;border:1px solid var(--wx-line);border-radius:99px;background:transparent;color:inherit;font-size:.72rem;opacity:.6;cursor:pointer;white-space:nowrap}
+.wx-ehide:hover{opacity:1}
+.wx-erow.wx-ishidden>small,.wx-erow.wx-ishidden .wx-ehead>b{opacity:.5}
