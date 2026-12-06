@@ -285,6 +285,7 @@ body.wx-theme-light #wx-sheet .wx-ltabs button.on{background:#fff;box-shadow:0 1
 #wx-sheet .wx-evy{flex:none;width:4.6em;white-space:nowrap;font-weight:800;color:#d4a017;font-variant-numeric:tabular-nums}
 #wx-sheet .wx-evt .wx{color:color-mix(in srgb,var(--wx-cat) 85%,#fff);font-weight:700;text-decoration:underline dotted;text-underline-offset:.2em;cursor:pointer}
 body.wx-theme-light #wx-sheet .wx-evt .wx{color:color-mix(in srgb,var(--wx-cat) 70%,#000)}
-#wx-sheet .wx-tl .wx-rcard{margin:2px 0 6px 4.6em}
+#wx-sheet .wx-tlpop{position:absolute;left:14px;right:14px;z-index:3;margin:0;box-shadow:0 10px 26px rgba(0,0,0,.28);animation:wx-in .14s ease-out}
+body.wx-theme-light #wx-sheet .wx-tlpop{box-shadow:0 10px 26px rgba(60,40,50,.18)}
 .wx-sub-row{padding-left:22px}
 .wx-sw input:disabled+i{opacity:.4}
