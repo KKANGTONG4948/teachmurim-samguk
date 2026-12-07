@@ -52,7 +52,7 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, TIMELINE: true, SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -236,10 +236,15 @@
   }
 
   // seen: 이 메시지 앞에서 이미 나온 용어 (채팅 전체에서 한 번만 옵션일 때 이전 메시지들 것). 이 메시지 용어를 더해서 돌려준다
-  const notes = (el, seen = new Set()) => {
+  // seen: 용어 → 마지막으로 나온 메시지 순번. idx: 이 메시지 순번, win: 몇 개 메시지 안의 반복만 흐리게 볼지(0 = 끝까지)
+  const notes = (el, seen = new Map(), idx = 0, win = 0) => {
     const spans = el.querySelectorAll('.wx[data-k]');
-    // 이미 나온 용어는 평범한 글자로 보이게 (팝업 모드에서는 눌러도 뜸)
-    spans.forEach(s => { s.classList.toggle('wx-rep', seen.has(s.dataset.k)); seen.add(s.dataset.k); });
+    // 이미 나온 용어는 옅게 (팝업 모드에서는 눌러도 뜸). 범위를 벗어나 오랜만에 나오면 다시 진하게
+    spans.forEach(s => {
+      const k = s.dataset.k, last = seen.get(k);
+      s.classList.toggle('wx-rep', last != null && (!win || idx - last <= win));
+      seen.set(k, idx);
+    });
     const sig = CFG.MODE + '|' + [...spans].map(s => s.dataset.k + (s.classList.contains('wx-rep') ? '*' : '')).join(',');
     if (el.dataset.wxSig === sig && (CFG.MODE !== 'note' || !spans.length || el.querySelector('.wx-fn'))) return;
     el.dataset.wxSig = sig;
@@ -298,8 +303,8 @@
     });
     // 각주·반복 표시: 채팅 전체에서 한 번만이면 처음 메시지부터 차례로, 아니면 메시지마다 따로
     if (CFG.ONCE) {
-      const seen = new Set();
-      document.querySelectorAll('#chat .mes_text').forEach(el => notes(el, seen));
+      const seen = new Map(), win = Number(CFG.ONCE_WIN) || 0;
+      document.querySelectorAll('#chat .mes_text').forEach((el, i) => notes(el, seen, i, win));
     } else {
       messages.forEach(el => { if (el.isConnected && el.closest('#chat')) notes(el); });
     }
@@ -358,7 +363,8 @@
       if (ALL[key]) show(key, ALL[key], '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.', true);
       return;
     }
-    if (CFG.MODE === 'popup' && ALL[key]) show(key, ALL[key], '', true);
+    // 각주 모드여도 옅게 표시된 용어(각주가 없음)는 눌러서 풀이를 본다
+    if ((CFG.MODE === 'popup' || el.classList.contains('wx-rep')) && ALL[key]) show(key, ALL[key], '', true);
   }
   // ── 팝업 닫기: 바깥을 누르면 바로, 스크롤·화면 크기 변경 때는 몇 초 뒤에 닫는다 ──
   const POPUP_LINGER_MS = 3000;
@@ -1022,7 +1028,8 @@
         </div>
         <div class="wx-card">
           <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창 등 채팅 밖 글자를 고르면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
-          <div class="wx-row"><div><b>같은 용어는 채팅에서 처음 한 번만</b><small>앞 메시지에 나온 용어는 다음부터 평범한 글자로 (팝업 모드에선 눌러도 뜸)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
+          <div class="wx-row"><div><b>앞에 나온 용어는 옅게</b><small>앞에 이미 나온 용어는 옅은 점선으로만 (누르면 뜻이 뜸, 각주 생략)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
+          <div class="wx-row wx-sub-row" id="wx_oncewin_row"><div><b>살펴볼 범위</b><small>이보다 오래전에 나왔으면 다시 진하게</small></div><select class="text_pole wx-mini" id="wx_oncewin"><option value="0">채팅 전체</option><option value="20">최근 20개</option><option value="10">최근 10개</option><option value="5">최근 5개</option></select></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
@@ -1135,6 +1142,8 @@
       q('wx_common').checked = CFG.COMMON;
       q('wx_select').checked = CFG.SELECT !== false;
       q('wx_once').checked = !!CFG.ONCE;
+      q('wx_oncewin').value = String(CFG.ONCE_WIN ?? 0);
+      q('wx_oncewin_row').hidden = !CFG.ONCE;
       q('wx_tl').checked = CFG.TIMELINE !== false;
       q('wx_tl').disabled = !CFG.SAM;
       q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
@@ -1417,6 +1426,7 @@
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_tl').onchange = e => { CFG.TIMELINE = e.target.checked; saveCfg(); sync(); hideSheet(); };
+    q('wx_oncewin').onchange = e => { CFG.ONCE_WIN = Number(e.target.value) || 0; saveCfg(); redo(); };
     q('wx_once').onchange = e => { CFG.ONCE = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
     q('wx_style').onclick = e => {

@@ -250,8 +250,8 @@ body:not(.wx-off) #chat .wx-ambiguous { text-decoration: underline dotted; text-
 /* ═══════════════ 용어 표시 스타일: 밑줄만 (기본) ═══════════════ */
 body.wx-style-line #chat .mes_text .wx[data-c]{color:inherit;background:none;font-weight:inherit;border-bottom:0;text-decoration:underline solid;text-decoration-thickness:2px;text-underline-offset:.22em;text-decoration-color:var(--wxc,#b5473a)}
 /* 같은 메시지에서 두 번째부터 나온 용어는 평범한 글자로 (각주 모드는 누를 필요 없음) */
-#chat .mes_text .wx.wx-rep{color:inherit!important;background:none!important;font-weight:inherit!important;border-bottom:0!important;text-decoration:none!important}
-body.wx-mode-note #chat .mes_text .wx.wx-rep{pointer-events:none}
+#chat .mes_text .wx.wx-rep{color:inherit!important;background:none!important;box-shadow:none!important;font-weight:inherit!important;border-bottom:0!important;text-decoration:underline dotted!important;text-decoration-thickness:1px!important;text-underline-offset:.22em!important;text-decoration-color:color-mix(in srgb,var(--wxc,currentColor) 45%,transparent)!important}
+body.wx-mode-note #chat .mes_text .wx.wx-rep{cursor:pointer}
 
 /* ═══════════════ 용어 숨기기 ═══════════════ */
 #wx-sheet .wx-hidebtn{align-self:center;padding:2px 4px;border:0;background:transparent;color:inherit;font-size:.85em;opacity:.4;cursor:pointer}
@@ -300,3 +300,6 @@ body.wx-theme-light #wx-sheet .wx-tlpop{box-shadow:0 10px 26px rgba(60,40,50,.18
 #wx-sheet .wx-sbtn.wx-esave,body.wx-theme-light #wx-sheet .wx-sbtn.wx-esave{background:var(--wx-cat)!important;border-color:var(--wx-cat)!important;color:#fff!important}
 #wx-sheet .wx-saved{margin-top:8px;font-size:.8em;opacity:.65}
 #wx-sheet .wx-saved i{color:#4cc38a;margin-right:3px}
+
+.wx-mini{width:auto!important;min-width:0;margin:0!important;padding:4px 8px!important;font-size:.85em}
+#wx_oncewin_row[hidden]{display:none}
