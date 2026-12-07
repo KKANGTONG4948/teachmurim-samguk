@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.7.1 — 변경 내역은 CHANGELOG.md
+// v1.8.0 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.7.1';
+  const VERSION = '1.8.0';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -893,6 +893,7 @@
   selBtn.hidden = true;
   document.body.append(selBtn);
   let selInfo = null;
+  const WORD_MAX = 20, SENT_MAX = 1500; // 20자까지는 단어 뜻, 그보다 길면 문장·문단 풀이
   const readSelection = () => {
     const a = document.activeElement;
     if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search)$/i.test(a.type))) && !sheet.contains(a) && !a.closest('.wx-set')) {
@@ -917,8 +918,13 @@
   const placeSelBtn = () => {
     const info = CFG.ON && CFG.SELECT !== false ? readSelection() : null;
     const t = info ? info.text.trim().replace(/\s+/g, ' ') : '';
-    if (!t || t.length < 2 || t.length > 20 || !/[가-힣㐀-鿿]/.test(t)) { selBtn.hidden = true; selInfo = null; return; }
+    if (!t || t.length < 2 || t.length > SENT_MAX || !/[가-힣㐀-鿿]/.test(t)) { selBtn.hidden = true; selInfo = null; return; }
     selInfo = { ...info, text: t };
+    const sentence = t.length > WORD_MAX;
+    if (selBtn.dataset.kind !== (sentence ? 's' : 'w')) {
+      selBtn.dataset.kind = sentence ? 's' : 'w';
+      selBtn.innerHTML = '<b>俠</b> ' + (sentence ? (t.length > 120 ? '문단 풀이' : '문장 풀이') : '뜻 보기');
+    } else if (sentence) selBtn.lastChild.textContent = ' ' + (t.length > 120 ? '문단 풀이' : '문장 풀이');
     selBtn.hidden = false;
     const r = info.rect, bw = selBtn.offsetWidth || 96, bh = selBtn.offsetHeight || 34;
     let x = info.field ? r.right - bw - 10 : r.right - bw / 2;
@@ -941,8 +947,63 @@
     e.preventDefault(); e.stopPropagation();
     const info = selInfo;
     selBtn.hidden = true; selInfo = null;
-    if (info) explainSelection(info.text, info.context);
+    if (!info) return;
+    if (info.text.length > WORD_MAX) explainSentence(info.text, info.context);
+    else explainSelection(info.text, info.context);
   });
+  // 문장·문단 풀이: 쉬운 말로 풀어 주고, 글 속 어려운 말은 골라서 단어장에 넣을 수 있게
+  async function explainSentence(raw, context) {
+    const text = String(raw || '').trim();
+    const para = text.length > 120;
+    termContext = String(context || ''); termMessage = null;
+    showSheet(`<div class="wx-head"><span class="wx-term">${para ? '문단 풀이' : '문장 풀이'}</span></div>` +
+      `<div class="wx-sq" title="눌러서 펼치기">${H(text)}</div><div class="wx-lookup-result" role="status">모델이 쉬운 말로 풀어 쓰는 중…</div>`, 'lookup');
+    sheet.style.setProperty('--wx-cat', '#b5473a');
+    sheet.dataset.term = '';
+    const quote = sheet.querySelector('.wx-sq');
+    quote.onclick = () => quote.classList.toggle('open');
+    const result = sheet.querySelector('.wx-lookup-result');
+    try {
+      const around = String(context || '').includes(text.slice(0, 30)) ? String(context).slice(0, 2200) : '';
+      const prompt = (around ? '앞뒤 문맥: ' + around + '\n\n' : '') + '사용자가 고른 글: ' + text +
+        '\n\n고른 글을 한국어로 쉽게 풀어 설명해라. 비유·관용 표현·옛말·고사가 있으면 무슨 뜻인지 밝힌다. 인물의 자·별호는 본명을 함께 쓴다. ' +
+        (para ? '문단이면 핵심 흐름을 3~5문장으로.' : '한 문장이면 1~2문장으로.') + ' 사전체(~함/~임)로 쓴다.' +
+        '\n그리고 글 속 무협·삼국지·선협 용어나 어려운 말을 최대 6개 뽑아라(글에 나온 표기 그대로, 쉬운 일상어 제외).' +
+        '\nJSON만: {"x":"쉬운 풀이","t":[{"k":"글에 나온 그대로","c":"분류","m":"짧은 뜻"}]}';
+      const data = await askJson(prompt, '{', '}', { maxTokens: 6000 });
+      const x = typeof data?.x === 'string' ? data.x.trim() : '';
+      if (!x) throw new Error('응답 형식 오류');
+      if (!sheet.contains(result)) return;
+      const flat = text.replace(/\s+/g, '');
+      const seen = new Set();
+      const terms = (Array.isArray(data.t) ? data.t : []).map(o => {
+        const k = typeof o?.k === 'string' ? cleanPick(o.k).replace(/\s+/g, '') : '';
+        if (k.length < 2 || k.length > 20 || seen.has(k) || !flat.includes(k)) return null;
+        seen.add(k);
+        return { k, c: CATS.includes(o.c) ? o.c : '강호', m: dictionaryText(o.m) };
+      }).filter(o => o && (ALL[o.k] || o.m)).slice(0, 6);
+      result.classList.add('wx-sx');
+      result.textContent = x;
+      if (terms.length) {
+        const box = document.createElement('div');
+        box.innerHTML = '<div class="wx-slab">어려운 말</div>' + terms.map(o => {
+          const row = ALL[o.k];
+          const c = row ? row[0] : o.c, m = row ? row[2] : o.m;
+          return `<div class="wx-sterm" style="--c:${catColor(c)}"><b>${H(o.k)}</b><span>${H(m)}</span>` +
+            (row ? '<em>사전에 있음</em>' : `<button type="button" class="wx-sadd" data-k="${H(o.k)}" data-c="${H(o.c)}" data-m="${H(o.m)}">＋ 단어장</button>`) + '</div>';
+        }).join('');
+        result.after(box);
+        box.onclick = e => {
+          const b = e.target.closest('.wx-sadd');
+          if (!b || b.disabled) return;
+          if (addExtra(b.dataset.k, { c: b.dataset.c, m: b.dataset.m, n: '' })) { rebuild(); run(); }
+          b.disabled = true; b.textContent = '✓ 넣음';
+        };
+      }
+    } catch (err) {
+      if (sheet.contains(result)) { result.textContent = '풀이 실패 · ' + failReason(err); result.classList.add('wx-err'); }
+    }
+  }
 
   // '회음이라는 → 회음: 따옴표·문장부호를 걷고, 끝에 붙은 조사를 떼어 사전에 있는 말을 찾는다
   const JOSA_TAIL = /(이라는|이라고|이라면|이라서|이란|이라|라는|라고|란|에서는|에서도|에서|에게서|에게|한테|으로는|으로|로는|로|까지|부터|처럼|보다|이며|이고|이나|이든|에는|에도|에|의|을|를|이|가|은|는|와|과|도|만|랑|이랑|하고)$/;

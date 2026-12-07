@@ -303,3 +303,15 @@ body.wx-theme-light #wx-sheet .wx-tlpop{box-shadow:0 10px 26px rgba(60,40,50,.18
 
 .wx-mini{width:auto!important;min-width:0;margin:0!important;padding:4px 8px!important;font-size:.85em}
 #wx_oncewin_row[hidden]{display:none}
+
+/* ═══════════════ 문장·문단 풀이 ═══════════════ */
+#wx-sheet .wx-sq{margin:2px 0 10px;padding:8px 11px;border-left:3px solid color-mix(in srgb,var(--wx-cat) 60%,transparent);border-radius:0 10px 10px 0;background:color-mix(in srgb,currentColor 5%,transparent);font-size:.86em;line-height:1.55;opacity:.75;display:-webkit-box;-webkit-box-orient:vertical;-webkit-line-clamp:3;overflow:hidden;cursor:pointer}
+#wx-sheet .wx-sq.open{display:block;-webkit-line-clamp:unset}
+#wx-sheet .wx-sx{line-height:1.7;white-space:pre-line}
+#wx-sheet .wx-slab{margin:12px 0 4px;font-size:.78em;font-weight:800;opacity:.55}
+#wx-sheet .wx-sterm{display:flex;gap:8px;align-items:baseline;padding:6px 0;border-top:1px dashed color-mix(in srgb,currentColor 15%,transparent);font-size:.9em}
+#wx-sheet .wx-sterm b{flex:none;color:var(--c)}
+#wx-sheet .wx-sterm span{flex:1;opacity:.85}
+#wx-sheet .wx-sterm em{flex:none;font-style:normal;font-size:.75em;opacity:.5}
+#wx-sheet .wx-sadd{flex:none;padding:1px 9px;border:1px solid color-mix(in srgb,currentColor 25%,transparent);border-radius:99px;background:transparent;color:inherit;font:inherit;font-size:.78em;opacity:.8;cursor:pointer;white-space:nowrap}
+#wx-sheet .wx-sadd:disabled{opacity:.45;cursor:default}
