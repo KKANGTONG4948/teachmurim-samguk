@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.7 — 변경 내역은 CHANGELOG.md
+// v1.6.8 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.7';
+  const VERSION = '1.6.8';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -394,13 +394,15 @@
     syncSheetFont();
     clearTimeout(hideTimer); clearTimeout(fadeTimer); hideTimer = fadeTimer = null;
     sheet.classList.remove('wx-fading');
-    sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기">✕</button>' + html;
+    sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>' + html;
     sheet.dataset.mode = mode;
     sheet.classList.add('show');
   };
   sheet.addEventListener('click', e => {
     if (e.target.closest('.wx-close')) { hideSheet(); return; }
-    // 연표 풀이 팝업은 연표 목록 밖(탭·검색칸 등)이나 팝업 자체를 누르면 닫는다
+    // 용어 풀이 팝업은 아무 데나 한 번 누르면 닫힌다 (버튼·링크는 제외)
+    if (sheet.dataset.mode === 'term' && !e.target.closest('button,a,input,textarea,select')) { hideSheet(); return; }
+    // 연표 안의 작은 풀이 팝업은 그 팝업을 누르거나 연표 목록 밖(탭·검색칸 등)이나 팝업 자체를 누르면 닫는다
     if (!e.target.closest('.wx-tl')) sheet.querySelectorAll('.wx-tlpop').forEach(c => c.remove());
   });
   document.addEventListener('click', e => {
@@ -583,7 +585,7 @@
       walk(t, tlRe);
       t.querySelectorAll('.wx[data-k]').forEach(w => w.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k]?.[0])));
     });
-    // 용어를 누르면 그 줄 바로 위에 작은 팝업으로 풀이 (위 공간이 없으면 아래)
+    // 용어를 누르면 연표 위쪽에 작은 팝업으로 풀이
     const closePop = () => sheet.querySelectorAll('.wx-tlpop').forEach(c => c.remove());
     box.onclick = e => {
       const w = e.target.closest('.wx[data-k]');
@@ -597,10 +599,10 @@
       card.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k][0]));
       card.innerHTML = termHtml(w.dataset.k, ALL[w.dataset.k]);
       sheet.append(card);
-      const sr = sheet.getBoundingClientRect(), rr = w.closest('.wx-ev').getBoundingClientRect();
-      let top = rr.top - sr.top + sheet.scrollTop - card.offsetHeight - 6;
-      if (rr.top - sr.top - card.offsetHeight - 6 < 8) top = rr.bottom - sr.top + sheet.scrollTop + 6;
-      card.style.top = top + 'px';
+      // 연표 목록 위쪽(탭·안내·검색칸 자리)에 고정해서 띄운다. 목록은 가리지 않음
+      const anchor = sheet.querySelector('.wx-ltabs') || box.closest('.wx-lpane')?.querySelector('.wx-tlnote') || box;
+      const sr = sheet.getBoundingClientRect(), ar = anchor.getBoundingClientRect();
+      card.style.top = (ar.top - sr.top + sheet.scrollTop) + 'px';
     };
     box.onscroll = closePop;
     if (cur) requestAnimationFrame(() => { box.scrollTop = cur.offsetTop - box.offsetTop - box.clientHeight / 3; });
