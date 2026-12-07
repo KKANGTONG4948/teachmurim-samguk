@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.8.0 — 변경 내역은 CHANGELOG.md
+// v1.8.1 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.0';
+  const VERSION = '1.8.1';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -607,9 +607,79 @@
     for (const f of fixes) { try { return JSON.parse(f(raw)); } catch {} }
     return undefined;
   };
-  const parse = (t, a, b) => {
+  // 규칙이 조금 깨진 JSON도 읽는다: 글 안의 따옴표·줄바꿈, 빠진 쉼표, 중간에 잘린 응답
+  // 따옴표는 바로 뒤에 다음 칸이나 닫는 괄호가 올 때만 글의 끝으로 본다
+  const looseJson = s => {
+    const END = {
+      key: /^\s*[:：]/,
+      obj: /^\s*(?:$|\}|,\s*(?:$|\}|["“']?[A-Za-z]\w*["”']?\s*[:：])|["“'][A-Za-z]\w*["”']\s*[:：])/,
+      arr: /^\s*(?:$|[\]}]|,\s*(?:$|["“'{\[\]]))/
+    };
+    const ESC = { n: '\n', t: '\t', r: '', b: '', f: '' };
+    let i = 0, cut = false;
+    const ws = () => { while (i < s.length && /[\s,]/.test(s[i])) i++; };
+    const str = where => {
+      const close = s[i] === "'" ? "'" : s[i] === '"' ? '"' : '"”';
+      let out = '';
+      for (i++; i < s.length; i++) {
+        const ch = s[i];
+        if (ch === '\\' && i + 1 < s.length) {
+          const e = s[++i], hex = s.slice(i + 1, i + 5);
+          if (e === 'u' && /^[\da-f]{4}$/i.test(hex)) { out += String.fromCharCode(parseInt(hex, 16)); i += 4; }
+          else out += ESC[e] ?? e;
+        } else if (close.includes(ch) && END[where].test(s.slice(i + 1, i + 60))) { i++; return out; }
+        else out += ch;
+      }
+      cut = true;
+      return out;
+    };
+    const val = where => {
+      ws();
+      const ch = s[i];
+      if (ch === '{') {
+        const o = {};
+        for (i++; ;) {
+          ws();
+          if (i >= s.length) { cut = true; return o; }
+          if (s[i] === '}') { i++; return o; }
+          let key;
+          if (/["“']/.test(s[i])) key = str('key');
+          else { key = (s.slice(i, i + 40).match(/^\w+/) || [''])[0]; i += key.length; }
+          ws();
+          if (cut) return o;
+          if (!key || !/[:：]/.test(s[i] || '')) { if (i >= s.length) cut = true; else i = s.length; return o; }
+          i++;
+          const v = val('obj');
+          if (v !== undefined) o[key] = v;
+          if (cut) return o;
+        }
+      }
+      if (ch === '[') {
+        const list = [];
+        for (i++; ;) {
+          ws();
+          if (i >= s.length) { cut = true; return list; }
+          if (s[i] === ']') { i++; return list; }
+          const from = i, v = val('arr');
+          if (cut) return list; // 잘린 마지막 항목은 뜻이 끊겨 있으니 버린다
+          if (v !== undefined) list.push(v);
+          if (i === from) i++;
+        }
+      }
+      if (ch && /["“']/.test(ch)) return str(where);
+      if (ch === undefined) { cut = true; return undefined; }
+      const word = (s.slice(i).match(/^[^,\]}\n]*/) || [''])[0];
+      i += word.length;
+      try { return JSON.parse(word.trim()); } catch { return undefined; }
+    };
+    return val('obj');
+  };
+  const hasContent = v => Array.isArray(v) ? v.length > 0 : !!v && typeof v === 'object' && Object.values(v).some(x => typeof x === 'string' && x.trim());
+  // text: true면 문장 풀이용 — {x, t}를 찾고, JSON이 아예 아니면 글 전체를 풀이로 쓴다
+  const parse = (t, a, b, { text = false } = {}) => {
     if (typeof t !== 'string') return null;
-    const body = t.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
+    const body = t.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/^[\s\S]*<\/think(?:ing)?>/i, '').replace(/```(?:json)?/gi, '');
+    if (text) return parseText(body);
     const i = body.indexOf(a), j = body.lastIndexOf(b);
     if (i >= 0 && j > i) {
       const v = tryJson(body.slice(i, j + 1));
@@ -623,6 +693,10 @@
         if (v !== undefined) return v;
       }
     }
+    if (i >= 0) {
+      const v = looseJson(body.slice(i));
+      if (hasContent(v) && (a === '[' || typeof v.m === 'string')) return v;
+    }
     // 마지막으로 객체 하나는 "m": "..." 같은 필드만 뽑아서라도 살린다
     if (a === '{') {
       const pick = key => (body.match(new RegExp('(?:^|[\\s,{"\'-])["\']?' + key + '["\']?\\s*[:：]?\\s*["“「]([^"”」\\n]+)')) || [])[1];
@@ -630,6 +704,25 @@
       if (m) return { c: pick('c') || '', m, n: pick('n') || '' };
     }
     return null;
+  };
+  const parseText = body => {
+    const ok = v => {
+      const x = [v?.x, v?.m].find(o => typeof o === 'string' && o.trim());
+      return x ? { x: x.trim(), t: Array.isArray(v.t) ? v.t : [] } : null;
+    };
+    const first = body.indexOf('{');
+    if (first >= 0) {
+      const strict = ok(tryJson(body.slice(first, body.lastIndexOf('}') + 1)));
+      if (strict) return strict;
+      for (let i = first, n = 0; i >= 0 && n < 5; i = body.indexOf('{', i + 1), n++) {
+        // 안쪽 단어 항목({"k":…})의 뜻을 문장 풀이로 착각하지 않게 한다
+        if (n && /^\{\s*["“']?k["”']?\s*[:：]/.test(body.slice(i))) continue;
+        const v = ok(looseJson(body.slice(i)));
+        if (v) return v;
+      }
+    }
+    const plain = body.trim();
+    return /[가-힣]/.test(plain) && !/<think|[{}]/i.test(plain) ? { x: plain.replace(/\*\*/g, ''), t: [] } : null;
   };
   // 실패 원인을 사용자에게 짧게 알려 준다
   const failReason = err => {
@@ -642,7 +735,8 @@
   const askJson = async (prompt, open, close, options) => {
     const reply = await ask(SYS, prompt, options);
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('빈 응답');
-    const data = parse(reply, open, close);
+    if (/^\s*<think(?:ing)?>/i.test(reply) && !/<\/think|\{|\[/i.test(reply)) throw new Error('빈 응답'); // 생각만 하다 끝남
+    const data = parse(reply, open, close, options);
     if (data == null) { console.warn('[무협 용어 사전] JSON 파싱 실패:', reply.slice(0, 500)); throw new Error('응답 형식 오류'); }
     return data;
   };
@@ -970,7 +1064,7 @@
         (para ? '문단이면 핵심 흐름을 3~5문장으로.' : '한 문장이면 1~2문장으로.') + ' 사전체(~함/~임)로 쓴다.' +
         '\n그리고 글 속 무협·삼국지·선협 용어나 어려운 말을 최대 6개 뽑아라(글에 나온 표기 그대로, 쉬운 일상어 제외).' +
         '\nJSON만: {"x":"쉬운 풀이","t":[{"k":"글에 나온 그대로","c":"분류","m":"짧은 뜻"}]}';
-      const data = await askJson(prompt, '{', '}', { maxTokens: 6000 });
+      const data = await askJson(prompt, '{', '}', { maxTokens: 6000, text: true });
       const x = typeof data?.x === 'string' ? data.x.trim() : '';
       if (!x) throw new Error('응답 형식 오류');
       if (!sheet.contains(result)) return;
