@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.9 — 변경 내역은 CHANGELOG.md
+// v1.7.0 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.9';
+  const VERSION = '1.7.0';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -52,7 +52,7 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, TIMELINE: true, SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '' }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -174,6 +174,8 @@
   };
   rebuild();
   let onExtraChange = () => {};
+  let onMineChange = () => {};
+  const persistMine = () => { store.mine = mine; persist(); };
   const saveExtra = () => { store.extra = extra; persist(); };
   const addExtra = (k, o) => {
     if (!k || k.length < 2 || Object.hasOwn(D, k) || Object.hasOwn(extra, k) || Object.hasOwn(mine, k)) return false;
@@ -234,10 +236,15 @@
   }
 
   // seen: 이 메시지 앞에서 이미 나온 용어 (채팅 전체에서 한 번만 옵션일 때 이전 메시지들 것). 이 메시지 용어를 더해서 돌려준다
-  const notes = (el, seen = new Set()) => {
+  // seen: 용어 → 마지막으로 나온 메시지 순번. idx: 이 메시지 순번, win: 몇 개 메시지 안의 반복만 흐리게 볼지(0 = 끝까지)
+  const notes = (el, seen = new Map(), idx = 0, win = 0) => {
     const spans = el.querySelectorAll('.wx[data-k]');
-    // 이미 나온 용어는 평범한 글자로 보이게 (팝업 모드에서는 눌러도 뜸)
-    spans.forEach(s => { s.classList.toggle('wx-rep', seen.has(s.dataset.k)); seen.add(s.dataset.k); });
+    // 이미 나온 용어는 옅게 (팝업 모드에서는 눌러도 뜸). 범위를 벗어나 오랜만에 나오면 다시 진하게
+    spans.forEach(s => {
+      const k = s.dataset.k, last = seen.get(k);
+      s.classList.toggle('wx-rep', last != null && (!win || idx - last <= win));
+      seen.set(k, idx);
+    });
     const sig = CFG.MODE + '|' + [...spans].map(s => s.dataset.k + (s.classList.contains('wx-rep') ? '*' : '')).join(',');
     if (el.dataset.wxSig === sig && (CFG.MODE !== 'note' || !spans.length || el.querySelector('.wx-fn'))) return;
     el.dataset.wxSig = sig;
@@ -296,8 +303,8 @@
     });
     // 각주·반복 표시: 채팅 전체에서 한 번만이면 처음 메시지부터 차례로, 아니면 메시지마다 따로
     if (CFG.ONCE) {
-      const seen = new Set();
-      document.querySelectorAll('#chat .mes_text').forEach(el => notes(el, seen));
+      const seen = new Map(), win = Number(CFG.ONCE_WIN) || 0;
+      document.querySelectorAll('#chat .mes_text').forEach((el, i) => notes(el, seen, i, win));
     } else {
       messages.forEach(el => { if (el.isConnected && el.closest('#chat')) notes(el); });
     }
@@ -322,6 +329,8 @@
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
   sheet.addEventListener('click', e => {
+    const edit = e.target.closest('.wx-editbtn');
+    if (edit) { editTerm(edit.dataset.k); return; }
     const link = e.target.closest('.wx-tllink');
     if (link) { openLookup(termMessage?.isConnected ? termMessage : null, Number(link.dataset.i)); return; }
     if (!e.target.closest('.wx-hidebtn')) return;
@@ -354,7 +363,8 @@
       if (ALL[key]) show(key, ALL[key], '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.', true);
       return;
     }
-    if (CFG.MODE === 'popup' && ALL[key]) show(key, ALL[key], '', true);
+    // 각주 모드여도 옅게 표시된 용어(각주가 없음)는 눌러서 풀이를 본다
+    if ((CFG.MODE === 'popup' || el.classList.contains('wx-rep')) && ALL[key]) show(key, ALL[key], '', true);
   }
   // ── 팝업 닫기: 바깥을 누르면 바로, 스크롤·화면 크기 변경 때는 몇 초 뒤에 닫는다 ──
   const POPUP_LINGER_MS = 3000;
@@ -430,13 +440,44 @@
     const y = timelineOn() && TL_YEAR.get(k);
     return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년${y[3] ? ' ' + y[3] + '월' : ''}</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
   };
-  const termHtml = (k, [c, h, m, note], caution = '', hideBtn = false, yearLink = false) =>
+  const editIcon = k => `<button type="button" class="wx-hidebtn wx-editbtn" data-k="${H(k)}" title="내 용어로 저장·고치기" aria-label="내 용어로 저장·고치기"><i class="fa-solid fa-pen-to-square"></i></button>`;
+  const termHtml = (k, [c, h, m, note], caution = '', hideBtn = false, yearLink = false, editBtn = true) =>
     `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}` +
+    (editBtn ? editIcon(k) : '') +
     (hideBtn ? '<button type="button" class="wx-hidebtn" title="이 용어 그만 표시" aria-label="이 용어 그만 표시"><i class="fa-solid fa-eye-slash"></i></button>' : '') +
     `<span class="wx-cat" style="--wx-cat:${catColor(c)}">${H(c)}</span></div>` +
     `<div class="wx-mean">${H(m)}</div>` + (note ? `<div class="wx-note">${H(note)}</div>` : '') +
     (caution ? `<div class="wx-caution">${H(caution)}</div>` : '') + yearHtml(k, yearLink);
   let termMessage = null;
+  // 본문·검색에서 바로 내 용어로 저장하거나 뜻을 고친다
+  const editTerm = (k, row = null) => {
+    row = row || ALL[k] || null;
+    showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">${mine[k] ? '내 용어 고치기' : '내 용어로 저장'}</span></div>` +
+      '<form class="wx-edit">' +
+      `<select class="wx-sinput wx-ec" aria-label="분류">${CATS.map(c => `<option${(row ? row[0] : '강호') === c ? ' selected' : ''}>${c}</option>`).join('')}</select>` +
+      `<textarea class="wx-sinput wx-em" rows="2" maxlength="300" aria-label="뜻" placeholder="뜻 (예: 화살을 쏘는 병기.)">${H(row ? row[2] : '')}</textarea>` +
+      `<input class="wx-sinput wx-en" maxlength="300" aria-label="보충 각주" placeholder="보충 각주 (선택)" value="${H(row ? row[3] || '' : '')}">` +
+      '<div class="wx-edit-b"><button type="button" class="wx-sbtn wx-ecancel">취소</button><button type="submit" class="wx-sbtn wx-esave">저장</button></div></form>', 'lookup');
+    sheet.style.setProperty('--wx-cat', catColor(row ? row[0] : '강호'));
+    sheet.dataset.term = '';
+    const form = sheet.querySelector('.wx-edit');
+    const m = form.querySelector('.wx-em');
+    if (!m.value) m.focus();
+    form.querySelector('.wx-ecancel').onclick = () => { if (ALL[k]) show(k, ALL[k], '', !!termMessage); else hideSheet(); };
+    form.onsubmit = e => {
+      e.preventDefault();
+      const meaning = dictionaryText(m.value);
+      if (!meaning) { m.focus(); return; }
+      mine[k] = [form.querySelector('.wx-ec').value, row ? row[1] || '' : '', meaning, dictionaryText(form.querySelector('.wx-en').value)];
+      persistMine();
+      if (Object.hasOwn(extra, k)) { delete extra[k]; saveExtra(); }
+      HIDDEN.delete(k); saveHidden();
+      rebuild(); run();
+      onMineChange(); onExtraChange();
+      show(k, ALL[k]);
+      sheet.insertAdjacentHTML('beforeend', '<div class="wx-saved"><i class="fa-solid fa-check"></i> 내 용어에 저장했어요</div>');
+    };
+  };
   const show = (k, row, caution = '', hideBtn = false) => {
     showSheet(termHtml(k, row, caution, hideBtn, hideBtn), 'term');
     sheet.style.setProperty('--wx-cat', catColor(row[0]));
@@ -748,9 +789,10 @@
         searchTimeline(qi.closest('.wx-lpane'), typed);
         return;
       }
-      const k = ALL[typed] ? typed : typed.replace(/\s+/g, '');
+      const core = coreTerm(typed);
+      let k = core.k;
       if (k.length < 2) { result.textContent = '용어를 2글자 이상 입력해 주세요.'; return; }
-      if (ALL[k]) { display(k); return; }
+      if (core.known) { display(k); return; }
       result.classList.remove('wx-err');
       const copy = message.cloneNode(true);
       copy.querySelectorAll('.wx-lookup,.wx-n,.wx-fn').forEach(el => el.remove());
@@ -760,10 +802,11 @@
       submit.disabled = true;
       result.textContent = k + ' 해석 중…';
       try {
-        const prompt = '문맥: ' + around + '\n\n해설할 말: ' + k +
-          '\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
+        const prompt = '문맥: ' + around + '\n\n사용자가 고른 말: ' + core.clean +
+          '\n\n고른 말에 조사나 다른 말이 붙어 있으면 핵심 용어만 떼어 풀이해라.\nJSON만: ' + CORE_ASK;
         const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
         if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
+        k = pickCore(data, k, core.clean);
         addExtra(k, data);
         rebuild();
         run();
@@ -773,6 +816,7 @@
       } catch (err) {
         result.textContent = '해석 실패 · ' + failReason(err);
         result.classList.add('wx-err');
+        result.insertAdjacentHTML('beforeend', `<button type="button" class="wx-sbtn wx-editbtn wx-editwide" data-k="${H(k)}"><i class="fa-solid fa-pen-to-square"></i> 뜻을 직접 적어서 저장</button>`);
       } finally {
         submit.disabled = false;
       }
@@ -848,25 +892,54 @@
     if (info) explainSelection(info.text, info.context);
   });
 
+  // '회음이라는 → 회음: 따옴표·문장부호를 걷고, 끝에 붙은 조사를 떼어 사전에 있는 말을 찾는다
+  const JOSA_TAIL = /(이라는|이라고|이라면|이라서|이란|이라|라는|라고|란|에서는|에서도|에서|에게서|에게|한테|으로는|으로|로는|로|까지|부터|처럼|보다|이며|이고|이나|이든|에는|에도|에|의|을|를|이|가|은|는|와|과|도|만|랑|이랑|하고)$/;
+  const cleanPick = raw => String(raw || '').replace(/['"“”‘’「」『』《》〈〉()（）\[\]<>.,!?…·:;~]/g, ' ').trim().replace(/\s+/g, ' ');
+  const coreTerm = raw => {
+    const clean = cleanPick(raw);
+    const tries = [clean, clean.replace(/\s+/g, '')];
+    clean.split(' ').forEach(w => { tries.push(w); let x = w; for (let i = 0; i < 2 && JOSA_TAIL.test(x); i++) { x = x.replace(JOSA_TAIL, ''); tries.push(x); } });
+    const hit = tries.find(t => t.length >= 2 && ALL[t]);
+    if (hit) return { k: hit, known: true, clean };
+    // 사전에 없으면 조사만 뗀 말을 우선 후보로 (모델이 더 정확한 핵심어를 돌려주면 그걸 쓴다)
+    // 따로 떨어진 조사('란커인' 은)는 버리고, 마지막 낱말 끝 조사를 뗀다
+    const words = clean.split(' ').filter(w => !new RegExp('^(?:' + JOSA_TAIL.source.slice(1, -2) + ')$').test(w));
+    if (words.length) words[words.length - 1] = words[words.length - 1].replace(JOSA_TAIL, '') || words[words.length - 1];
+    const guess = words.join('');
+    return { k: guess.length >= 2 ? guess : clean.replace(/\s+/g, ''), known: false, clean };
+  };
+  // 모델이 돌려준 핵심어가 고른 글자 안에 실제로 있을 때만 쓴다
+  const pickCore = (data, guess, clean) => {
+    const c = typeof data?.k === 'string' ? cleanPick(data.k).replace(/\s+/g, '') : '';
+    return c.length >= 2 && c.length <= 20 && clean.replace(/\s+/g, '').includes(c) ? c : guess;
+  };
+  const CORE_ASK = '{"k":"고른 말에서 조사·따옴표를 뺀 핵심 용어(원문 표기 그대로)","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
   async function explainSelection(raw, context) {
-    const spaced = raw.trim().replace(/\s+/g, ' ');
-    const k = ALL[spaced] ? spaced : spaced.replace(/\s+/g, '');
+    const core = coreTerm(raw);
+    let k = core.k;
     const caution = key => (COMMON.has(key) && !mine[key] && !extra[key]) ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '';
-    if (ALL[k]) { show(k, ALL[k], caution(k)); return; }
+    if (core.known) { show(k, ALL[k], caution(k)); return; }
     showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문맥을 읽고 풀이하는 중…</div>`, 'lookup');
     sheet.style.setProperty('--wx-cat', '#b5473a');
     sheet.dataset.term = '';
     const result = sheet.querySelector('.wx-lookup-result');
     try {
-      const prompt = '문맥: ' + String(context || '').slice(0, 1300) + '\n\n해설할 말: ' + k +
-        '\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
+      const prompt = '문맥: ' + String(context || '').slice(0, 1300) + '\n\n사용자가 고른 말: ' + core.clean +
+        '\n\n고른 말에 조사나 다른 말이 붙어 있으면 핵심 용어만 떼어 풀이해라.\nJSON만: ' + CORE_ASK;
       const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
       if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
       if (!sheet.contains(result)) return; // 기다리는 사이 다른 창을 열었음
+      k = pickCore(data, k, core.clean);
+      if (ALL[k]) { show(k, ALL[k], caution(k), true); return; }
       if (k.length >= 2 && k.length <= 20) { addExtra(k, data); rebuild(); run(); }
-      show(k, ALL[k] || [CATS.includes(data.c) ? data.c : '강호', '', dictionaryText(data.m), dictionaryText(data.n)]);
+      show(k, ALL[k] || [CATS.includes(data.c) ? data.c : '강호', '', dictionaryText(data.m), dictionaryText(data.n)], '', !!ALL[k]);
+      if (ALL[k]) sheet.insertAdjacentHTML('beforeend', '<div class="wx-saved"><i class="fa-solid fa-check"></i> 단어장(학습 용어)에 넣고 본문에 표시했어요</div>');
     } catch (err) {
-      if (sheet.contains(result)) { result.textContent = '해석 실패 · ' + failReason(err); result.classList.add('wx-err'); }
+      if (sheet.contains(result)) {
+        result.textContent = '해석 실패 · ' + failReason(err);
+        result.classList.add('wx-err');
+        result.insertAdjacentHTML('afterend', `<button type="button" class="wx-sbtn wx-editbtn wx-editwide" data-k="${H(k)}"><i class="fa-solid fa-pen-to-square"></i> 뜻을 직접 적어서 저장</button>`);
+      }
     }
   }
 
@@ -955,7 +1028,8 @@
         </div>
         <div class="wx-card">
           <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창 등 채팅 밖 글자를 고르면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
-          <div class="wx-row"><div><b>같은 용어는 채팅에서 처음 한 번만</b><small>앞 메시지에 나온 용어는 다음부터 평범한 글자로 (팝업 모드에선 눌러도 뜸)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
+          <div class="wx-row"><div><b>앞에 나온 용어는 옅게</b><small>앞에 이미 나온 용어는 옅은 점선으로만 (누르면 뜻이 뜸, 각주 생략)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
+          <div class="wx-row wx-sub-row" id="wx_oncewin_row"><div><b>살펴볼 범위</b><small>이보다 오래전에 나왔으면 다시 진하게</small></div><select class="text_pole wx-mini" id="wx_oncewin"><option value="0">채팅 전체</option><option value="20">최근 20개</option><option value="10">최근 10개</option><option value="5">최근 5개</option></select></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
@@ -1068,6 +1142,8 @@
       q('wx_common').checked = CFG.COMMON;
       q('wx_select').checked = CFG.SELECT !== false;
       q('wx_once').checked = !!CFG.ONCE;
+      q('wx_oncewin').value = String(CFG.ONCE_WIN ?? 0);
+      q('wx_oncewin_row').hidden = !CFG.ONCE;
       q('wx_tl').checked = CFG.TIMELINE !== false;
       q('wx_tl').disabled = !CFG.SAM;
       q('wx_theme').querySelectorAll('[data-t]').forEach(b => b.classList.toggle('on', b.dataset.t === CFG.THEME));
@@ -1341,6 +1417,7 @@
       });
     };
     onExtraChange = () => { renderExtra(); renderDict(false); upd(); };
+    onMineChange = () => { renderMine(); renderDict(false); upd(); };
     onHiddenChange = () => { renderDict(false); upd(); };
     q('wx_on').onchange = e => { CFG.ON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_auto').onchange = e => { CFG.AUTO_SCAN = e.target.checked; saveCfg(); run(); };
@@ -1349,6 +1426,7 @@
     q('wx_xian').onchange = e => { CFG.XIAN = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_common').onchange = e => { CFG.COMMON = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_tl').onchange = e => { CFG.TIMELINE = e.target.checked; saveCfg(); sync(); hideSheet(); };
+    q('wx_oncewin').onchange = e => { CFG.ONCE_WIN = Number(e.target.value) || 0; saveCfg(); redo(); };
     q('wx_once').onchange = e => { CFG.ONCE = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
     q('wx_style').onclick = e => {
