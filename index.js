@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.7.0 — 변경 내역은 CHANGELOG.md
+// v1.7.1 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.7.0';
+  const VERSION = '1.7.1';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -329,8 +329,10 @@
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
   sheet.addEventListener('click', e => {
+    const ctxb = e.target.closest('.wx-ctxbtn');
+    if (ctxb) { reexplain(ctxb.dataset.k); return; }
     const edit = e.target.closest('.wx-editbtn');
-    if (edit) { editTerm(edit.dataset.k); return; }
+    if (edit) { editTerm(edit.dataset.k, edit.dataset.ctx && lastCtxRow?.k === edit.dataset.k ? lastCtxRow.row : null); return; }
     const link = e.target.closest('.wx-tllink');
     if (link) { openLookup(termMessage?.isConnected ? termMessage : null, Number(link.dataset.i)); return; }
     if (!e.target.closest('.wx-hidebtn')) return;
@@ -440,7 +442,8 @@
     const y = timelineOn() && TL_YEAR.get(k);
     return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년${y[3] ? ' ' + y[3] + '월' : ''}</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
   };
-  const editIcon = k => `<button type="button" class="wx-hidebtn wx-editbtn" data-k="${H(k)}" title="내 용어로 저장·고치기" aria-label="내 용어로 저장·고치기"><i class="fa-solid fa-pen-to-square"></i></button>`;
+  const editIcon = k => `<button type="button" class="wx-hidebtn wx-ctxbtn" data-k="${H(k)}" title="이 문맥으로 다시 풀이" aria-label="이 문맥으로 다시 풀이"><i class="fa-solid fa-rotate"></i></button>` +
+    `<button type="button" class="wx-hidebtn wx-editbtn" data-k="${H(k)}" title="내 용어로 저장·고치기" aria-label="내 용어로 저장·고치기"><i class="fa-solid fa-pen-to-square"></i></button>`;
   const termHtml = (k, [c, h, m, note], caution = '', hideBtn = false, yearLink = false, editBtn = true) =>
     `<div class="wx-head"><span class="wx-term">${H(k)}</span>${h ? `<span class="wx-hanja">${H(h)}</span>` : ''}` +
     (editBtn ? editIcon(k) : '') +
@@ -449,6 +452,54 @@
     `<div class="wx-mean">${H(m)}</div>` + (note ? `<div class="wx-note">${H(note)}</div>` : '') +
     (caution ? `<div class="wx-caution">${H(caution)}</div>` : '') + yearHtml(k, yearLink);
   let termMessage = null;
+  let termContext = ''; // 골라서 뜻 보기·검색에서 쓴 앞뒤 문장 (문맥으로 다시 풀이할 때 씀)
+  const contextFor = k => {
+    let text = '';
+    if (termMessage?.isConnected) {
+      const copy = termMessage.cloneNode(true);
+      copy.querySelectorAll('.wx-n,.wx-fn,.wx-lookup').forEach(x => x.remove());
+      text = copy.textContent;
+    }
+    if (!text.includes(k) && termContext.includes(k)) text = termContext;
+    if (!text) text = termContext;
+    const at = text.indexOf(k);
+    return at < 0 ? text.slice(-1200) : text.slice(Math.max(0, at - 600), at + k.length + 600);
+  };
+  // 같은 표기라도 장면에 따라 뜻이 다르다(고우: 옛 친구 / 지명). 지금 문맥으로 모델에게 다시 묻는다
+  const reexplain = async k => {
+    const around = contextFor(k);
+    if (!around) { try { toastr.info('문맥을 찾지 못했어요. 본문에서 그 말을 골라 다시 눌러 주세요.'); } catch {} return; }
+    const old = ALL[k];
+    showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">이 문맥으로 다시 풀이</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문장을 읽는 중…</div>`, 'lookup');
+    sheet.style.setProperty('--wx-cat', catColor(old?.[0]));
+    sheet.dataset.term = '';
+    const result = sheet.querySelector('.wx-lookup-result');
+    try {
+      const prompt = '문맥: ' + around + '\n\n해설할 말: ' + k +
+        (old ? '\n지금 저장된 풀이: ' + old[2] + '\n이 문맥에서는 뜻이 다를 수 있다. 저장된 풀이에 끌려가지 말고 문맥(지명·인물·일반어 여부)을 보고 판단해라.' : '') +
+        '\n\nJSON만: {"c":"분류","m":"이 문맥에서의 뜻 1~2문장","n":"각주(선택)"}';
+      const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
+      const m = dictionaryText(data.m);
+      if (!m) throw new Error('응답 형식 오류');
+      if (!sheet.contains(result)) return;
+      const row = [CATS.includes(data.c) ? data.c : (old?.[0] || '강호'), old?.[1] || '', m, dictionaryText(data.n)];
+      let note;
+      if (Object.hasOwn(extra, k) && !mine[k]) {
+        extra[k] = row; saveExtra(); rebuild(); onExtraChange();
+        note = '학습 용어의 풀이를 이 뜻으로 바꿨어요';
+      } else {
+        note = '연필 ✎을 누르면 이 뜻을 내 용어로 저장해요';
+      }
+      showSheet(termHtml(k, row, '', false, false, false) +
+        `<button type="button" class="wx-sbtn wx-editbtn wx-editwide" data-k="${H(k)}" data-ctx="1"><i class="fa-solid fa-pen-to-square"></i> 이 뜻으로 내 용어 저장</button>` +
+        `<div class="wx-saved"><i class="fa-solid fa-check"></i> ${note}</div>`, 'lookup');
+      sheet.style.setProperty('--wx-cat', catColor(row[0]));
+      lastCtxRow = { k, row };
+    } catch (err) {
+      if (sheet.contains(result)) { result.textContent = '해석 실패 · ' + failReason(err); result.classList.add('wx-err'); }
+    }
+  };
+  let lastCtxRow = null;
   // 본문·검색에서 바로 내 용어로 저장하거나 뜻을 고친다
   const editTerm = (k, row = null) => {
     row = row || ALL[k] || null;
@@ -661,7 +712,7 @@
       card.className = 'wx-rcard wx-tlpop';
       card.dataset.k = w.dataset.k;
       card.style.setProperty('--wx-cat', catColor(ALL[w.dataset.k][0]));
-      card.innerHTML = termHtml(w.dataset.k, ALL[w.dataset.k]);
+      card.innerHTML = termHtml(w.dataset.k, ALL[w.dataset.k], '', false, false, false);
       sheet.append(card);
       // 연표 목록 위쪽(탭·안내·검색칸 자리)에 고정해서 띄운다. 목록은 가리지 않음
       const anchor = sheet.querySelector('.wx-ltabs') || box.closest('.wx-lpane')?.querySelector('.wx-tlnote') || box;
@@ -715,6 +766,7 @@
   // message 없이 부르면 연표만, at(사건 번호)을 주면 연표 탭에서 그 사건으로 이동
   function openLookup(message, at = null) {
     if (!CFG.ON) return;
+    if (message) { termMessage = message; termContext = ''; }
     const tl = timelineOn();
     if (!message && !tl) return;
     const tabs = message && tl;
@@ -915,6 +967,8 @@
   };
   const CORE_ASK = '{"k":"고른 말에서 조사·따옴표를 뺀 핵심 용어(원문 표기 그대로)","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
   async function explainSelection(raw, context) {
+    termContext = String(context || '');
+    termMessage = null;
     const core = coreTerm(raw);
     let k = core.k;
     const caution = key => (COMMON.has(key) && !mine[key] && !extra[key]) ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '';
