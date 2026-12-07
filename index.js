@@ -1,8 +1,8 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.6.8 — 변경 내역은 CHANGELOG.md
+// v1.6.9 — 변경 내역은 CHANGELOG.md
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.6.8';
+  const VERSION = '1.6.9';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -506,15 +506,38 @@
     try { return await g({ prompt, systemPrompt: sys, responseLength: maxTokens }); }
     catch { return await g(prompt, null, false, false, sys); }
   }
+  const tryJson = raw => {
+    const fixes = [
+      x => x,
+      x => x.replace(/[“”„‟]/g, '"'),                       // 둥근 따옴표
+      x => x.replace(/[“”„‟]/g, '"').replace(/,\s*([}\]])/g, '$1') // 끝에 남은 쉼표
+    ];
+    for (const f of fixes) { try { return JSON.parse(f(raw)); } catch {} }
+    return undefined;
+  };
   const parse = (t, a, b) => {
     if (typeof t !== 'string') return null;
-    const body = t.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/```(?:json)?/gi, '');
+    const body = t.replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').replace(/```(?:json)?/gi, '');
     const i = body.indexOf(a), j = body.lastIndexOf(b);
-    if (i < 0 || j < i) return null;
-    const raw = body.slice(i, j + 1);
-    try { return JSON.parse(raw); } catch {}
-    // 모델이 따옴표를 “ ”로 내보낸 경우 한 번 더 시도
-    try { return JSON.parse(raw.replace(/[“”„‟]/g, '"')); } catch { return null; }
+    if (i >= 0 && j > i) {
+      const v = tryJson(body.slice(i, j + 1));
+      if (v !== undefined) return v;
+    }
+    // 응답이 중간에 잘렸으면 닫는 괄호를 붙여 본다
+    if (i >= 0) {
+      const tail = body.slice(i).trim();
+      for (const end of a === '[' ? [']', '}]', '"}]'] : ['}', '"}']) {
+        const v = tryJson(tail + end);
+        if (v !== undefined) return v;
+      }
+    }
+    // 마지막으로 객체 하나는 "m": "..." 같은 필드만 뽑아서라도 살린다
+    if (a === '{') {
+      const pick = key => (body.match(new RegExp('(?:^|[\\s,{"\'-])["\']?' + key + '["\']?\\s*[:：]?\\s*["“「]([^"”」\\n]+)')) || [])[1];
+      const m = pick('m');
+      if (m) return { c: pick('c') || '', m, n: pick('n') || '' };
+    }
+    return null;
   };
   // 실패 원인을 사용자에게 짧게 알려 준다
   const failReason = err => {
@@ -533,8 +556,8 @@
   };
   // 새 용어 풀이가 기본 사전과 같은 말투가 되도록 실제 항목 몇 개를 예시로 보여 준다
   const STYLE_SAMPLES = ['내공', '표사', '적벽', '고육지계', '영근', '집령진']
-    .filter(k => D[k]).map(k => `- ${k}: m「${D[k][2]}」` + (D[k][3] ? ` n「${D[k][3]}」` : '')).join('\n');
-  const SYS = '너는 무협·삼국지·선협 소설 용어 해설가다. 선협 고유 표현은 선협으로 분류한다. 삼국지의 정사와 연의 묘사가 다르면 구분한다. 경지 순서나 설정이 작품마다 다르면 각주에 밝힌다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 뜻(m)은 기존 사전처럼 「화살을 쏘는 병기.」「촉 지역(지금의 사천). 유비의 근거지.」처럼 핵심을 명사구로 쓴다. 각주(n)도 「적은 병력으로 큰 군세를 막는 데 쓰임.」처럼 짧게 쓴다. 용어의 뜻이나 사실은 그대로 유지한다. 뜻은 40자 안팎, 각주는 50자 안팎으로, 아래 기존 사전 항목과 같은 말투·길이로 쓴다.\n' + STYLE_SAMPLES + '\n요청한 JSON만 출력한다(설명·코드블록 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
+    .filter(k => D[k]).map(k => JSON.stringify({ k, c: D[k][0], m: D[k][2], n: D[k][3] || '' })).join('\n');
+  const SYS = '너는 무협·삼국지·선협 소설 용어 해설가다. 선협 고유 표현은 선협으로 분류한다. 삼국지의 정사와 연의 묘사가 다르면 구분한다. 경지 순서나 설정이 작품마다 다르면 각주에 밝힌다. 한국어로 짧고 쉽게 설명하되, 뜻과 각주 모두 존댓말(~입니다, ~합니다, ~해요, ~이에요, ~세요 등)을 절대 쓰지 말고 간결한 사전체(명사형 종결 또는 ~함/~임 체)로만 통일한다. 뜻(m)은 기존 사전처럼 「화살을 쏘는 병기.」「촉 지역(지금의 사천). 유비의 근거지.」처럼 핵심을 명사구로 쓴다. 각주(n)도 「적은 병력으로 큰 군세를 막는 데 쓰임.」처럼 짧게 쓴다. 용어의 뜻이나 사실은 그대로 유지한다. 뜻은 40자 안팎, 각주는 50자 안팎으로, 아래 기존 사전 항목(JSON)과 같은 말투·길이로 쓴다.\n' + STYLE_SAMPLES + '\n요청한 JSON만 출력한다(설명·코드블록·생각 과정 금지). 분류(c)는 ' + CATS.join('/') + ' 중 하나.';
 
   // ── 메시지 메뉴(…)의 📖 버튼 → 이 메시지의 용어 목록 · 직접 검색 · 새 용어 분석 ──
   document.querySelectorAll('#wx-ask').forEach(button => button.remove());
@@ -739,7 +762,7 @@
       try {
         const prompt = '문맥: ' + around + '\n\n해설할 말: ' + k +
           '\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
-        const data = await askJson(prompt, '{', '}', { maxTokens: 1500 });
+        const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
         if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
         addExtra(k, data);
         rebuild();
@@ -837,7 +860,7 @@
     try {
       const prompt = '문맥: ' + String(context || '').slice(0, 1300) + '\n\n해설할 말: ' + k +
         '\n\nJSON만: {"c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
-      const data = await askJson(prompt, '{', '}', { maxTokens: 1500 });
+      const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
       if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
       if (!sheet.contains(result)) return; // 기다리는 사이 다른 창을 열었음
       if (k.length >= 2 && k.length <= 20) { addExtra(k, data); rebuild(); run(); }
@@ -871,7 +894,7 @@
         CFG.SAM && '삼국지의 본명·자·별칭·관직·계책·지명',
         CFG.XIAN && '선협의 경지·영기·술법·법보·단약·종문'
       ].filter(Boolean).join(', ');
-      const arr = await askJson(`다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`, '[', ']', { maxTokens: 3000 });
+      const arr = await askJson(`다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`, '[', ']', { maxTokens: 6000 });
       if (!Array.isArray(arr)) throw new Error('응답 형식 오류');
       if (ctx().chat[id] !== msg || msg.mes !== original) return '메시지가 바뀌어 분석 결과를 버렸습니다.';
       const terms = new Map();
@@ -1405,7 +1428,7 @@
       sbtn.disabled = true;
       msg.textContent = `"${k}" 모델에서 검색 중…`;
       try {
-        const o = await askJson(`해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`, '{', '}', { maxTokens: 1500 });
+        const o = await askJson(`해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`, '{', '}', { maxTokens: 4000 });
         if (!o || !o.m) throw new Error('응답 형식 오류');
         const meaning = dictionaryText(o.m);
         if (!meaning) throw new Error('응답 형식 오류');
