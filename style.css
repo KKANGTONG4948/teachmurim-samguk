@@ -290,3 +290,13 @@ body.wx-theme-light #wx-sheet .wx-evt .wx{color:color-mix(in srgb,var(--wx-cat) 
 body.wx-theme-light #wx-sheet .wx-tlpop{box-shadow:0 10px 26px rgba(60,40,50,.18)}
 .wx-sub-row{padding-left:22px}
 .wx-sw input:disabled+i{opacity:.4}
+
+/* ═══════════════ 내 용어로 저장 (본문·검색에서 바로) ═══════════════ */
+#wx-sheet .wx-editwide{display:flex;align-items:center;justify-content:center;gap:6px;width:100%;margin-top:8px;opacity:1}
+#wx-sheet .wx-edit{display:flex;flex-direction:column;gap:7px;margin-top:4px}
+#wx-sheet .wx-edit .wx-sinput{width:100%}
+#wx-sheet .wx-edit textarea{resize:vertical;min-height:3.2em;line-height:1.45;font-family:inherit}
+#wx-sheet .wx-edit-b{display:flex;justify-content:flex-end;gap:6px}
+#wx-sheet .wx-sbtn.wx-esave,body.wx-theme-light #wx-sheet .wx-sbtn.wx-esave{background:var(--wx-cat)!important;border-color:var(--wx-cat)!important;color:#fff!important}
+#wx-sheet .wx-saved{margin-top:8px;font-size:.8em;opacity:.65}
+#wx-sheet .wx-saved i{color:#4cc38a;margin-right:3px}
