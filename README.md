@@ -10,6 +10,13 @@
 
 원작 teachmurim이 이미 깔려 있다면 **먼저 끄거나 지워 주세요**(둘이 같은 글을 두 번 칠합니다). 설정·내 용어·학습 용어는 같은 자리(`extension_settings.teachmurim`)에 저장되므로 그대로 이어집니다.
 
+### 주소로 설치 (안드로이드·PC 공통, 가장 쉬움)
+1. 실리태번의 **확장(Extensions)** 패널에서 **확장 설치(Install extension)** 를 누릅니다.
+2. 주소 칸에 `https://github.com/KKANGTONG4948/teachmurim-samguk` 를 붙여 넣고 설치합니다.
+3. 새 버전이 올라오면 확장 관리(Manage extensions)에서 업데이트할 수 있습니다.
+
+아래는 압축 파일로 직접 넣는 방법입니다.
+
 ### 안드로이드 (Termux)
 1. `teachmurim-samguk.zip`을 휴대폰 **Download** 폴더에 받습니다.
 2. Termux에서 (처음 한 번) 저장소 접근을 허용합니다: `termux-setup-storage`
