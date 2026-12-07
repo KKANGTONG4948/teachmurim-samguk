@@ -394,13 +394,15 @@
     syncSheetFont();
     clearTimeout(hideTimer); clearTimeout(fadeTimer); hideTimer = fadeTimer = null;
     sheet.classList.remove('wx-fading');
-    sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기">✕</button>' + html;
+    sheet.innerHTML = '<button type="button" class="wx-close" aria-label="닫기"><i class="fa-solid fa-xmark"></i></button>' + html;
     sheet.dataset.mode = mode;
     sheet.classList.add('show');
   };
   sheet.addEventListener('click', e => {
     if (e.target.closest('.wx-close')) { hideSheet(); return; }
-    // 연표 풀이 팝업은 연표 목록 밖(탭·검색칸 등)이나 팝업 자체를 누르면 닫는다
+    // 용어 풀이 팝업은 아무 데나 한 번 누르면 닫힌다 (버튼·링크는 제외)
+    if (sheet.dataset.mode === 'term' && !e.target.closest('button,a,input,textarea,select')) { hideSheet(); return; }
+    // 연표 안의 작은 풀이 팝업은 그 팝업을 누르거나 연표 목록 밖(탭·검색칸 등)이나 팝업 자체를 누르면 닫는다
     if (!e.target.closest('.wx-tl')) sheet.querySelectorAll('.wx-tlpop').forEach(c => c.remove());
   });
   document.addEventListener('click', e => {

@@ -39,8 +39,9 @@ body.wx-off .wx-n,body.wx-off .wx-fn{display:none}
 #wx-sheet.wx-fading{opacity:0}
 @keyframes wx-in{from{opacity:0;transform:translate(-50%,-6px)}to{opacity:1;transform:translate(-50%,0)}}
 #wx-sheet,#wx-sheet *{text-shadow:none;box-sizing:border-box}
-#wx-sheet .wx-close{position:absolute;top:10px;right:10px;width:30px;height:30px;padding:0;border:0;border-radius:50%;background:rgba(255,255,255,.1);color:#ececec;font-size:13px;line-height:30px;cursor:pointer}
-#wx-sheet .wx-close:hover{background:rgba(255,255,255,.18)}
+/* 닫기: 제목 줄 높이에 맞춰 가운데 정렬, 평소엔 옅게 */
+#wx-sheet .wx-close{position:absolute;top:calc(16px + .1em);right:10px;display:flex;align-items:center;justify-content:center;width:2em;height:2em;padding:0;border:0;border-radius:50%;background:transparent;color:inherit;font-size:1em;opacity:.45;cursor:pointer}
+#wx-sheet .wx-close:hover{opacity:.85;background:rgba(255,255,255,.08)}
 #wx-sheet .wx-head{display:flex;align-items:baseline;gap:8px;flex-wrap:wrap;margin-bottom:6px}
 #wx-sheet .wx-term{font-size:1.25em;font-weight:800;letter-spacing:-.2px}
 #wx-sheet .wx-hanja{font-family:"Noto Serif KR","Noto Serif CJK KR","Batang",serif;font-size:1.05em;opacity:.72}
@@ -213,8 +214,8 @@ body.wx-off .wx-mes-btn{display:none}
 
 /* ═══════════════ 라이트 테마 팝업 ═══════════════ */
 body.wx-theme-light #wx-sheet{border-color:#e7dfe3;background:linear-gradient(180deg,color-mix(in srgb,var(--wx-cat) 9%,#fffdfc),#fffdfc 64px);color:#2b2a30;box-shadow:0 14px 40px rgba(60,40,50,.18),0 2px 6px rgba(60,40,50,.08)}
-body.wx-theme-light #wx-sheet .wx-close{background:rgba(0,0,0,.06);color:#55525a}
-body.wx-theme-light #wx-sheet .wx-close:hover{background:rgba(0,0,0,.1)}
+body.wx-theme-light #wx-sheet .wx-close{background:transparent;color:#55525a}
+body.wx-theme-light #wx-sheet .wx-close:hover{background:rgba(0,0,0,.06)}
 body.wx-theme-light #wx-sheet .wx-cat{color:color-mix(in srgb,var(--wx-cat) 70%,#000);background:color-mix(in srgb,var(--wx-cat) 14%,transparent)}
 body.wx-theme-light #wx-sheet .wx-note{background:rgba(0,0,0,.035);color:#4d4a52}
 body.wx-theme-light #wx-sheet .wx-caution{background:rgba(230,162,60,.14);color:#8a5a10}
