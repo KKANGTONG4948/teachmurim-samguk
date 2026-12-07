@@ -1,0 +1,654 @@
+[
+  {
+    "track": "history",
+    "person": "유비",
+    "year": 194,
+    "chapter": null,
+    "when": "흥평 원년, 도겸 사후 유비가 서주를 맡는 시점",
+    "subordinates": [
+      {
+        "name": "관우",
+        "role": "휘하 장수",
+        "note": "평원 시절부터 별부를 이끌고 유비를 수행했다."
+      },
+      {
+        "name": "장비",
+        "role": "휘하 장수",
+        "note": "관우와 함께 유비의 부대를 맡아 따랐다."
+      }
+    ],
+    "supporters": [
+      {
+        "name": "미축과 그가 이끈 서주 사람들",
+        "role": "승계 지지",
+        "note": "도겸 사후 유비를 영접했다."
+      },
+      {
+        "name": "진등",
+        "role": "하비 인사의 지지",
+        "note": "유비에게 서주의 일을 맡으라고 권했다."
+      },
+      {
+        "name": "공융",
+        "role": "북해상의 지지 발언",
+        "note": "유비가 원술에게 양보하려 하자 직접 맡으라고 설득했다."
+      }
+    ],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지』 권32 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "도겸의 임종, 미축의 영접, 진등·공융의 권유, 유비의 서주 승계"
+      },
+      {
+        "title": "『삼국지』 권36 관우전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+        "locator": "평원에서 관우·장비를 별부사마로 삼았고 두 사람이 유비를 수행했다는 대목"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "여포",
+    "year": 196,
+    "chapter": null,
+    "when": "건안 원년 음력 6월, 여포가 하비에 있을 때. 학맹의 반란 진압 직후",
+    "subordinates": [
+      {
+        "name": "고순",
+        "role": "휘하 장수",
+        "note": "반란 때 여포를 맞아들이고 진압에 나섰다."
+      },
+      {
+        "name": "조성",
+        "role": "학맹의 전 부장",
+        "note": "학맹에게 맞선 뒤 여포의 명으로 옛 부대를 추슬렀다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지』 권7 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "하비 점거 및 유비의 소패 주둔, 배송지 주 『영웅기』의 건안 원년 6월 학맹 사건"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "조조",
+    "year": 197,
+    "chapter": null,
+    "when": "건안 2년 정월, 완성에서 장수의 반격을 받은 직후",
+    "subordinates": [
+      {
+        "name": "우금",
+        "role": "회군 중인 휘하 장수",
+        "note": "산란한 부대들 사이에서 자기 병력을 수습해 돌아왔다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『자치통감』 권62",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 2년 정월. 완성에서 조조의 회군, 우금과 청주병 등"
+      },
+      {
+        "title": "『삼국지』 권18 전위전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷18",
+        "locator": "건안 2년 장수의 반격 때 조조의 장막을 지키다 전사한 기사"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "진등",
+    "year": 197,
+    "chapter": null,
+    "when": "건안 2년, 여포가 원술과 맺으려던 혼인을 끊은 뒤 진등이 허현을 다녀온 시점",
+    "subordinates": [],
+    "supporters": [],
+    "cooperators": [
+      {
+        "name": "조조",
+        "role": "은밀한 협력",
+        "note": "진등에게 광릉태수를 맡기고 여포를 견제할 사람을 모으게 했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "『삼국지』 권7 여포전 및 진등 기사",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "진규·진등과 원술의 혼인 문제, 진등의 광릉태수 임명, 주 『선현행장』의 하비 공략"
+      },
+      {
+        "title": "『자치통감』 권62",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 2년 여포가 원술의 혼인을 끊고 진등이 허현에서 조조를 만난 기사"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "조조",
+    "year": 198,
+    "chapter": null,
+    "when": "건안 3년 12월, 하비에서 여포가 패하고 항복한 사람들을 받아들인 뒤",
+    "subordinates": [
+      {
+        "name": "장료",
+        "role": "새로 귀순한 장수",
+        "note": "자기 병력을 이끌고 항복해 중랑장이 됐다."
+      },
+      {
+        "name": "장패",
+        "role": "기존 집단을 거느린 귀순 세력",
+        "note": "조조가 청주·서주 바닷가의 일을 맡겼다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지』 권1 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 3년 하비 공격, 순유·곽가, 여포 포획 및 장패를 맞아들인 기사"
+      },
+      {
+        "title": "『삼국지』 권17 장료전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+        "locator": "하비에서 여포가 패하자 장료가 병력을 이끌고 항복해 중랑장이 된 일"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "손책",
+    "year": 198,
+    "chapter": null,
+    "when": "건안 3년, 주유가 거소를 떠나 오로 돌아온 직후",
+    "subordinates": [
+      {
+        "name": "주유",
+        "role": "건위중랑장",
+        "note": "손책이 직접 맞아 관직과 보병·기병을 맡겼다. 앞서 강을 건널 때도 병력을 거느리고 손책을 도왔다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지』 권54 주유전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷54",
+        "locator": "건안 3년, 거소에서 돌아온 주유를 손책이 맞아 건위중랑장을 맡긴 대목과 『강표전』 인용"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "원소",
+    "year": 200,
+    "chapter": null,
+    "when": "건안 5년, 관도 대치 중 오소가 함락되기 전의 명단",
+    "subordinates": [
+      {
+        "name": "순우경",
+        "role": "보급대를 맡은 장수",
+        "note": "원소의 곡식을 지키던 지휘관 가운데 한 사람이다."
+      },
+      {
+        "name": "장합",
+        "role": "휘하 장수",
+        "note": "오소 사건 무렵 고람과 함께 조조에게 귀순한다."
+      },
+      {
+        "name": "고람",
+        "role": "휘하 장수",
+        "note": "조조에게 넘어가기 전의 소속이다."
+      },
+      {
+        "name": "저수",
+        "role": "군사 참모",
+        "note": "원소에게 전쟁 운영과 보급에 대한 의견을 냈다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지』 권6 원소전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "건안 5년 관도와 오소의 순우경, 장합·고람의 귀순, 저수의 간언"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "손권",
+    "year": 208,
+    "chapter": null,
+    "when": "건안 13년, 조조의 남하에 맞서 적벽에서 유비군과 합류한 때",
+    "subordinates": [
+      {
+        "name": "주유",
+        "role": "파견군 지휘",
+        "note": "정보 등과 함께 유비의 병력에 합류했다."
+      },
+      {
+        "name": "정보",
+        "role": "파견군 지휘",
+        "note": "손권이 주유와 함께 보낸 장수다."
+      },
+      {
+        "name": "노숙",
+        "role": "교섭",
+        "note": "당양에서 유비와 만나 함께 대응할 길을 논의했다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [
+      {
+        "name": "유비",
+        "role": "별도 군세의 동맹자",
+        "note": "자기 병력을 유지하며 손권의 파견군과 조조에게 맞섰다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "『삼국지』 권54 주유전·노숙전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷54",
+        "locator": "노숙이 유비와 교섭하고 손권이 주유·정보를 보내 연합한 대목"
+      }
+    ]
+  },
+  {
+    "track": "history",
+    "person": "제갈량",
+    "year": 228,
+    "chapter": null,
+    "when": "촉 건흥 6년 봄, 첫 북벌에서 가정 패전 전",
+    "subordinates": [
+      {
+        "name": "마속",
+        "role": "선봉 부대 지휘",
+        "note": "제갈량이 앞선 부대들을 맡겨 가정으로 보냈다."
+      },
+      {
+        "name": "조운",
+        "role": "기곡 부대 지휘",
+        "note": "등지와 함께 기곡 방면을 담당했다."
+      },
+      {
+        "name": "등지",
+        "role": "기곡 부대 지휘",
+        "note": "조운과 함께 별도 방면의 군을 맡았다."
+      }
+    ],
+    "supporters": [
+      {
+        "name": "남안·천수·안정의 호응 세력",
+        "role": "원정 중 호응",
+        "note": "위에서 돌아서 제갈량에 호응한 대목이다. 이 시점의 호응을 장기간 영유로 표시하면 시점이 어긋난다."
+      }
+    ],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지』 권35 제갈량전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷35",
+        "locator": "건흥 6년 봄. 조운·등지의 기곡, 마속의 가정, 남안·천수·안정의 호응"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "유비",
+    "year": null,
+    "chapter": 12,
+    "when": "제12회, 도겸이 죽고 유비가 서주 일을 임시로 맡은 직후",
+    "subordinates": [
+      {
+        "name": "관우",
+        "role": "휘하 장수",
+        "note": "장비와 함께 유비에게 서주를 맡으라고 권한다."
+      },
+      {
+        "name": "장비",
+        "role": "휘하 장수",
+        "note": "관우와 함께 서주 승계를 권한다."
+      },
+      {
+        "name": "손건",
+        "role": "보좌",
+        "note": "도겸이 추천하고 유비가 보좌로 삼는다."
+      },
+      {
+        "name": "미축",
+        "role": "보좌",
+        "note": "손건과 함께 유비의 서주 행정을 돕는다."
+      },
+      {
+        "name": "진등",
+        "role": "막관",
+        "note": "유비가 막부의 관리로 삼는다."
+      }
+    ],
+    "supporters": [
+      {
+        "name": "관청 앞으로 찾아온 서주 백성",
+        "role": "승계 지지",
+        "note": "유비가 맡아야 안심하고 살 수 있다며 손수 찾아온 사람들이다."
+      }
+    ],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제12회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第012回",
+        "locator": "도겸 임종부터 미축·손건·진등 등용까지"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "손책",
+    "year": null,
+    "chapter": 15,
+    "when": "제15회, 원술에게 병력을 받아 강동으로 나가 장소·장굉을 맞아들인 때",
+    "subordinates": [
+      {
+        "name": "정보",
+        "role": "옛 장수",
+        "note": "손책이 강동으로 데리고 가는 손견의 옛 장수다."
+      },
+      {
+        "name": "황개",
+        "role": "옛 장수",
+        "note": "정보·한당과 함께 손책을 따라나선다."
+      },
+      {
+        "name": "한당",
+        "role": "옛 장수",
+        "note": "손책의 출정에 합류한다."
+      },
+      {
+        "name": "주유",
+        "role": "가까운 벗이자 참모",
+        "note": "손책을 찾아와 논의하고 장소·장굉을 추천한다."
+      },
+      {
+        "name": "장소",
+        "role": "장사 겸 무군중랑장",
+        "note": "손책이 등용해 군정에 참여하게 한다."
+      },
+      {
+        "name": "장굉",
+        "role": "참모",
+        "note": "손책이 정의교위로 삼아 일을 논의한다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [
+      {
+        "name": "원술",
+        "role": "출정 당시 병력 제공",
+        "note": "손책이 옥새를 담보로 병력을 얻는 연의의 전개다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제15회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第015回",
+        "locator": "옥새와 원군 약속, 손책의 출발과 주유의 천거, 장소·장굉 등용"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "진등",
+    "year": null,
+    "chapter": 16,
+    "when": "제16회, 완성 패전 후 허도로 가서 조조와 약속한 때",
+    "subordinates": [],
+    "supporters": [],
+    "cooperators": [
+      {
+        "name": "조조",
+        "role": "은밀한 협력",
+        "note": "조조가 여포에게 움직일 때 호응하겠다고 약속한다."
+      },
+      {
+        "name": "진규",
+        "role": "아버지이자 정치적 협력자",
+        "note": "원술과 여포의 혼인을 끊게 하고 조조 측과 관계를 맺는 과정에 부자가 관여한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제16회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+        "locator": "원문 중재·완성 전투 이후 진등의 허도행과 조조의 은밀한 약속"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "여포",
+    "year": null,
+    "chapter": 19,
+    "when": "제19회, 하비 함락 직전. 송헌·위속·후성이 여포에게서 돌아선 뒤",
+    "subordinates": [
+      {
+        "name": "고순",
+        "role": "휘하 장수",
+        "note": "서문에 있다가 장료와 함께 붙잡힌다."
+      },
+      {
+        "name": "장료",
+        "role": "휘하 장수",
+        "note": "아직 조조에게 귀순하기 전이다."
+      },
+      {
+        "name": "진궁",
+        "role": "휘하 모사",
+        "note": "남문으로 갔다가 서황에게 붙잡힌다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제19회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第019回",
+        "locator": "하비 포위 막바지 송헌·위속·후성의 이탈과 여포의 생포"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "조조",
+    "year": null,
+    "chapter": 20,
+    "when": "제20회 첫머리, 하비 함락 후 장료와 장패가 귀순한 뒤",
+    "subordinates": [
+      {
+        "name": "장료",
+        "role": "새로 귀순한 장수",
+        "note": "중랑장에 임명되고 장패를 불러들인다."
+      },
+      {
+        "name": "장패",
+        "role": "귀순 세력의 장수",
+        "note": "자기 병력을 데리고 와서 뒤이어 손관 등을 설득한다."
+      },
+      {
+        "name": "차주",
+        "role": "서주를 임시로 맡은 관리",
+        "note": "조조가 서주의 일을 맡긴다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제20회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+        "locator": "장료의 귀순, 장패를 뒤따른 장수들, 차주의 서주 임시 관할과 백성의 청원"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "유비",
+    "year": null,
+    "chapter": 20,
+    "when": "제20회 첫머리, 하비 전투가 끝나고 일행이 서주를 지날 때",
+    "subordinates": [
+      {
+        "name": "관우",
+        "role": "휘하 장수",
+        "note": "유비와 함께 장료의 목숨을 살려 달라고 청한다."
+      }
+    ],
+    "supporters": [
+      {
+        "name": "길에 나와 청원한 서주 백성",
+        "role": "유임 지지",
+        "note": "유비를 서주목으로 남겨 달라고 조조에게 청한다. 실제로 서주를 맡은 사람은 차주다."
+      }
+    ],
+    "cooperators": [
+      {
+        "name": "조조",
+        "role": "하비 전투 직후의 협력 관계",
+        "note": "유비의 공을 말하며 황제에게 알리겠다고 한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제19회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第019回",
+        "locator": "하비 포위 막바지 송헌·위속·후성의 이탈과 여포의 생포"
+      },
+      {
+        "title": "『삼국지연의』 제20회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+        "locator": "장료의 귀순, 장패를 뒤따른 장수들, 차주의 서주 임시 관할과 백성의 청원"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "원소",
+    "year": null,
+    "chapter": 30,
+    "when": "제30회, 관도 대치 중 오소가 함락되기 전",
+    "subordinates": [
+      {
+        "name": "순우경",
+        "role": "오소의 군량 수비",
+        "note": "오소의 병력과 군량을 지키는 장수다."
+      },
+      {
+        "name": "곽도",
+        "role": "모사",
+        "note": "오소를 돕는 방안을 둘러싸고 다른 장수들과 의견이 엇갈린다."
+      },
+      {
+        "name": "장합",
+        "role": "휘하 장수",
+        "note": "오소가 함락된 뒤 고람과 함께 원소를 떠난다."
+      },
+      {
+        "name": "고람",
+        "role": "휘하 장수",
+        "note": "조조에게 귀순하기 전의 소속이다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제30회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第030回",
+        "locator": "오소 함락 직전의 원소군, 장합과 고람의 이탈"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "손권",
+    "year": 208,
+    "chapter": 44,
+    "when": "제44회, 적벽 전투를 앞두고 강동에서 항전을 결정한 장면",
+    "subordinates": [
+      {
+        "name": "주유",
+        "role": "지휘관",
+        "note": "조조와 싸우자는 견해를 내고 출전을 맡는다."
+      },
+      {
+        "name": "정보",
+        "role": "지휘관",
+        "note": "손권의 명을 받아 주유와 함께 군사를 준비한다."
+      },
+      {
+        "name": "노숙",
+        "role": "참모",
+        "note": "항전을 지지하고 주유 등과 함께 준비한다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [
+      {
+        "name": "제갈량",
+        "role": "유비 측 협상자",
+        "note": "주유와 손권을 만나 유비군과의 협력에 관해 이야기한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제44회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第044回",
+        "locator": "손권의 항전 결정과 주유·정보·노숙의 역할"
+      }
+    ]
+  },
+  {
+    "track": "romance",
+    "person": "제갈량",
+    "year": 228,
+    "chapter": 95,
+    "when": "제95회, 첫 북벌의 가정 방어와 패전 보고가 오가는 때",
+    "subordinates": [
+      {
+        "name": "마속",
+        "role": "가정 방어 지휘",
+        "note": "부대를 맡고 현지에서 진을 칠 위치를 정한다."
+      },
+      {
+        "name": "왕평",
+        "role": "가정 방어에 참여한 장수",
+        "note": "마속과 의견이 갈리자 별도로 진을 치고 진영 그림을 제갈량에게 보낸다."
+      },
+      {
+        "name": "위연",
+        "role": "후속 부대를 이끈 장수",
+        "note": "쫓겨오는 촉군을 엄호하는 장면에 등장한다."
+      }
+    ],
+    "supporters": [],
+    "cooperators": [],
+    "sources": [
+      {
+        "title": "『삼국지연의』 제95회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第095回",
+        "locator": "가정의 마속·왕평·위연, 제갈량이 보고를 받는 과정"
+      }
+    ]
+  }
+]

@@ -1,0 +1,405 @@
+{
+  "eras": [
+    {
+      "court": "후한",
+      "ko": "광화",
+      "traditional": "光和",
+      "simplified": "光和",
+      "firstEraYearCE": 178,
+      "lastEraYearCE": 184
+    },
+    {
+      "court": "후한",
+      "ko": "중평",
+      "traditional": "中平",
+      "simplified": "中平",
+      "firstEraYearCE": 184,
+      "lastEraYearCE": 189
+    },
+    {
+      "court": "후한",
+      "ko": "광희",
+      "traditional": "光熹",
+      "simplified": "光熹",
+      "firstEraYearCE": 189,
+      "lastEraYearCE": 189
+    },
+    {
+      "court": "후한",
+      "ko": "소녕",
+      "traditional": "昭寧",
+      "simplified": "昭宁",
+      "firstEraYearCE": 189,
+      "lastEraYearCE": 189
+    },
+    {
+      "court": "후한",
+      "ko": "영한",
+      "traditional": "永漢",
+      "simplified": "永汉",
+      "firstEraYearCE": 189,
+      "lastEraYearCE": 189
+    },
+    {
+      "court": "후한",
+      "ko": "초평",
+      "traditional": "初平",
+      "simplified": "初平",
+      "firstEraYearCE": 190,
+      "lastEraYearCE": 193
+    },
+    {
+      "court": "후한",
+      "ko": "흥평",
+      "traditional": "興平",
+      "simplified": "兴平",
+      "firstEraYearCE": 194,
+      "lastEraYearCE": 195
+    },
+    {
+      "court": "후한",
+      "ko": "건안",
+      "traditional": "建安",
+      "simplified": "建安",
+      "firstEraYearCE": 196,
+      "lastEraYearCE": 220
+    },
+    {
+      "court": "후한",
+      "ko": "연강",
+      "traditional": "延康",
+      "simplified": "延康",
+      "firstEraYearCE": 220,
+      "lastEraYearCE": 220
+    },
+    {
+      "court": "위",
+      "ko": "황초",
+      "traditional": "黃初",
+      "simplified": "黄初",
+      "firstEraYearCE": 220,
+      "lastEraYearCE": 226
+    },
+    {
+      "court": "위",
+      "ko": "태화",
+      "traditional": "太和",
+      "simplified": "太和",
+      "firstEraYearCE": 227,
+      "lastEraYearCE": 233
+    },
+    {
+      "court": "위",
+      "ko": "청룡",
+      "traditional": "青龍",
+      "simplified": "青龙",
+      "firstEraYearCE": 233,
+      "lastEraYearCE": 237
+    },
+    {
+      "court": "위",
+      "ko": "경초",
+      "traditional": "景初",
+      "simplified": "景初",
+      "firstEraYearCE": 237,
+      "lastEraYearCE": 239
+    },
+    {
+      "court": "위",
+      "ko": "정시",
+      "traditional": "正始",
+      "simplified": "正始",
+      "firstEraYearCE": 240,
+      "lastEraYearCE": 249
+    },
+    {
+      "court": "위",
+      "ko": "가평",
+      "traditional": "嘉平",
+      "simplified": "嘉平",
+      "firstEraYearCE": 249,
+      "lastEraYearCE": 254
+    },
+    {
+      "court": "위",
+      "ko": "정원",
+      "traditional": "正元",
+      "simplified": "正元",
+      "firstEraYearCE": 254,
+      "lastEraYearCE": 256
+    },
+    {
+      "court": "위",
+      "ko": "감로",
+      "traditional": "甘露",
+      "simplified": "甘露",
+      "firstEraYearCE": 256,
+      "lastEraYearCE": 260
+    },
+    {
+      "court": "위",
+      "ko": "경원",
+      "traditional": "景元",
+      "simplified": "景元",
+      "firstEraYearCE": 260,
+      "lastEraYearCE": 264
+    },
+    {
+      "court": "위",
+      "ko": "함희",
+      "traditional": "咸熙",
+      "simplified": "咸熙",
+      "firstEraYearCE": 264,
+      "lastEraYearCE": 265
+    },
+    {
+      "court": "촉한",
+      "ko": "장무",
+      "traditional": "章武",
+      "simplified": "章武",
+      "firstEraYearCE": 221,
+      "lastEraYearCE": 223
+    },
+    {
+      "court": "촉한",
+      "ko": "건흥",
+      "traditional": "建興",
+      "simplified": "建兴",
+      "firstEraYearCE": 223,
+      "lastEraYearCE": 237
+    },
+    {
+      "court": "촉한",
+      "ko": "연희",
+      "traditional": "延熙",
+      "simplified": "延熙",
+      "firstEraYearCE": 238,
+      "lastEraYearCE": 257
+    },
+    {
+      "court": "촉한",
+      "ko": "경요",
+      "traditional": "景耀",
+      "simplified": "景耀",
+      "firstEraYearCE": 258,
+      "lastEraYearCE": 263
+    },
+    {
+      "court": "촉한",
+      "ko": "염흥",
+      "traditional": "炎興",
+      "simplified": "炎兴",
+      "firstEraYearCE": 263,
+      "lastEraYearCE": 263
+    },
+    {
+      "court": "오",
+      "ko": "황무",
+      "traditional": "黃武",
+      "simplified": "黄武",
+      "firstEraYearCE": 222,
+      "lastEraYearCE": 229
+    },
+    {
+      "court": "오",
+      "ko": "황룡",
+      "traditional": "黃龍",
+      "simplified": "黄龙",
+      "firstEraYearCE": 229,
+      "lastEraYearCE": 231
+    },
+    {
+      "court": "오",
+      "ko": "가화",
+      "traditional": "嘉禾",
+      "simplified": "嘉禾",
+      "firstEraYearCE": 232,
+      "lastEraYearCE": 238
+    },
+    {
+      "court": "오",
+      "ko": "적오",
+      "traditional": "赤烏",
+      "simplified": "赤乌",
+      "firstEraYearCE": 238,
+      "lastEraYearCE": 251
+    },
+    {
+      "court": "오",
+      "ko": "태원",
+      "traditional": "太元",
+      "simplified": "太元",
+      "firstEraYearCE": 251,
+      "lastEraYearCE": 252
+    },
+    {
+      "court": "오",
+      "ko": "신봉",
+      "traditional": "神鳳",
+      "simplified": "神凤",
+      "firstEraYearCE": 252,
+      "lastEraYearCE": 252
+    },
+    {
+      "court": "오",
+      "ko": "건흥",
+      "traditional": "建興",
+      "simplified": "建兴",
+      "firstEraYearCE": 252,
+      "lastEraYearCE": 253
+    },
+    {
+      "court": "오",
+      "ko": "오봉",
+      "traditional": "五鳳",
+      "simplified": "五凤",
+      "firstEraYearCE": 254,
+      "lastEraYearCE": 256
+    },
+    {
+      "court": "오",
+      "ko": "태평",
+      "traditional": "太平",
+      "simplified": "太平",
+      "firstEraYearCE": 256,
+      "lastEraYearCE": 258
+    },
+    {
+      "court": "오",
+      "ko": "영안",
+      "traditional": "永安",
+      "simplified": "永安",
+      "firstEraYearCE": 258,
+      "lastEraYearCE": 264
+    },
+    {
+      "court": "오",
+      "ko": "원흥",
+      "traditional": "元興",
+      "simplified": "元兴",
+      "firstEraYearCE": 264,
+      "lastEraYearCE": 265
+    },
+    {
+      "court": "오",
+      "ko": "감로",
+      "traditional": "甘露",
+      "simplified": "甘露",
+      "firstEraYearCE": 265,
+      "lastEraYearCE": 266
+    },
+    {
+      "court": "오",
+      "ko": "보정",
+      "traditional": "寶鼎",
+      "simplified": "宝鼎",
+      "firstEraYearCE": 266,
+      "lastEraYearCE": 269
+    },
+    {
+      "court": "오",
+      "ko": "건형",
+      "traditional": "建衡",
+      "simplified": "建衡",
+      "firstEraYearCE": 269,
+      "lastEraYearCE": 271
+    },
+    {
+      "court": "오",
+      "ko": "봉황",
+      "traditional": "鳳凰",
+      "simplified": "凤凰",
+      "firstEraYearCE": 272,
+      "lastEraYearCE": 274
+    },
+    {
+      "court": "오",
+      "ko": "천책",
+      "traditional": "天冊",
+      "simplified": "天册",
+      "firstEraYearCE": 275,
+      "lastEraYearCE": 276
+    },
+    {
+      "court": "오",
+      "ko": "천새",
+      "traditional": "天璽",
+      "simplified": "天玺",
+      "firstEraYearCE": 276,
+      "lastEraYearCE": 276
+    },
+    {
+      "court": "오",
+      "ko": "천기",
+      "traditional": "天紀",
+      "simplified": "天纪",
+      "firstEraYearCE": 277,
+      "lastEraYearCE": 280
+    },
+    {
+      "court": "서진",
+      "ko": "태시",
+      "traditional": "泰始",
+      "simplified": "泰始",
+      "firstEraYearCE": 265,
+      "lastEraYearCE": 274
+    },
+    {
+      "court": "서진",
+      "ko": "함녕",
+      "traditional": "咸寧",
+      "simplified": "咸宁",
+      "firstEraYearCE": 275,
+      "lastEraYearCE": 280
+    },
+    {
+      "court": "서진",
+      "ko": "태강",
+      "traditional": "太康",
+      "simplified": "太康",
+      "firstEraYearCE": 280,
+      "lastEraYearCE": 289
+    }
+  ],
+  "seasonMonthRanges": {
+    "봄": [
+      1,
+      3
+    ],
+    "여름": [
+      4,
+      6
+    ],
+    "가을": [
+      7,
+      9
+    ],
+    "겨울": [
+      10,
+      12
+    ]
+  },
+  "seasonAliases": {
+    "春": "봄",
+    "夏": "여름",
+    "秋": "가을",
+    "冬": "겨울"
+  },
+  "notes": [
+    "연호의 연차를 통상적으로 대응시키는 연도표. 당시 역일의 양력 환산용이 아니다. 음력 12월의 사건은 다음 양력 해에 해당할 수도 있다.",
+    "정권이 다르면 건흥·감로 등 같은 연호가 있다. 연호 연차와 직전 로그의 정권·사건을 함께 대조한다. 연도만으로 해 안의 개원 시점을 확정할 수 없다.",
+    "계절 범위는 전통 역법의 통상적인 달 범위이다. 경초의 정삭 변경, 윤달, 연호 말년의 월 검증은 별도 역일표가 필요하다. 봄은 날짜 하나가 아니다."
+  ],
+  "sources": [
+    {
+      "title": "대만 교육부 『중편국어사전』 부록 역대 연호표",
+      "url": "https://dict.revised.moe.edu.tw/appendix.jsp?ID=3&la=0&powerMode=0",
+      "locator": "후한·삼국·서진 연호"
+    },
+    {
+      "title": "중국 역법 연대표",
+      "url": "https://ytliu0.github.io/ChineseCalendar/era_names_simp.html",
+      "locator": "동한, 위·촉·오, 서진. 연중 개원·동명 연호 대조"
+    }
+  ]
+}

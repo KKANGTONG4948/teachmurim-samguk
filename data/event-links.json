@@ -1,0 +1,452 @@
+[
+  {
+    "historyId": "h-184-yellow-turbans",
+    "romanceId": "r-001-yellow-turbans",
+    "basis": "장각의 황건 봉기라는 사건으로 연결한다. 도원결의는 연의 쪽의 장면이다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-189-emperor-xian",
+    "romanceId": "r-003-lvbu-dong-zhuo",
+    "basis": "소제 폐위에 앞서 여포가 정원에서 동탁 쪽으로 옮기는 소설 장면을 같은 시대의 배경으로만 연결한다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-189-emperor-xian",
+    "romanceId": "r-004-xian-enthroned",
+    "basis": "동탁이 소제를 폐하고 진류왕 유협을 헌제로 세운다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-190-coalition",
+    "romanceId": "r-005-coalition",
+    "basis": "관동의 군웅이 동탁에 맞서고 원소가 맹주로 추대된다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-190-changan",
+    "romanceId": "r-006-changan-capital",
+    "basis": "동탁이 한 조정을 낙양에서 장안으로 옮긴다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-191-jizhou",
+    "romanceId": "r-007-ji-province",
+    "basis": "원소가 한복에게서 기주의 실권을 넘겨받는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-192-dong-zhuo",
+    "romanceId": "r-009-dong-zhuo-slain",
+    "basis": "왕윤과 여포가 동탁을 제거한다. 초선이 개입한 소설의 과정은 연의 쪽에서 표시한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-192-li-guo",
+    "romanceId": "r-009-li-guo-changan",
+    "basis": "이각·곽사 등이 장안을 점령하고 왕윤이 죽으며 여포는 달아난다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-194-yan-revolt",
+    "romanceId": "r-011-yan-raided",
+    "basis": "조조가 서주를 공격하는 동안 장막과 진궁이 여포를 불러들인다. 복양은 여포 쪽, 견성·범현·동아는 조조 쪽에 남는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-194-liu-bei-xu",
+    "romanceId": "r-012-tao-succession",
+    "basis": "도겸이 죽고 유비가 서주를 맡는다. 백성·인물들의 권유는 자료별 서술에 따른다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-195-lu-bu-flees",
+    "romanceId": "r-012-yan-recovered",
+    "basis": "조조가 연주의 거점을 회복하고 여포가 정도를 떠난다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-195-lu-bu-flees",
+    "romanceId": "r-013-xiaopei-guest",
+    "basis": "연주에서 밀려난 여포가 유비에게 의탁한다. 소패 군량을 유비가 대겠다는 대사는 연의 제13회에 속한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-196-xu-court",
+    "romanceId": "r-014-xu-capital",
+    "basis": "조조가 헌제를 맞아 조정을 허로 옮긴다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-196-lu-bu-takes-xiapi",
+    "romanceId": "r-014-lvbu-xuzhou",
+    "basis": "유비가 자리를 비운 사이 여포가 주의 거점을 차지한다. 정사의 하비와 소설 제14회의 서주성이라는 장소 표기를 따로 보존한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-196-liubei-xiaopei",
+    "romanceId": "r-015-liu-xiaopei",
+    "basis": "유비가 여포와 화해하고 소패에 주둔한다. 직전에는 여포가 손님이었던 관계가 역전된다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-195-sun-ce-crosses",
+    "romanceId": "r-015-sun-ce-jiangdong",
+    "basis": "손책의 강동 진출을 연결한다. 연의 한 회의 오군·회계 장악 전부를 정사에서 유요가 물러난 해에 일어난 일로 단정할 수 없다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-196-liu-cao",
+    "romanceId": "r-016-xiaopei-lost",
+    "basis": "유비가 여포군에 밀려 조조에게 의탁한다. 소패에서 관계가 틀어진 세부 이유는 양 자료가 다르다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-197-wancheng",
+    "romanceId": "r-016-wancheng",
+    "basis": "완성에서 장수가 항복했다가 조조군을 공격하고 조앙·전위가 죽는다. 정사의 건안 2년 정월은 역사 트랙의 날짜이며 제16회의 해당 대목에는 절대 월이 없다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-197-chen-deng-guangling",
+    "romanceId": "r-016-chen-deng",
+    "basis": "여포의 사자로 허에 간 진등이 조조와 내응을 의논하고 광릉태수가 된다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-197-yuan-shu-emperor",
+    "romanceId": "r-017-yuan-shu-emperor",
+    "basis": "원술이 회남에서 황제를 칭한다. 즉위 의식과 옥새 관련 대사는 소설의 기록을 따른다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-198-xiaopei-falls",
+    "romanceId": "r-017-liu-returns-xiaopei",
+    "basis": "유비가 다시 소패에 머무는 상황은 고순에게 패해 소패를 잃기 전의 배경이다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-198-xiaopei-falls",
+    "romanceId": "r-019-xiaopei-retaken",
+    "basis": "여포 측이 다시 유비를 소패에서 몰아낸다. 입성한 인물과 수비 인사는 자료별로 구별한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-198-xiapi-falls",
+    "romanceId": "r-019-xiapi-falls",
+    "basis": "조조가 하비를 함락하고 여포·진궁·고순이 죽는다. 정사에서 잡은 달을 연의에 이식하지 않는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-198-xiapi-falls",
+    "romanceId": "r-020-zhang-liao-chezhou",
+    "basis": "장료가 하비 함락을 계기로 여포 휘하에서 조조 휘하로 옮긴다. 연의에서 유비와 관우가 목숨을 청하는 과정과 차주의 임명은 별도다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-199-yuan-shu-dies",
+    "romanceId": "r-021-yuan-shu-death",
+    "basis": "원술이 원소 쪽으로 가려다 길이 막혀 죽는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-199-xiapi-liu-again",
+    "romanceId": "r-021-liu-retakes-xuzhou",
+    "basis": "차주가 죽고 유비가 서주에서 조조에게서 독립한다. 차주를 직접 죽인 인물은 정사와 연의가 다르게 전한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-200-liu-defeated",
+    "romanceId": "r-024-liu-flees-to-yuan",
+    "basis": "조조가 서주에서 유비를 격파하고 유비가 원소에게 의탁한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-200-liu-defeated",
+    "romanceId": "r-025-guanyu-conditions",
+    "basis": "유비가 패한 뒤 관우가 잠시 조조 진영에 머문다. 연의의 세 조건은 소설에서 확인할 수 있다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-200-guan-yu-returns",
+    "romanceId": "r-028-brothers-zhaoyun",
+    "basis": "관우가 조조를 떠나 유비에게 돌아간다는 공통점을 연결한다. 조운이 와우산에서 만나는 장면은 연의 쪽이다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-200-sun-quan",
+    "romanceId": "r-029-sun-quan-succeeds",
+    "basis": "손책이 죽고 손권이 강동을 이어받는다. 연의 제29회 도입의 건안 4년은 여강을 거론하는 날짜이다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-200-guandu",
+    "romanceId": "r-030-guandu",
+    "basis": "관도에서 조조가 원소군을 격파하고 허유·장합·고람이 조조에게 간다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-201-xinye",
+    "romanceId": "r-031-liu-to-liubiao",
+    "basis": "유표가 유비를 맞아들인다. 연의는 신야로 이동하는 일을 제34회에 따로 둔다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-201-xinye",
+    "romanceId": "r-034-liu-xinye",
+    "basis": "유비가 형주의 주인이 된 것이 아니라 유표가 내준 신야에 주둔한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-204-ye",
+    "romanceId": "r-032-ye-falls",
+    "basis": "조조군이 기주의 중심 업성을 장악한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-207-longzhong",
+    "romanceId": "r-038-zhuge-liang",
+    "basis": "유비가 제갈량에게 천하 형세와 장래 방안을 묻고 보좌를 청한다. 제갈량이 논한 형주·익주는 구상 단계다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0208-liubiao",
+    "romanceId": "r-040-liu-biao-dies",
+    "basis": "유표가 죽고 유종이 계승한다. 연의의 유언 위조와 승계 장면은 소설 쪽 상세다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0208-changban",
+    "romanceId": "r-041-xiangyang-surrenders",
+    "basis": "유종이 조조에게 항복하면서 양양이 넘어가고 유비가 남쪽으로 피란하는 국면이 겹친다. 유종의 이후 행적은 각 기록을 따른다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0208-red-cliffs",
+    "romanceId": "r-044-sun-liu-alliance",
+    "basis": "손권·유비의 연합과 주유의 역할이 적벽 전투의 배경이다. 연의 제44회는 전투 자체에 앞선 결정이다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-0208-red-cliffs",
+    "romanceId": "r-049-red-cliffs",
+    "basis": "손권·유비 연합이 적벽에서 조조군에 승리한다. 정사 트랙의 겨울과 제49회의 11월은 각자 보존한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0208-red-cliffs",
+    "romanceId": "r-050-south-garrisons",
+    "basis": "적벽 패퇴를 기준으로 찾을 수 있는 후속 장면이다. 연의의 구체적인 세 거점 인사를 정사 배치로 옮기지 않는다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-0209-jiangling",
+    "romanceId": "r-051-nanjun",
+    "basis": "적벽 뒤 남군·강릉을 둘러싼 공방을 비교할 수 있다. 정사에서 주유가 맡는 남군과 연의에서 유비군이 선점하는 성의 귀속은 다르다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-0208-southern-jing",
+    "romanceId": "r-053-jingnan",
+    "basis": "유비가 형주 남부 네 군을 얻는 국면이 공통이다. 개별 인물의 입성·귀순 과정은 트랙별로 읽는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0211-liubei-enters-yi",
+    "romanceId": "r-060-enter-yi",
+    "basis": "유장이 유비를 익주로 초청하고 유비가 자기 군대를 이끌고 들어간다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0214-chengdu",
+    "romanceId": "r-065-chengdu",
+    "basis": "유장이 유비에게 성도를 넘겨 익주의 지배자가 바뀐다. 마초 귀순 장면의 상세는 별도다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0215-nanzheng",
+    "romanceId": "r-067-zhanglu",
+    "basis": "정사는 조조군의 남정 진입과 장로의 귀순을 나눈다. 연의의 한중 원정에서 남정 확보에 대응한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0215-zhanglu",
+    "romanceId": "r-067-zhanglu",
+    "basis": "장로가 잔여 세력을 거느리고 조조에게 항복한다. 연의에 정사의 음력 11월을 붙이지 않는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0215-jing-partition",
+    "romanceId": "r-067-jing-agreement",
+    "basis": "조조의 한중 진출 무렵 손권·유비가 형주에서 합의한다. 손권 쪽 장사·강하·계양의 귀속이 겹친다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0219-dingjun",
+    "romanceId": "r-071-dingjun",
+    "basis": "한중 쟁탈 중 정군산에서 하후연이 죽는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0219-hanzhong",
+    "romanceId": "r-073-hanzhong",
+    "basis": "조조가 철수하면서 유비가 한중을 확보한다. 유비의 한중왕 즉위는 뒤의 변화다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0219-hanzhong-king",
+    "romanceId": "r-073-hanzhong",
+    "basis": "한중을 확보한 유비가 한중왕에 오른다. 정사의 가을과 연의의 7월 표기를 따로 유지한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0219-jiangling-falls",
+    "romanceId": "r-075-jingzhou",
+    "basis": "여몽이 관우군의 후방을 장악한 국면이다. 소설 제75회의 형주성과 정사의 강릉을 동일한 거점으로 자동 합치지 않는다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-0219-jiangling-falls",
+    "romanceId": "r-076-gongan-nanjun",
+    "basis": "미방과 공안 수비 측이 손권 측으로 넘어가면서 관우가 후방 거점을 잃는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0219-guanyu-death",
+    "romanceId": "r-077-guanyu",
+    "basis": "관우와 관평이 손권군에 붙잡혀 죽는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0220-caocao-death",
+    "romanceId": "r-078-caocao",
+    "basis": "조조의 죽음과 조비의 위왕 계승. 조비의 황제 즉위와는 별개다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0220-wei",
+    "romanceId": "r-080-wei",
+    "basis": "조비가 헌제의 선양을 받아 위의 황제가 된다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0221-shu",
+    "romanceId": "r-080-shu",
+    "basis": "유비가 성도에서 한 황제에 오른다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0222-yiling",
+    "romanceId": "r-084-yiling",
+    "basis": "이릉에서 육손이 유비군을 물리치고 유비가 백제성 방면으로 물러난다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0223-liubei-death",
+    "romanceId": "r-085-liushan",
+    "basis": "유비가 후사를 맡기고 영안·백제성에서 죽는다. 두 자료의 같은 사건이다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0223-liushan",
+    "romanceId": "r-085-liushan",
+    "basis": "유선이 촉한을 잇는다. 제85회의 4월 표기는 앞선 유비 사망에 붙은 날짜이고 정사는 즉위를 5월로 적는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0225-nanzhong",
+    "romanceId": "r-090-nanzhong",
+    "basis": "제갈량이 남중을 평정한다. 맹획 이야기는 정사의 기록 층위와 소설의 상세를 구분한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0228-jieting",
+    "romanceId": "r-091-north",
+    "basis": "첫 북벌의 출정과 뒤이은 가정 전투는 이어지는 다른 사건이다. 양쪽에서 정한 개시 연월을 옮기지 않는다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-0228-jieting",
+    "romanceId": "r-093-jiangwei",
+    "basis": "첫 북벌과 천수 일대의 정세가 배경이다. 역사 항목이 곧 연의 속 강유 귀순 장면을 입증하지는 않는다.",
+    "scope": "context-only"
+  },
+  {
+    "historyId": "h-0228-jieting",
+    "romanceId": "r-095-jieting",
+    "basis": "마속이 가정을 잃고 제갈량이 군사를 거둔다. 전투 귀속과 포상 묘사는 각 트랙을 따른다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0229-wu",
+    "romanceId": "r-098-wu",
+    "basis": "손권이 무창에서 오 황제에 오른다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0234-wuzhang",
+    "romanceId": "r-104-wuzhang",
+    "basis": "오장원에서 제갈량이 죽고 촉군이 물러난다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0238-liaodong",
+    "romanceId": "r-106-liaodong",
+    "basis": "사마의가 양평을 함락시키고 공손연 정권이 무너진다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0249-gaoping",
+    "romanceId": "r-107-gaoping",
+    "basis": "고평릉 정변으로 사마의가 조상을 제거하고 조정 실권을 잡는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0260-caohuan",
+    "romanceId": "r-114-caomao",
+    "basis": "조모 사후 조환이 위 황제에 오른다. 정사는 조모 사망과 조환 즉위의 월을 나눠 기록한다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0263-shu-surrender",
+    "romanceId": "r-118-chengdu-surrender",
+    "basis": "유선이 등애에게 항복하여 성도가 넘어간다. 정사의 11월과 연의의 12월은 서로 바꾸지 않는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0265-jin",
+    "romanceId": "r-119-jin",
+    "basis": "사마염이 조환의 선양을 받아 진을 세운다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-0280-wu-surrender",
+    "romanceId": "r-120-unity",
+    "basis": "손호가 진에 항복해 오가 멸망하고 진의 통일이 완성된다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-199-lujiang-yuzhang",
+    "romanceId": "r-029-sun-ce-yuzhang",
+    "basis": "손책이 유훈의 여강 거점을 얻고 화흠이 다스리던 예장을 넘겨받는 사건. 같은 사실을 전해도 세부 경위와 날짜 범위는 트랙별로 읽는다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-223-deng-zhi",
+    "romanceId": "r-086-renew-alliance",
+    "basis": "등지의 오 방문을 연결한다. 연의 한 회에 담긴 사절 왕래가 정사에서는 두 해에 걸친다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-224-zhang-wen",
+    "romanceId": "r-086-renew-alliance",
+    "basis": "장온의 촉 방문을 연결한다. 오와 촉 사이 답방은 정사의 독립된 사건이다.",
+    "scope": "shared-event"
+  },
+  {
+    "historyId": "h-251-sima-succession",
+    "romanceId": "r-108-sima-shi",
+    "basis": "사마의 사망과 사마사의 군정 승계를 연결한다. 당시에 받은 관직은 해당 전승의 기록을 따른다.",
+    "scope": "shared-event"
+  }
+]

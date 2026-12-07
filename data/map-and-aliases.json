@@ -1,0 +1,2453 @@
+{
+  "snapshots": [
+    {
+      "id": "h-xu-liubei",
+      "track": "history",
+      "year": 194,
+      "season": null,
+      "chapter": null,
+      "when": "흥평 원년(194년) 도겸 사후",
+      "timeBasis": "유비의 계승을 기준으로 한 서주 장면. 원문의 주도권 계승과 한 조정의 정식 제수는 구별한다.",
+      "regions": [
+        {
+          "place": "서주",
+          "controller": "유비",
+          "officers": [
+            {
+              "name": "유비",
+              "title": "서주를 맡음(領徐州)",
+              "basis": "도겸의 유언 뒤 미축 등이 영접하고 진등·공융이 수락을 권했다."
+            }
+          ],
+          "deFacto": [
+            "유비"
+          ],
+          "cooperators": [],
+          "stationed": [],
+          "support": [
+            {
+              "group": "미축과 그가 이끈 주 사람들",
+              "person": "유비",
+              "note": "도겸 사후 서주를 맡아 달라며 유비를 맞이했다."
+            },
+            {
+              "group": "진등",
+              "person": "유비",
+              "note": "서주의 병력과 인구를 들어 인수하도록 설득했다."
+            },
+            {
+              "group": "공융",
+              "person": "유비",
+              "note": "원술 대신 유비가 맡도록 권했다."
+            }
+          ],
+          "sources": [
+            {
+              "title": "삼국지 권32",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+              "locator": "선주전 도겸의 임종과 유비의 서주 계승"
+            },
+            {
+              "title": "삼국지 권8",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷08",
+              "locator": "도겸전 흥평 원년 사망"
+            }
+          ],
+          "note": ""
+        }
+      ],
+      "peopleDetails": []
+    },
+    {
+      "id": "h-wancheng-aftermath",
+      "track": "history",
+      "year": 197,
+      "season": "봄",
+      "chapter": null,
+      "when": "건안 2년(197년) 봄, 완성에서 장수가 조조에게 돌아선 뒤",
+      "timeBasis": "후한력 정월 전투를 기준으로 한다. 아래 각 거점은 선행 사건까지 대조했다. 그해 뒤에 받은 관직, 황제 칭호, 새 협력 관계는 이 시점으로 소급하지 않는다.",
+      "regions": [
+        {
+          "place": "서주",
+          "controller": "여포",
+          "officers": [
+            {
+              "name": "여포",
+              "title": "서주자사 또는 서주목(자칭·기록별 차이)",
+              "basis": "196년 하비를 점거한 여포가 스스로 칭한 직함이다. 《삼국지》 권7 여포전은 서주자사(徐州刺史), 《자치통감》 권62 건안 원년 제5조는 서주목(徐州牧)으로 기록한다. 《삼국지》는 이후 여포가 진등을 통해 서주목을 구했으나 얻지 못했다고 전한다.",
+              "appointmentStatus": "self_claimed",
+              "attestations": [
+                {
+                  "title": "서주자사",
+                  "original": "自稱徐州刺史",
+                  "source": {
+                    "title": "삼국지 권7",
+                    "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+                    "locator": "여포전 하비를 점거한 뒤의 자칭"
+                  }
+                },
+                {
+                  "title": "서주목",
+                  "original": "自稱徐州牧",
+                  "source": {
+                    "title": "자치통감 권62 한기54",
+                    "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+                    "locator": "건안 원년 제5조"
+                  }
+                }
+              ]
+            }
+          ],
+          "deFacto": [
+            "여포"
+          ],
+          "cooperators": [],
+          "stationed": [
+            {
+              "name": "여포",
+              "location": "하비"
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제5조, 건안 2년 제6조"
+            },
+            {
+              "title": "삼국지 권7",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+              "locator": "여포전 서주목을 구한 전후"
+            },
+            {
+              "title": "삼국지 권32",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+              "locator": "선주전 하비의 상실"
+            }
+          ],
+          "note": "여포의 중심 거점은 하비다. 서주의 모든 군현이 그 명령을 똑같이 따랐다는 뜻으로 확장하지 않는다."
+        },
+        {
+          "place": "하비",
+          "controller": "여포",
+          "officers": [],
+          "deFacto": [
+            "여포"
+          ],
+          "cooperators": [],
+          "stationed": [
+            {
+              "name": "여포",
+              "location": "하비"
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지 권32",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+              "locator": "선주전 여포가 하비를 습격한 대목"
+            },
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제5조, 건안 2년 제6조"
+            }
+          ],
+          "note": ""
+        },
+        {
+          "place": "소패",
+          "controller": null,
+          "officers": [],
+          "deFacto": [],
+          "cooperators": [
+            {
+              "name": "조조",
+              "withWhom": "유비",
+              "role": "패로 가서 흩어진 군사를 수습하고 여포를 상대하도록 병력과 군량을 내주었다."
+            }
+          ],
+          "stationed": [
+            {
+              "name": "유비",
+              "location": "패·소패 방면"
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제15조 유비의 패 파견"
+            },
+            {
+              "title": "삼국지 권32",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+              "locator": "선주전 유비가 소패에서 패한 뒤 조조에게 의탁한 대목"
+            }
+          ],
+          "note": "소패의 군사 주둔과 조조가 유비에게 맡긴 예주목은 서로 다른 정보다. 이 기록으로 소패 전체에 대한 행정 장악까지 확정하지 않는다."
+        },
+        {
+          "place": "허현",
+          "controller": "조조",
+          "officers": [
+            {
+              "name": "조조",
+              "title": "사공·행거기장군사",
+              "basis": "건안 원년 겨울에 사공이 되어 거기장군의 일을 맡았다."
+            }
+          ],
+          "deFacto": [
+            "조조"
+          ],
+          "cooperators": [
+            {
+              "name": "유비",
+              "withWhom": "조조",
+              "role": "조조의 군량과 병력을 받아 동쪽에서 여포를 견제했다."
+            }
+          ],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제9·12·15조"
+            },
+            {
+              "title": "삼국지 권1",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+              "locator": "무제기 건안 원년 천도와 관직"
+            }
+          ],
+          "note": "헌제가 있는 후한의 수도. ‘조조’ 색은 군사적 실세를 뜻한다. 헌제의 황위와 양립한다."
+        },
+        {
+          "place": "양현(穰)",
+          "controller": "장수",
+          "officers": [],
+          "deFacto": [
+            "장수"
+          ],
+          "cooperators": [
+            {
+              "name": "유표",
+              "withWhom": "장수",
+              "role": "장수가 완성 전투 뒤 양현으로 돌아가 다시 유표와 힘을 합쳤다."
+            }
+          ],
+          "stationed": [
+            {
+              "name": "장수",
+              "location": "양현(穰)"
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 2년 정월 제1조"
+            },
+            {
+              "title": "삼국지 권1",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+              "locator": "무제기 건안 2년 정월 수수에서의 패전"
+            }
+          ],
+          "note": "완성에서 전투가 일어났다는 사실과 전후 장수가 주둔한 장소를 구별한다."
+        },
+        {
+          "place": "수춘",
+          "controller": "원술",
+          "officers": [],
+          "deFacto": [
+            "원술"
+          ],
+          "cooperators": [],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지 권32",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+              "locator": "선주전 서주 인수 때 원술의 수춘 거점"
+            },
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제7조, 건안 2년 제3조"
+            }
+          ],
+          "note": "수춘 일대의 거점. 이 스냅숏은 완성 전투 직후이므로 원술의 칭제 여부를 봄 전체에 일괄 적용하지 않는다."
+        },
+        {
+          "place": "회계군",
+          "controller": "손책",
+          "officers": [
+            {
+              "name": "손책",
+              "title": "회계태수(스스로 겸함)",
+              "basis": "왕랑을 이기고 회계태수를 자령했다."
+            }
+          ],
+          "deFacto": [
+            "손책"
+          ],
+          "cooperators": [],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 회계의 왕랑 패배와 손책의 자령"
+            },
+            {
+              "title": "삼국지 권46",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷46",
+              "locator": "손책전 회계 진출과 군수 임명"
+            }
+          ],
+          "note": ""
+        },
+        {
+          "place": "도창",
+          "controller": "원담",
+          "officers": [
+            {
+              "name": "원담",
+              "title": "청주자사",
+              "basis": "자치통감에는 청주자사 원담이 공융을 공격했다고 적혀 있다."
+            }
+          ],
+          "deFacto": [
+            "원담"
+          ],
+          "cooperators": [],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제13조 도창성 함락과 공융의 이탈"
+            }
+          ],
+          "note": "공융이 지키던 도창을 취한 범위. 청주 전역을 일괄 점유했다는 표시는 피한다."
+        }
+      ],
+      "peopleDetails": [
+        {
+          "person": "유비",
+          "subordinates": [
+            {
+              "name": "관우",
+              "role": "유비가 평원상이던 때부터 별부사마로 따랐다."
+            },
+            {
+              "name": "장비",
+              "role": "관우와 함께 부곡을 나누어 거느렸다."
+            }
+          ],
+          "support": [
+            {
+              "group": "미축 집안",
+              "evidence": "하비를 잃은 유비에게 미축이 재산과 사람을 보태 도왔다. 196년의 구체적 후원 기록이다.",
+              "sources": [
+                {
+                  "title": "삼국지 권38",
+                  "url": "https://zh.wikisource.org/wiki/三國志/卷38",
+                  "locator": "미축전 유비가 해서에서 곤궁했을 때 지원"
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "삼국지 권36",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+              "locator": "관우전 유비 휘하 초기 관계"
+            }
+          ]
+        },
+        {
+          "person": "여포",
+          "subordinates": [
+            {
+              "name": "장료",
+              "role": "여포와 함께 서주로 와서 휘하에서 복무했다."
+            },
+            {
+              "name": "고순",
+              "role": "여포를 호위하고 반란을 진압한 장수."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지 권17",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+              "locator": "장료전 여포 휘하 시절"
+            },
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 제5조 학맹의 반란"
+            }
+          ]
+        },
+        {
+          "person": "장수",
+          "subordinates": [
+            {
+              "name": "가후",
+              "role": "장수에게 유표와 손잡도록 권한 모사."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 원년 가후의 합류 및 건안 2년 정월"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-wancheng-aftermath",
+      "track": "romance",
+      "year": null,
+      "season": null,
+      "chapter": 16,
+      "when": "제16회 완성 전투 직후",
+      "timeBasis": "건안 2년 봄은 정사에서 확인되는 대응 시점이다. 연의 표시는 제16회 완성 전투 사건으로 연결하고, 해당 장면이 직접 제시하지 않는 월은 비운다.",
+      "regions": [
+        {
+          "place": "서주",
+          "controller": "여포",
+          "officers": [],
+          "deFacto": [
+            "여포"
+          ],
+          "cooperators": [
+            {
+              "name": "진궁",
+              "withWhom": "여포",
+              "role": "여포의 참모로서 유비 처리와 원술 혼인 문제에 조언한다."
+            },
+            {
+              "name": "장료",
+              "withWhom": "여포",
+              "role": "여포의 명으로 혼인 행렬을 뒤쫓는다."
+            }
+          ],
+          "stationed": [
+            {
+              "name": "여포",
+              "location": "서주성"
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "원문이 서주와 소패를 따로 부르는 대목, 혼인과 추격"
+            }
+          ],
+          "note": "소설 지명 ‘서주성’은 이 회차에서 하비의 동의어로 자동 치환하지 않는다."
+        },
+        {
+          "place": "소패",
+          "controller": null,
+          "officers": [],
+          "deFacto": [],
+          "cooperators": [
+            {
+              "name": "조조",
+              "withWhom": "유비",
+              "role": "예주목으로 천거하고 군사와 곡식을 내어 소패로 가게 했다."
+            }
+          ],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "고순에게 소패 수비를 맡기는 대목, 뒤이어 유비를 예주로 보내는 대목"
+            }
+          ],
+          "note": "여포가 고순에게 소패를 지키게 한 뒤, 조조도 유비에게 소패 주둔을 지시한다. 완성 사건 직전 본문에서 실제 도착을 확인한 곳은 예주다. 명령만으로 소패의 새 점유자를 확정하지 않는다."
+        },
+        {
+          "place": "예주",
+          "controller": null,
+          "officers": [
+            {
+              "name": "유비",
+              "title": "예주목으로 천거됨",
+              "basis": "조조가 표를 올려 예주목을 겸하게 하고 군사·곡식을 주었다."
+            }
+          ],
+          "deFacto": [],
+          "cooperators": [
+            {
+              "name": "조조",
+              "withWhom": "유비",
+              "role": "여포 견제를 위해 군사와 식량을 지원했다."
+            }
+          ],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "유비의 허도 의탁 및 예주목 천거"
+            }
+          ],
+          "note": "관직을 받은 일과 예주 전역 장악을 구분한다."
+        },
+        {
+          "place": "완성",
+          "controller": null,
+          "officers": [],
+          "deFacto": [],
+          "cooperators": [
+            {
+              "name": "유표",
+              "withWhom": "장수",
+              "role": "완성에 주둔한 장수와 연계했고, 패전 뒤 장수는 유표를 찾아갔다."
+            },
+            {
+              "name": "가후",
+              "withWhom": "장수",
+              "role": "완성에서 장수를 보좌한 모사."
+            }
+          ],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "장수의 최초 항복·반격과 이후 유표 의탁"
+            }
+          ],
+          "note": "전투 전 장수가 주둔했고 조조도 입성했다. 직후 장수가 유표에게 갔으므로 그 한 문장으로 완성의 전후 주둔군을 지정하지 않는다."
+        },
+        {
+          "place": "허현",
+          "controller": "조조",
+          "officers": [],
+          "deFacto": [
+            "조조"
+          ],
+          "cooperators": [
+            {
+              "name": "순욱",
+              "withWhom": "조조",
+              "role": "여포를 달래 서쪽 출병 중 허도를 압박하지 못하게 하자고 조언했다."
+            }
+          ],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "유비를 맞은 허도와 완성 원정 전 순욱의 조언"
+            }
+          ],
+          "note": "소설의 허도. 후한 황실이 있는 곳이다."
+        }
+      ],
+      "peopleDetails": [
+        {
+          "person": "유비",
+          "subordinates": [
+            {
+              "name": "관우",
+              "role": "소패 탈출 때 후방을 지킨다."
+            },
+            {
+              "name": "장비",
+              "role": "소패 포위를 벗어날 때 선두에 선다."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "소패 포위 및 허도로 향하는 대목"
+            }
+          ]
+        },
+        {
+          "person": "여포",
+          "subordinates": [
+            {
+              "name": "고순",
+              "role": "소패 수비를 맡긴다."
+            },
+            {
+              "name": "장료",
+              "role": "추격을 맡는다."
+            },
+            {
+              "name": "진궁",
+              "role": "참모로서 소패의 유비를 계속 압박하라고 한다."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "원술 혼인과 소패의 포위"
+            }
+          ]
+        },
+        {
+          "person": "장수",
+          "subordinates": [
+            {
+              "name": "가후",
+              "role": "모사."
+            },
+            {
+              "name": "호거아",
+              "role": "장수 휘하의 편장."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제16회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+              "locator": "완성 전투"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "r-xiapi-after-fall",
+      "track": "romance",
+      "year": null,
+      "season": null,
+      "chapter": 20,
+      "when": "제20회 첫머리, 하비 함락 뒤",
+      "timeBasis": "장료의 귀순과 조조의 철수 도중 임시 관할 인사가 나온 순서에 맞춘다. 회 후반의 밀조 날짜는 이 인사에 옮기지 않는다.",
+      "regions": [
+        {
+          "place": "서주",
+          "controller": "조조",
+          "officers": [
+            {
+              "name": "차주",
+              "title": "서주 임시 관할",
+              "basis": "조조가 거기장군 차주에게 서주를 임시로 맡겼다."
+            }
+          ],
+          "deFacto": [
+            "조조"
+          ],
+          "cooperators": [],
+          "stationed": [],
+          "support": [
+            {
+              "group": "길을 막고 청원한 서주 백성",
+              "person": "유비",
+              "note": "유비를 서주목으로 남겨 달라고 청했다."
+            }
+          ],
+          "sources": [
+            {
+              "title": "삼국지연의 제20회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+              "locator": "첫머리 차주의 임시 관할과 백성의 청원"
+            }
+          ],
+          "note": ""
+        },
+        {
+          "place": "낭야",
+          "controller": "조조",
+          "officers": [
+            {
+              "name": "장패",
+              "title": "낭야상",
+              "basis": "조조가 장패를 낭야상으로 삼았다."
+            }
+          ],
+          "deFacto": [],
+          "cooperators": [
+            {
+              "name": "장료",
+              "withWhom": "조조",
+              "role": "조조의 지시를 받고 장패를 불러들였다."
+            },
+            {
+              "name": "장패",
+              "withWhom": "조조",
+              "role": "자기 부대를 이끌고 귀순했다."
+            }
+          ],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제20회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+              "locator": "첫머리 장료·장패의 귀순과 장패의 낭야상 임명"
+            }
+          ],
+          "note": ""
+        }
+      ],
+      "peopleDetails": [
+        {
+          "person": "조조",
+          "subordinates": [
+            {
+              "name": "장료",
+              "role": "항복을 받고 중랑장으로 삼는다."
+            },
+            {
+              "name": "장패",
+              "role": "낭야상으로 삼아 해안 지방을 맡긴다."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지연의 제20회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+              "locator": "첫머리 귀순자 인사"
+            }
+          ]
+        },
+        {
+          "person": "유비",
+          "subordinates": [],
+          "support": [
+            {
+              "group": "길을 막고 청원한 서주 백성",
+              "evidence": "유비가 서주목으로 남기를 요청했다.",
+              "sources": [
+                {
+                  "title": "삼국지연의 제20회",
+                  "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+                  "locator": "허도로 돌아가는 도중"
+                }
+              ]
+            }
+          ],
+          "sources": [
+            {
+              "title": "삼국지연의 제20회",
+              "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+              "locator": "서주 백성 청원"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "h-xiapi-after-fall",
+      "track": "history",
+      "year": 198,
+      "season": "겨울",
+      "chapter": null,
+      "when": "건안 3년 음력 12월, 여포가 하비에서 패한 뒤",
+      "timeBasis": "건안 3년의 마지막 음력 달. 장료의 귀순은 성 함락의 결과로 연결한다.",
+      "regions": [
+        {
+          "place": "하비",
+          "controller": "조조",
+          "officers": [],
+          "deFacto": [
+            "조조"
+          ],
+          "cooperators": [],
+          "stationed": [],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지 권1",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+              "locator": "무제기 건안 3년 하비 함락"
+            },
+            {
+              "title": "삼국지 권17",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+              "locator": "장료전 조조 귀순"
+            },
+            {
+              "title": "자치통감 권62 한기54",
+              "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+              "locator": "건안 3년 12월 성 함락과 귀순자 처리"
+            }
+          ],
+          "note": "여포의 서주 거점이 무너지고 장료가 부하들과 귀순했다."
+        }
+      ],
+      "peopleDetails": [
+        {
+          "person": "조조",
+          "subordinates": [
+            {
+              "name": "장료",
+              "role": "자기 군대를 거느리고 항복하여 중랑장이 됐다."
+            }
+          ],
+          "support": [],
+          "sources": [
+            {
+              "title": "삼국지 권17",
+              "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+              "locator": "장료전 귀순"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "places": [
+    {
+      "id": "place-司隸",
+      "name": "사례",
+      "hanja": "司隸",
+      "aliases": [
+        "司隶",
+        "사예"
+      ],
+      "type": "행정권역",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷109",
+          "locator": "사례 司隸"
+        }
+      ]
+    },
+    {
+      "id": "place-豫州",
+      "name": "예주",
+      "hanja": "豫州",
+      "aliases": [],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "예주 豫州"
+        }
+      ]
+    },
+    {
+      "id": "place-冀州",
+      "name": "기주",
+      "hanja": "冀州",
+      "aliases": [],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "기주 冀州"
+        }
+      ]
+    },
+    {
+      "id": "place-兗州",
+      "name": "연주",
+      "hanja": "兗州",
+      "aliases": [
+        "兖州"
+      ],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "연주 兗州"
+        }
+      ]
+    },
+    {
+      "id": "place-徐州",
+      "name": "서주",
+      "hanja": "徐州",
+      "aliases": [
+        "徐州部"
+      ],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "서주 徐州"
+        }
+      ]
+    },
+    {
+      "id": "place-青州",
+      "name": "청주",
+      "hanja": "青州",
+      "aliases": [],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "청주 青州"
+        }
+      ]
+    },
+    {
+      "id": "place-荊州",
+      "name": "형주",
+      "hanja": "荊州",
+      "aliases": [
+        "荆州"
+      ],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "형주 荊州"
+        }
+      ]
+    },
+    {
+      "id": "place-揚州",
+      "name": "양주(揚州)",
+      "hanja": "揚州",
+      "aliases": [
+        "扬州"
+      ],
+      "type": "주",
+      "parent": null,
+      "note": "한국어 ‘양주’는 揚州와 涼州가 동음이다. 한자 또는 주변 지명으로 판별한다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "양주 揚州"
+        }
+      ]
+    },
+    {
+      "id": "place-益州",
+      "name": "익주",
+      "hanja": "益州",
+      "aliases": [],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "익주 益州"
+        }
+      ]
+    },
+    {
+      "id": "place-涼州",
+      "name": "양주(涼州)",
+      "hanja": "涼州",
+      "aliases": [
+        "凉州"
+      ],
+      "type": "주",
+      "parent": null,
+      "note": "한국어 ‘양주’는 揚州와 涼州가 동음이다. 한자 또는 주변 지명으로 판별한다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "양주 涼州"
+        }
+      ]
+    },
+    {
+      "id": "place-并州",
+      "name": "병주",
+      "hanja": "并州",
+      "aliases": [
+        "幷州"
+      ],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "병주 并州"
+        }
+      ]
+    },
+    {
+      "id": "place-幽州",
+      "name": "유주",
+      "hanja": "幽州",
+      "aliases": [],
+      "type": "주",
+      "parent": null,
+      "note": "후한 군국지의 행정 구분. 시점별 군사 지배는 사건 자료에서 읽는다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "유주 幽州"
+        }
+      ]
+    },
+    {
+      "id": "place-交阯刺史部",
+      "name": "교지자사부",
+      "hanja": "交阯刺史部",
+      "aliases": [
+        "交趾刺史部",
+        "交州",
+        "교주"
+      ],
+      "type": "행정권역",
+      "parent": null,
+      "note": "명칭은 시대에 따라 달라진다. 교지군 한 군과 구분한다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "교주·교지자사부"
+        }
+      ]
+    },
+    {
+      "id": "place-下邳國",
+      "name": "하비국",
+      "hanja": "下邳國",
+      "aliases": [
+        "下邳国"
+      ],
+      "type": "왕국",
+      "parent": "place-徐州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "서주 하비국"
+        }
+      ]
+    },
+    {
+      "id": "place-下邳",
+      "name": "하비",
+      "hanja": "下邳",
+      "aliases": [
+        "下邳城",
+        "하비성"
+      ],
+      "type": "현·성",
+      "parent": "place-下邳國",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "하비국 하비현"
+        }
+      ]
+    },
+    {
+      "id": "place-彭城國",
+      "name": "팽성국",
+      "hanja": "彭城國",
+      "aliases": [
+        "彭城国"
+      ],
+      "type": "왕국",
+      "parent": "place-徐州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "서주 팽성국"
+        }
+      ]
+    },
+    {
+      "id": "place-彭城",
+      "name": "팽성",
+      "hanja": "彭城",
+      "aliases": [],
+      "type": "현·성",
+      "parent": "place-彭城國",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "팽성국 팽성현"
+        }
+      ]
+    },
+    {
+      "id": "place-東海郡",
+      "name": "동해군",
+      "hanja": "東海郡",
+      "aliases": [
+        "东海郡"
+      ],
+      "type": "군",
+      "parent": "place-徐州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "서주 동해군"
+        }
+      ]
+    },
+    {
+      "id": "place-廣陵郡",
+      "name": "광릉군",
+      "hanja": "廣陵郡",
+      "aliases": [
+        "广陵郡",
+        "廣陵",
+        "广陵",
+        "광릉"
+      ],
+      "type": "군",
+      "parent": "place-徐州",
+      "note": "광릉은 같은 이름의 군·현이 있으므로 광릉태수와 광릉성을 구별한다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "서주 광릉군"
+        }
+      ]
+    },
+    {
+      "id": "place-琅邪國",
+      "name": "낭야",
+      "hanja": "琅邪國",
+      "aliases": [
+        "琅邪",
+        "琅琊",
+        "瑯琊",
+        "琅邪国",
+        "낭야국"
+      ],
+      "type": "왕국",
+      "parent": "place-徐州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "서주 낭야국"
+        }
+      ]
+    },
+    {
+      "id": "place-沛國",
+      "name": "패국",
+      "hanja": "沛國",
+      "aliases": [
+        "沛国"
+      ],
+      "type": "왕국",
+      "parent": "place-豫州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "예주 패국"
+        }
+      ]
+    },
+    {
+      "id": "place-沛",
+      "name": "소패",
+      "hanja": "沛",
+      "aliases": [
+        "小沛",
+        "沛縣",
+        "沛县",
+        "소패성",
+        "패현"
+      ],
+      "type": "현·성",
+      "parent": "place-沛國",
+      "note": "소패는 패현의 별칭으로 서주를 둘러싼 군사 사건에 자주 등장한다. 후한 행정상 예주 패국에 속했다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "패국 패현"
+        },
+        {
+          "title": "삼국지 권32",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+          "locator": "선주전 소패·패성"
+        }
+      ]
+    },
+    {
+      "id": "place-潁川郡",
+      "name": "영천군",
+      "hanja": "潁川郡",
+      "aliases": [
+        "颍川郡",
+        "穎川",
+        "颍川",
+        "潁川"
+      ],
+      "type": "군",
+      "parent": "place-豫州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "예주 영천군"
+        }
+      ]
+    },
+    {
+      "id": "place-許",
+      "name": "허현",
+      "hanja": "許",
+      "aliases": [
+        "許都",
+        "许都",
+        "許縣",
+        "许县",
+        "허도",
+        "허창",
+        "許昌",
+        "许昌"
+      ],
+      "type": "현·도성",
+      "parent": "place-潁川郡",
+      "note": "허도와 허창은 같은 거점을 가리키는 표현으로 대조할 수 있다. 한대 관칭과 후대 호칭은 구별한다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "영천군 허현"
+        }
+      ]
+    },
+    {
+      "id": "place-魏郡",
+      "name": "위군",
+      "hanja": "魏郡",
+      "aliases": [],
+      "type": "군",
+      "parent": "place-冀州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "기주 위군"
+        }
+      ]
+    },
+    {
+      "id": "place-鄴",
+      "name": "업",
+      "hanja": "鄴",
+      "aliases": [
+        "邺",
+        "업성",
+        "鄴城",
+        "邺城"
+      ],
+      "type": "현·성",
+      "parent": "place-魏郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷110",
+          "locator": "위군 업현"
+        }
+      ]
+    },
+    {
+      "id": "place-東郡",
+      "name": "동군",
+      "hanja": "東郡",
+      "aliases": [
+        "东郡"
+      ],
+      "type": "군",
+      "parent": "place-兗州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "연주 동군"
+        }
+      ]
+    },
+    {
+      "id": "place-濮陽",
+      "name": "복양",
+      "hanja": "濮陽",
+      "aliases": [
+        "濮阳"
+      ],
+      "type": "현·성",
+      "parent": "place-東郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "동군 복양현"
+        }
+      ]
+    },
+    {
+      "id": "place-陳留郡",
+      "name": "진류군",
+      "hanja": "陳留郡",
+      "aliases": [
+        "陈留郡",
+        "陳留",
+        "陈留"
+      ],
+      "type": "군",
+      "parent": "place-兗州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷111",
+          "locator": "연주 진류군"
+        }
+      ]
+    },
+    {
+      "id": "place-南陽郡",
+      "name": "남양군",
+      "hanja": "南陽郡",
+      "aliases": [
+        "南阳郡"
+      ],
+      "type": "군",
+      "parent": "place-荊州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "형주 남양군"
+        }
+      ]
+    },
+    {
+      "id": "place-宛",
+      "name": "완성",
+      "hanja": "宛",
+      "aliases": [
+        "宛城",
+        "宛縣",
+        "宛县",
+        "완현"
+      ],
+      "type": "현·성",
+      "parent": "place-南陽郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "남양군 완현"
+        }
+      ]
+    },
+    {
+      "id": "place-穰",
+      "name": "양현(穰)",
+      "hanja": "穰",
+      "aliases": [
+        "穰縣",
+        "穰县",
+        "양현"
+      ],
+      "type": "현·성",
+      "parent": "place-南陽郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "남양군 양현"
+        }
+      ]
+    },
+    {
+      "id": "place-舞陰",
+      "name": "무음",
+      "hanja": "舞陰",
+      "aliases": [
+        "舞阴"
+      ],
+      "type": "현·성",
+      "parent": "place-南陽郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "남양군 무음현"
+        }
+      ]
+    },
+    {
+      "id": "place-南郡",
+      "name": "남군",
+      "hanja": "南郡",
+      "aliases": [],
+      "type": "군",
+      "parent": "place-荊州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "형주 남군"
+        }
+      ]
+    },
+    {
+      "id": "place-襄陽",
+      "name": "양양",
+      "hanja": "襄陽",
+      "aliases": [
+        "襄阳"
+      ],
+      "type": "현·성",
+      "parent": "place-南郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "남군 양양현"
+        }
+      ]
+    },
+    {
+      "id": "place-江陵",
+      "name": "강릉",
+      "hanja": "江陵",
+      "aliases": [],
+      "type": "현·성",
+      "parent": "place-南郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "남군 강릉현"
+        }
+      ]
+    },
+    {
+      "id": "place-九江郡",
+      "name": "구강군",
+      "hanja": "九江郡",
+      "aliases": [],
+      "type": "군",
+      "parent": "place-揚州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "양주 구강군"
+        }
+      ]
+    },
+    {
+      "id": "place-壽春",
+      "name": "수춘",
+      "hanja": "壽春",
+      "aliases": [
+        "寿春"
+      ],
+      "type": "현·성",
+      "parent": "place-九江郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "구강군 수춘현"
+        }
+      ]
+    },
+    {
+      "id": "place-會稽郡",
+      "name": "회계군",
+      "hanja": "會稽郡",
+      "aliases": [
+        "会稽郡",
+        "會稽",
+        "会稽",
+        "회계"
+      ],
+      "type": "군",
+      "parent": "place-揚州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "양주 회계군"
+        }
+      ]
+    },
+    {
+      "id": "place-北海國",
+      "name": "북해국",
+      "hanja": "北海國",
+      "aliases": [
+        "北海国"
+      ],
+      "type": "왕국",
+      "parent": "place-青州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "청주 북해국"
+        }
+      ]
+    },
+    {
+      "id": "place-都昌",
+      "name": "도창",
+      "hanja": "都昌",
+      "aliases": [],
+      "type": "현·성",
+      "parent": "place-北海國",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷112",
+          "locator": "북해국 도창현"
+        }
+      ]
+    },
+    {
+      "id": "place-蜀郡",
+      "name": "촉군",
+      "hanja": "蜀郡",
+      "aliases": [],
+      "type": "군",
+      "parent": "place-益州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "익주 촉군"
+        }
+      ]
+    },
+    {
+      "id": "place-成都",
+      "name": "성도",
+      "hanja": "成都",
+      "aliases": [],
+      "type": "현·성",
+      "parent": "place-蜀郡",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "촉군 성도현"
+        }
+      ]
+    },
+    {
+      "id": "place-漢中郡",
+      "name": "한중군",
+      "hanja": "漢中郡",
+      "aliases": [
+        "汉中郡",
+        "漢中",
+        "汉中",
+        "한중"
+      ],
+      "type": "군",
+      "parent": "place-益州",
+      "note": "행정 소속은 군국지 기준이며, 전쟁 중 지배권은 별도 기록을 본다.",
+      "sources": [
+        {
+          "title": "후한서 군국지",
+          "url": "https://zh.wikisource.org/wiki/後漢書/卷113",
+          "locator": "익주 한중군"
+        }
+      ]
+    },
+    {
+      "id": "place-novel-xucheng",
+      "name": "서주성",
+      "hanja": "徐州城",
+      "aliases": [
+        "서주 성"
+      ],
+      "type": "작중 도성",
+      "parent": "place-徐州",
+      "note": "소설이나 봇이 쓰는 장소 표현. ‘徐州城东法云寺’는 서주 권역을 가리키되, 하비·팽성의 어느 현인지 이 문자열만으로 정하지 않는다. 법운사는 로그의 세부장소로 둘 수 있다.",
+      "sources": [
+        {
+          "title": "삼국지연의 제16회",
+          "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+          "locator": "소패와 서주를 오가는 대목"
+        },
+        {
+          "title": "삼국지연의 제17회",
+          "url": "https://zh.wikisource.org/wiki/三國演義/第017回",
+          "locator": "원술의 일곱 길에 서주와 하비가 각각 등장"
+        }
+      ]
+    }
+  ],
+  "people": [
+    {
+      "id": "person-劉備",
+      "name": "유비",
+      "hanja": "劉備",
+      "aliases": [
+        "刘备",
+        "玄德",
+        "劉玄德",
+        "刘玄德",
+        "유현덕",
+        "현덕"
+      ],
+      "note": "유예주·유사군처럼 관직이 붙는 호칭은 화자와 시점을 고려해 판별한다.",
+      "sources": [
+        {
+          "title": "삼국지 권32",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+          "locator": "선주전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-曹操",
+      "name": "조조",
+      "hanja": "曹操",
+      "aliases": [
+        "孟德",
+        "曹孟德",
+        "조맹덕",
+        "맹덕"
+      ],
+      "note": "조공(曹公)은 문맥을 확인한다.",
+      "sources": [
+        {
+          "title": "삼국지 권1",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+          "locator": "무제기 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-呂布",
+      "name": "여포",
+      "hanja": "呂布",
+      "aliases": [
+        "吕布",
+        "奉先",
+        "呂奉先",
+        "吕奉先",
+        "여봉선",
+        "봉선",
+        "溫侯",
+        "温侯",
+        "온후"
+      ],
+      "note": "온후는 작위. 인물과 작위를 따로 보여줄 수 있다.",
+      "sources": [
+        {
+          "title": "삼국지 권7",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+          "locator": "여포전 여포의 자와 봉작"
+        }
+      ]
+    },
+    {
+      "id": "person-關羽",
+      "name": "관우",
+      "hanja": "關羽",
+      "aliases": [
+        "关羽",
+        "雲長",
+        "云长",
+        "關雲長",
+        "关云长",
+        "관운장",
+        "운장"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권36",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+          "locator": "관우전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-張飛",
+      "name": "장비",
+      "hanja": "張飛",
+      "aliases": [
+        "张飞",
+        "益德",
+        "翼德",
+        "張益德",
+        "张益德",
+        "張翼德",
+        "张翼德",
+        "장익덕",
+        "익덕"
+      ],
+      "note": "자는 정사에서 益德, 연의 제16회에서 翼德으로 쓴다.",
+      "sources": [
+        {
+          "title": "삼국지 권36",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+          "locator": "장비전 첫머리"
+        },
+        {
+          "title": "삼국지연의 제16회",
+          "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+          "locator": "장비가 소패를 탈출하는 장면의 익덕"
+        }
+      ]
+    },
+    {
+      "id": "person-張遼",
+      "name": "장료",
+      "hanja": "張遼",
+      "aliases": [
+        "张辽",
+        "文遠",
+        "文远",
+        "張文遠",
+        "张文远",
+        "장문원",
+        "문원"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권17",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+          "locator": "장료전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-張繡",
+      "name": "장수",
+      "hanja": "張繡",
+      "aliases": [
+        "张绣"
+      ],
+      "note": "‘장수’는 일반명사 將帥와 동음이다. 중국어 원문 또는 완성·가후·장제 문맥이 있을 때 당사자로 연결한다.",
+      "sources": [
+        {
+          "title": "삼국지 권8",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷08",
+          "locator": "장수전"
+        }
+      ]
+    },
+    {
+      "id": "person-賈詡",
+      "name": "가후",
+      "hanja": "賈詡",
+      "aliases": [
+        "贾诩",
+        "文和",
+        "賈文和",
+        "贾文和",
+        "가문화"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권10",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷10",
+          "locator": "가후전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-劉表",
+      "name": "유표",
+      "hanja": "劉表",
+      "aliases": [
+        "刘表",
+        "景升",
+        "劉景升",
+        "刘景升",
+        "유경승",
+        "경승"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권6",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+          "locator": "유표전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-袁術",
+      "name": "원술",
+      "hanja": "袁術",
+      "aliases": [
+        "袁术",
+        "公路",
+        "袁公路",
+        "원공로",
+        "공로"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권6",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+          "locator": "원술전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-袁紹",
+      "name": "원소",
+      "hanja": "袁紹",
+      "aliases": [
+        "袁绍",
+        "本初",
+        "袁本初",
+        "원본초",
+        "본초"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권6",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+          "locator": "원소전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-陶謙",
+      "name": "도겸",
+      "hanja": "陶謙",
+      "aliases": [
+        "陶谦",
+        "恭祖",
+        "陶恭祖",
+        "도공조"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권8",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷08",
+          "locator": "도겸전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-公孫瓚",
+      "name": "공손찬",
+      "hanja": "公孫瓚",
+      "aliases": [
+        "公孙瓒",
+        "伯珪",
+        "公孫伯珪",
+        "公孙伯珪",
+        "공손백규"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권8",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷08",
+          "locator": "공손찬전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-麋竺",
+      "name": "미축",
+      "hanja": "麋竺",
+      "aliases": [
+        "糜竺",
+        "子仲",
+        "麋子仲",
+        "糜子仲",
+        "미자중"
+      ],
+      "note": "인명에 麋·糜 두 표기가 쓰인다.",
+      "sources": [
+        {
+          "title": "삼국지 권38",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷38",
+          "locator": "미축전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-孫乾",
+      "name": "손건",
+      "hanja": "孫乾",
+      "aliases": [
+        "孙乾",
+        "公祐",
+        "公佑",
+        "孫公祐",
+        "孙公祐",
+        "손공우"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권38",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷38",
+          "locator": "손건전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-簡雍",
+      "name": "간옹",
+      "hanja": "簡雍",
+      "aliases": [
+        "简雍",
+        "憲和",
+        "宪和",
+        "簡憲和",
+        "简宪和",
+        "간헌화"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권38",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷38",
+          "locator": "간옹전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-陳宮",
+      "name": "진궁",
+      "hanja": "陳宮",
+      "aliases": [
+        "陈宫",
+        "公臺",
+        "公台",
+        "陳公臺",
+        "陈公台",
+        "진공대",
+        "공대"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권7",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+          "locator": "진궁전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-陳登",
+      "name": "진등",
+      "hanja": "陳登",
+      "aliases": [
+        "陈登",
+        "元龍",
+        "元龙",
+        "陳元龍",
+        "陈元龙",
+        "진원룡",
+        "원룡"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권7",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+          "locator": "진등 관련 주석"
+        }
+      ]
+    },
+    {
+      "id": "person-陳珪",
+      "name": "진규",
+      "hanja": "陳珪",
+      "aliases": [
+        "陈珪"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권7",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+          "locator": "여포전 진등의 부친 진규"
+        }
+      ]
+    },
+    {
+      "id": "person-高順",
+      "name": "고순",
+      "hanja": "高順",
+      "aliases": [
+        "高顺"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권7",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+          "locator": "여포전과 배송지 주석 고순"
+        }
+      ]
+    },
+    {
+      "id": "person-臧霸",
+      "name": "장패",
+      "hanja": "臧霸",
+      "aliases": [
+        "宣高",
+        "臧宣高",
+        "장선고"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권18",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷18",
+          "locator": "장패전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-曹昂",
+      "name": "조앙",
+      "hanja": "曹昂",
+      "aliases": [
+        "子脩",
+        "子修",
+        "曹子脩",
+        "曹子修",
+        "조자수",
+        "자수"
+      ],
+      "note": "아습(阿拾)은 이 사용자의 로그 속 호칭으로 고정 사전 전역에 배포할 별칭이 아니다.",
+      "sources": [
+        {
+          "title": "삼국지 권20",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷20",
+          "locator": "풍민왕 앙전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-趙雲",
+      "name": "조운",
+      "hanja": "趙雲",
+      "aliases": [
+        "赵云",
+        "子龍",
+        "子龙",
+        "趙子龍",
+        "赵子龙",
+        "조자룡",
+        "자룡"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권36",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+          "locator": "조운전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-荀彧",
+      "name": "순욱",
+      "hanja": "荀彧",
+      "aliases": [
+        "文若",
+        "荀文若",
+        "순문약",
+        "문약"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권10",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷10",
+          "locator": "순욱전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-荀攸",
+      "name": "순유",
+      "hanja": "荀攸",
+      "aliases": [
+        "公達",
+        "公达",
+        "荀公達",
+        "荀公达",
+        "순공달",
+        "공달"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권10",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷10",
+          "locator": "순유전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-郭嘉",
+      "name": "곽가",
+      "hanja": "郭嘉",
+      "aliases": [
+        "奉孝",
+        "郭奉孝",
+        "곽봉효",
+        "봉효"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권14",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷14",
+          "locator": "곽가전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-于禁",
+      "name": "우금",
+      "hanja": "于禁",
+      "aliases": [
+        "文則",
+        "文则",
+        "于文則",
+        "于文则",
+        "우문칙"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권17",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+          "locator": "우금전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-典韋",
+      "name": "전위",
+      "hanja": "典韋",
+      "aliases": [
+        "典韦"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권18",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷18",
+          "locator": "전위전"
+        }
+      ]
+    },
+    {
+      "id": "person-孫策",
+      "name": "손책",
+      "hanja": "孫策",
+      "aliases": [
+        "孙策",
+        "伯符",
+        "孫伯符",
+        "孙伯符",
+        "손백부",
+        "백부"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권46",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷46",
+          "locator": "손책전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-孫權",
+      "name": "손권",
+      "hanja": "孫權",
+      "aliases": [
+        "孙权",
+        "仲謀",
+        "仲谋",
+        "孫仲謀",
+        "孙仲谋",
+        "손중모",
+        "중모"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권47",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+          "locator": "오주전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-周瑜",
+      "name": "주유",
+      "hanja": "周瑜",
+      "aliases": [
+        "公瑾",
+        "周公瑾",
+        "주공근",
+        "공근"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권54",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷54",
+          "locator": "주유전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-魯肅",
+      "name": "노숙",
+      "hanja": "魯肅",
+      "aliases": [
+        "鲁肃",
+        "子敬",
+        "魯子敬",
+        "鲁子敬",
+        "노자경",
+        "자경"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권54",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷54",
+          "locator": "노숙전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-呂蒙",
+      "name": "여몽",
+      "hanja": "呂蒙",
+      "aliases": [
+        "吕蒙",
+        "子明",
+        "呂子明",
+        "吕子明",
+        "여자명"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권54",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷54",
+          "locator": "여몽전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-諸葛亮",
+      "name": "제갈량",
+      "hanja": "諸葛亮",
+      "aliases": [
+        "诸葛亮",
+        "孔明",
+        "諸葛孔明",
+        "诸葛孔明",
+        "제갈공명",
+        "공명"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권35",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷35",
+          "locator": "제갈량전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-龐統",
+      "name": "방통",
+      "hanja": "龐統",
+      "aliases": [
+        "庞统",
+        "士元",
+        "龐士元",
+        "庞士元",
+        "방사원"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권37",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷37",
+          "locator": "방통전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-法正",
+      "name": "법정",
+      "hanja": "法正",
+      "aliases": [
+        "孝直",
+        "法孝直",
+        "법효직"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권37",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷37",
+          "locator": "법정전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-劉璋",
+      "name": "유장",
+      "hanja": "劉璋",
+      "aliases": [
+        "刘璋",
+        "季玉",
+        "劉季玉",
+        "刘季玉",
+        "유계옥"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권31",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷31",
+          "locator": "유장전 첫머리"
+        }
+      ]
+    },
+    {
+      "id": "person-袁譚",
+      "name": "원담",
+      "hanja": "袁譚",
+      "aliases": [
+        "袁谭"
+      ],
+      "note": "",
+      "sources": [
+        {
+          "title": "삼국지 권6",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+          "locator": "원소전 원담 관련 대목"
+        }
+      ]
+    },
+    {
+      "id": "person-車胄",
+      "name": "차주",
+      "hanja": "車胄",
+      "aliases": [
+        "车胄",
+        "車冑",
+        "车冑"
+      ],
+      "note": "연의에서 車冑로 적히기도 한다.",
+      "sources": [
+        {
+          "title": "삼국지 권1",
+          "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+          "locator": "무제기 건안 4년 서주자사 차주"
+        },
+        {
+          "title": "삼국지연의 제20회",
+          "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+          "locator": "조조가 서주 임시 관할을 맡기는 첫머리"
+        }
+      ]
+    }
+  ]
+}

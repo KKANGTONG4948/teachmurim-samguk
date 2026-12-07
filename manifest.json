@@ -1,11 +1,11 @@
 {
-  "display_name": "무협 용어 사전",
+  "display_name": "무협·삼국지 사전 (삼국지 독해·형세도)",
   "loading_order": 50,
   "requires": [],
   "optional": [],
   "js": "index.js",
   "css": "style.css",
-  "author": "Myo",
-  "version": "1.8.1",
-  "homePage": ""
+  "author": "Myo (원작 teachmurim) · 삼국지 독해·형세도 개작판",
+  "version": "1.8.1-sam.1",
+  "homePage": "https://github.com/lolopresent/teachmurim"
 }

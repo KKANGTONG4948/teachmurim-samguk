@@ -1,0 +1,3215 @@
+[
+  {
+    "id": "r-001-yellow-turbans",
+    "chapter": 1,
+    "year": 184,
+    "month": null,
+    "when": "중평 원년. 본문 정월은 장각이 역병 중 부적물을 나눠 준 때에 붙어 있다. 거병 월은 분리해 둔다.",
+    "name": "황건 봉기와 탁군 도원결의",
+    "summary": "장각 삼형제가 봉기하고 조정이 군사를 일으킨다. 탁군에서는 유비·관우·장비가 의형제를 맺고 의용병을 모아 싸운다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "황건군",
+        "object": "장각 삼형제의 봉기",
+        "place": "거록",
+        "note": "장각은 천공장군, 장보는 지공장군, 장량은 인공장군을 칭한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "관우·장비",
+        "place": "탁군",
+        "note": "세 사람이 도원에서 의형제로 맹세하고 의병을 모은다."
+      },
+      {
+        "kind": "support",
+        "subject": "중산 상인 장세평·소쌍",
+        "object": "유비",
+        "place": "탁군",
+        "note": "말과 돈, 철을 제공한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제1회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第001回",
+        "locator": "중평 원년의 역병과 황건 봉기, 탁현 도원의 맹세 및 상인들의 군자 지원 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 1
+  },
+  {
+    "id": "r-003-lvbu-dong-zhuo",
+    "chapter": 3,
+    "year": null,
+    "month": null,
+    "when": "하진 피살 뒤, 동탁이 소제를 폐하기 전.",
+    "name": "여포가 정원을 죽이고 동탁에게 귀순",
+    "summary": "이숙이 적토마를 가지고 여포를 찾아간다. 여포가 정원을 죽이고 동탁에게 가서 부자의 예를 맺는다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "여포",
+        "object": "동탁",
+        "place": "낙양",
+        "note": "정원의 휘하에서 이탈하여 동탁을 따른다."
+      },
+      {
+        "kind": "office",
+        "subject": "여포",
+        "object": "기도위·중랑장·도정후",
+        "place": "낙양",
+        "note": "동탁이 벼슬과 봉작을 준다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제3회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第003回",
+        "locator": "이숙이 적토마를 준 뒤 여포가 정원의 수급을 들고 동탁을 만나는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 2
+  },
+  {
+    "id": "r-004-xian-enthroned",
+    "chapter": 4,
+    "year": null,
+    "month": 9,
+    "when": "소제가 4월 즉위하여 9월에 폐위됐다고 서술한다. 이어 헌제가 초평으로 개원한다는 소설의 서술을 보존한다.",
+    "name": "동탁이 헌제를 옹립",
+    "summary": "동탁이 소제를 폐하고 진류왕 유협을 즉위시킨다. 동탁은 상국이 되어 조정 권력을 장악한다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "유협",
+        "object": "후한 황제",
+        "place": "낙양",
+        "note": "소제를 대신해 즉위한다."
+      },
+      {
+        "kind": "office",
+        "subject": "동탁",
+        "object": "상국",
+        "place": "낙양",
+        "note": "조정에서 특별한 예우를 받는다."
+      },
+      {
+        "kind": "control",
+        "subject": "낙양 조정",
+        "object": "동탁",
+        "place": "낙양",
+        "note": "군권을 잡은 동탁이 황제 폐립을 결정한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제4회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第004回",
+        "locator": "진류왕 즉위와 소제의 재위 월을 밝히는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": "가을",
+    "recordOrder": 3
+  },
+  {
+    "id": "r-005-coalition",
+    "chapter": 5,
+    "year": null,
+    "month": null,
+    "when": "조조의 격문 뒤, 동탁의 장안 천도 전.",
+    "name": "반동탁 연합이 원소를 맹주로 추대",
+    "summary": "조조가 각지에 격문을 보낸다. 모인 제후들이 원소를 맹주로 추대한 뒤 동탁군과 대치한다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "반동탁 제후 연합",
+        "object": "원소",
+        "place": "동탁 토벌 연합군 진영",
+        "note": "원소가 맹주로 추대된다. 각 제후는 자기 병력을 거느린다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비·관우·장비",
+        "object": "공손찬",
+        "place": "연합군 진영",
+        "note": "공손찬을 따라 연합 진영에 참가한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제5회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+        "locator": "조조의 격문, 원소의 맹세, 공손찬과 유비 일행의 회합 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 4
+  },
+  {
+    "id": "r-006-changan-capital",
+    "chapter": 6,
+    "year": null,
+    "month": null,
+    "when": "연합군이 낙양으로 향한 뒤.",
+    "name": "동탁이 장안을 새 도읍으로 삼고 낙양을 불태우다",
+    "summary": "동탁이 황제·백성과 재물을 장안으로 옮긴다. 손견의 부대가 불타는 낙양에 들어오고 조조는 퇴각하는 동탁을 추격한다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "헌제와 후한 조정",
+        "object": "장안",
+        "place": "장안",
+        "note": "이전 도읍 낙양에서 강제로 옮겨진다."
+      },
+      {
+        "kind": "control",
+        "subject": "장안 조정",
+        "object": "동탁",
+        "place": "장안",
+        "note": "황제가 있는 조정을 동탁이 장악한다."
+      },
+      {
+        "kind": "station",
+        "subject": "손견",
+        "object": "낙양",
+        "place": "낙양",
+        "note": "동탁 퇴각 뒤 입성해 불을 끈다. 장안까지 지배했다는 뜻은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제6회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第006回",
+        "locator": "동탁의 천도와 낙양 방화, 손견의 입성"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 5
+  },
+  {
+    "id": "r-007-ji-province",
+    "chapter": 7,
+    "year": null,
+    "month": null,
+    "when": "반동탁 연합이 흩어진 뒤.",
+    "name": "원소가 한복에게서 기주를 넘겨받다",
+    "summary": "봉기의 계책으로 공손찬이 움직이자 한복이 원소를 불러들여 기주를 넘긴다. 공손찬 측과 원소 측의 충돌이 이어진다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "기주",
+        "object": "원소",
+        "place": "기주",
+        "note": "한복이 맡던 기주를 원소가 접수한다."
+      },
+      {
+        "kind": "service",
+        "subject": "조운",
+        "object": "공손찬",
+        "place": "반하 일대",
+        "note": "이 회에서 원소 관할을 떠나 공손찬을 찾아왔다고 밝힌다. 이때 유비와 처음 가까워진다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제7회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第007回",
+        "locator": "한복이 원소를 청하는 대목, 원소의 기주 점거 및 조운의 첫 등장"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 6
+  },
+  {
+    "id": "r-009-dong-zhuo-slain",
+    "chapter": 9,
+    "year": null,
+    "month": null,
+    "when": "왕윤이 초선과 여포를 이용한 계책을 펼친 뒤.",
+    "name": "왕윤과 여포가 동탁을 죽이다",
+    "summary": "동탁이 입조하자 왕윤의 사람들과 여포가 그를 죽인다. 여포가 조서를 내보이고 장안에서 왕윤과 함께 정국을 수습한다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "동탁",
+        "object": "사망",
+        "place": "장안",
+        "note": "왕윤의 모의에 참여한 여포가 궁문에서 동탁을 찌른다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "왕윤",
+        "object": "여포",
+        "place": "장안",
+        "note": "동탁 제거를 위해 비밀리에 협력한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제9회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第009回",
+        "locator": "왕윤의 밀의, 궁문에서 여포가 동탁을 찌르는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 7
+  },
+  {
+    "id": "r-009-li-guo-changan",
+    "chapter": 9,
+    "year": null,
+    "month": null,
+    "when": "동탁 피살 뒤 같은 회 후반.",
+    "name": "이각·곽사 등이 장안을 점령하다",
+    "summary": "동탁의 옛 부하들이 장안을 공격한다. 성안의 호응을 받아 입성한 이각·곽사가 왕윤을 죽이고, 여포는 빠져나간다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "장안 조정",
+        "object": "이각·곽사 등",
+        "place": "장안",
+        "note": "동탁의 옛 부하들이 군대로 도성을 장악한다."
+      },
+      {
+        "kind": "state",
+        "subject": "왕윤",
+        "object": "사망",
+        "place": "장안",
+        "note": "여포의 탈출 권유를 물리치고 남았다가 죽는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제9회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第009回",
+        "locator": "이몽·왕방이 성문을 열어 주고 왕윤이 선평문을 내려오는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 8
+  },
+  {
+    "id": "r-011-yan-raided",
+    "chapter": 11,
+    "year": null,
+    "month": null,
+    "when": "조조가 서주를 공격하던 중.",
+    "name": "여포가 연주를 습격하자 조조가 서주에서 철수하다",
+    "summary": "진궁과 장막이 여포를 끌어들여 조조의 배후를 친다. 연주의 복양이 여포에게 넘어가지만 견성·동아·범현은 조조 쪽이 지킨다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "복양",
+        "object": "여포",
+        "place": "연주",
+        "note": "연주 전역을 일괄 점령한 것으로 처리하지 않는다."
+      },
+      {
+        "kind": "control",
+        "subject": "견성·동아·범현",
+        "object": "조조",
+        "place": "연주",
+        "note": "순욱·정욱의 방비로 세 곳은 함락을 피한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "장막",
+        "object": "여포·진궁",
+        "place": "연주",
+        "note": "조조가 출정한 틈을 타 연주를 차지하기 위해 협력한다."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "소패",
+        "place": "서주 인근 소패",
+        "note": "도겸이 서주를 지킬 수 있도록 일단 소패에 주둔해 달라고 청한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제11회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第011回",
+        "locator": "조조가 복양 함락 소식을 듣는 대목과 도겸이 유비에게 소패 주둔을 청하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 9
+  },
+  {
+    "id": "r-012-tao-succession",
+    "chapter": 12,
+    "year": null,
+    "month": null,
+    "when": "조조·여포 양군이 흉년과 군량난으로 일시 물러난 뒤.",
+    "name": "도겸이 죽고 유비가 서주 일을 맡다",
+    "summary": "도겸이 유비에게 서주를 맡기겠다는 뜻을 밝히고 죽는다. 유비는 군사와 백성들의 거듭된 청을 받아 주의 일을 임시로 맡는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "서주",
+        "object": "유비",
+        "place": "서주",
+        "note": "도겸 사후 주의 일을 임시 관할한다. 정식 조서는 제14회에 따로 나온다."
+      },
+      {
+        "kind": "support",
+        "subject": "서주 백성",
+        "object": "유비",
+        "place": "서주",
+        "note": "관청 앞으로 몰려와 유비에게 서주를 맡아 달라고 청한다."
+      },
+      {
+        "kind": "service",
+        "subject": "손건",
+        "object": "유비",
+        "place": "서주",
+        "note": "미축과 함께 유비를 보좌한다."
+      },
+      {
+        "kind": "service",
+        "subject": "미축",
+        "object": "유비",
+        "place": "서주",
+        "note": "도겸 사후 유비를 보좌한다."
+      },
+      {
+        "kind": "service",
+        "subject": "진등",
+        "object": "유비",
+        "place": "서주",
+        "note": "막관으로 발탁된다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제12회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第012回",
+        "locator": "도겸이 미축·진등을 불러 의논하고, 유비가 인장을 받아 주의 일을 맡는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 10
+  },
+  {
+    "id": "r-012-yan-recovered",
+    "chapter": 12,
+    "year": null,
+    "month": null,
+    "when": "도겸 병사 뒤 같은 회 후반.",
+    "name": "조조가 복양과 정도를 회복하다",
+    "summary": "여포가 복양에서 정도로 물러난 뒤 다시 패한다. 조조가 정도를 장악하고 여포 측은 근거지를 잃는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "복양",
+        "object": "조조",
+        "place": "연주",
+        "note": "여포가 철수한 뒤 조조군이 입성한다."
+      },
+      {
+        "kind": "control",
+        "subject": "정도",
+        "object": "조조",
+        "place": "연주",
+        "note": "진궁과 고순이 여포 가족을 데리고 철수한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제12회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第012回",
+        "locator": "복양 입성과 정도 함락 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 11
+  },
+  {
+    "id": "r-013-xiaopei-guest",
+    "chapter": 13,
+    "year": null,
+    "month": null,
+    "when": "여포가 조조에게 정도를 잃은 뒤.",
+    "name": "유비가 여포에게 소패 주둔과 보급을 허락하다",
+    "summary": "유비는 여포의 연주 습격 덕에 서주의 포위가 풀렸던 일을 들어 그를 맞는다. 여포는 자기 군대를 유지한 채 소패로 가고, 유비는 곡식과 군수품을 대기로 한다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "여포",
+        "object": "소패",
+        "place": "소패",
+        "note": "여포가 독자 병력을 이끌고 유비가 내준 거점에 머문다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "여포",
+        "place": "서주·소패",
+        "note": "유비가 소패 주둔과 보급을 허용한다."
+      },
+      {
+        "kind": "control",
+        "subject": "서주",
+        "object": "유비",
+        "place": "서주",
+        "note": "여포를 손님으로 받아들이는 동안에도 유비가 주의 일을 맡는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제13회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第013回",
+        "locator": "유비가 여포를 맞이하는 대목과 소패의 곡식·군수품을 맡겠다고 말하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 12
+  },
+  {
+    "id": "r-014-xu-capital",
+    "chapter": 14,
+    "year": 196,
+    "month": null,
+    "when": "같은 회에 흥평에서 건안 원년으로 개원했다고 명시한다. 허도로 옮긴 월은 해당 대목에 없다.",
+    "name": "헌제가 허도로 옮겨가고 조조가 조정을 장악하다",
+    "summary": "낙양에 있던 헌제가 조조의 호위를 받아 허도로 간다. 황제에게 상주할 일을 먼저 조조에게 알리는 체제가 된다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "헌제와 후한 조정",
+        "object": "허도",
+        "place": "허도",
+        "note": "낙양에서 옮겨 종묘·관청을 짓는다."
+      },
+      {
+        "kind": "control",
+        "subject": "허도 조정",
+        "object": "조조",
+        "place": "허도",
+        "note": "조조가 상벌과 조정의 일을 좌우한다."
+      },
+      {
+        "kind": "service",
+        "subject": "서황",
+        "object": "조조",
+        "place": "허도",
+        "note": "만총의 권유를 받아 양봉 진영을 떠난다."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "서주목",
+        "place": "서주",
+        "note": "조조가 보낸 사자가 서주목의 조명을 전한다. 이전의 임시 관할과 시점이 다르다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제14회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第014回",
+        "locator": "건안 개원, 허도 조정 설치, 서황 귀순, 유비에게 실수(實授)하는 조명"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 13
+  },
+  {
+    "id": "r-014-lvbu-xuzhou",
+    "chapter": 14,
+    "year": 196,
+    "month": null,
+    "when": "건안 원년 개원과 허도 천도를 서술한 뒤 같은 회. 공격 월은 미상.",
+    "name": "여포가 장비가 지키던 서주성을 차지하다",
+    "summary": "유비가 원술과 맞서러 간 동안 조표가 여포에게 성문을 열어 준다. 장비가 탈출하고 여포가 유비의 거점을 장악한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "서주성",
+        "object": "여포",
+        "place": "서주성",
+        "note": "제14회가 徐州라 부르는 성의 실권이 유비에서 여포에게 넘어간다. 뒤의 下邳와 혼용하지 않고 원문 지명을 보존한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "조표",
+        "object": "여포",
+        "place": "서주성",
+        "note": "여포를 불러 자기 군사에게 성문을 열게 한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제14회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第014回",
+        "locator": "장비가 유비에게 수비를 맡아 주둔한 뒤 조표가 여포에게 성문을 열어 주는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 14
+  },
+  {
+    "id": "r-015-liu-xiaopei",
+    "chapter": 15,
+    "year": null,
+    "month": null,
+    "when": "여포의 서주 습격과 원술의 군자 약속 불이행 뒤.",
+    "name": "유비가 소패에 주둔하고 여포가 곡식을 보내다",
+    "summary": "원술이 약속한 물자를 주지 않자 여포가 유비를 다시 받아들인다. 유비가 소패에 머물고 여포가 쌀과 비단을 보낸다. 제13회와 주둔·지원 관계가 서로 바뀐다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "소패",
+        "place": "소패",
+        "note": "가족을 돌려받고 관우·장비 일행과 소패에 머문다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "여포",
+        "object": "유비",
+        "place": "서주·소패",
+        "note": "여포가 유비 쪽에 곡식과 비단을 보내 관계를 회복한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제15회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第015回",
+        "locator": "원술의 약속이 어긋나고 여포가 유비의 가족을 돌려보내는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 15
+  },
+  {
+    "id": "r-015-sun-ce-jiangdong",
+    "chapter": 15,
+    "year": null,
+    "month": null,
+    "when": "유비의 소패 재주둔을 서술한 뒤, 손책의 강동 진출로 장면 전환.",
+    "name": "손책이 강동에서 오군과 회계를 확보하다",
+    "summary": "원술에게 병력을 빌린 손책에게 주유와 현지 인물들이 합류한다. 손책은 오군을 장악하고 왕랑이 달아난 회계성에 입성한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "오군",
+        "object": "손책",
+        "place": "오군",
+        "note": "강동 진출 과정에서 확보한다."
+      },
+      {
+        "kind": "control",
+        "subject": "회계성",
+        "object": "손책",
+        "place": "회계",
+        "note": "왕랑이 달아난 뒤 입성한다."
+      },
+      {
+        "kind": "office",
+        "subject": "주치",
+        "object": "오군태수",
+        "place": "오군",
+        "note": "손책이 임명한다."
+      },
+      {
+        "kind": "service",
+        "subject": "태사자",
+        "object": "손책",
+        "place": "경현",
+        "note": "손책의 예우를 받고 귀순한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제15회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第015回",
+        "locator": "손책의 출병과 태사자 귀순, 왕랑 패주 및 주치의 오군태수 임명"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 16
+  },
+  {
+    "id": "r-016-xiaopei-lost",
+    "chapter": 16,
+    "year": null,
+    "month": null,
+    "when": "여포가 원문에서 창을 쏘아 유비와 기령의 싸움을 중재한 뒤.",
+    "name": "여포가 소패를 빼앗고 유비가 조조에게 의탁하다",
+    "summary": "장비가 여포 쪽에서 산 말을 빼앗은 일이 계기가 되어 두 세력이 충돌한다. 유비는 허도로 가 조조에게 도움을 구하고, 여포는 고순에게 소패 수비를 맡긴다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "소패",
+        "object": "여포",
+        "place": "소패",
+        "note": "유비 일행이 탈출한 뒤 들어간다."
+      },
+      {
+        "kind": "station",
+        "subject": "고순",
+        "object": "소패",
+        "place": "소패",
+        "note": "여포의 명으로 수비한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "조조",
+        "place": "허도",
+        "note": "조조가 유비를 상객으로 맞아 여포를 함께 상대하기로 한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제16회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+        "locator": "장비의 말 다툼, 유비 탈출, 여포가 고순에게 수비를 맡기는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 17
+  },
+  {
+    "id": "r-016-wancheng",
+    "chapter": 16,
+    "year": null,
+    "month": null,
+    "when": "제16회, 유비가 허도에 의탁한 뒤의 첫 완성 전투. 해당 대목에는 월·연호를 명시하지 않는다.",
+    "name": "완성에서 장수가 조조에게 반기를 들고 조앙이 죽다",
+    "summary": "장수가 조조에게 항복했다가 반기를 든다. 전위가 진영을 지키다 죽고, 조앙이 조조에게 자기 말을 내준 뒤 어지러이 날아오는 화살에 맞아 죽는다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "조앙",
+        "object": "사망",
+        "place": "완성·육수 일대",
+        "note": "말을 내주고 아버지를 탈출시킨 뒤 전사한다."
+      },
+      {
+        "kind": "state",
+        "subject": "전위",
+        "object": "사망",
+        "place": "완성 진영",
+        "note": "진영 입구에서 조조의 퇴로를 지키다가 전사한다."
+      },
+      {
+        "kind": "state",
+        "subject": "조안민",
+        "object": "사망",
+        "place": "완성·육수 일대",
+        "note": "조조를 따라 달아나다 추격군에 죽는다."
+      },
+      {
+        "kind": "state",
+        "subject": "장수",
+        "object": "조조에 대한 항복 철회",
+        "place": "완성",
+        "note": "항복한 뒤 조조 진영을 기습한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제16회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+        "locator": "장수의 항복·반격, 전위의 죽음, 조앙이 말을 바치는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 18
+  },
+  {
+    "id": "r-016-chen-deng",
+    "chapter": 16,
+    "year": null,
+    "month": null,
+    "when": "완성 패전 뒤 조조가 허도로 돌아온 다음.",
+    "name": "진등이 조조와 내응을 약속하다",
+    "summary": "여포의 사자로 허도에 온 진등이 조조에게 여포를 경계하라 하고 내응을 약속한다. 조조는 진등을 광릉태수로 천거한다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "진등",
+        "object": "광릉태수",
+        "place": "광릉",
+        "note": "조조가 표를 올려 임명한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "진등",
+        "object": "조조",
+        "place": "허도·서주",
+        "note": "여포를 칠 때 안에서 호응하겠다는 비밀 약속이다. 광릉의 영토 이전을 뜻하지 않는다."
+      },
+      {
+        "kind": "office",
+        "subject": "여포",
+        "object": "평동장군",
+        "place": "서주",
+        "note": "앞서 조서를 받는다. 이때 여포가 추가로 요청한 서주목 실수와는 별개다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제16회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第016回",
+        "locator": "평동장군 조서를 받은 여포가 진등을 보내고 진등이 내응을 약속하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 19
+  },
+  {
+    "id": "r-017-yuan-shu-emperor",
+    "chapter": 17,
+    "year": null,
+    "month": null,
+    "when": "장수의 첫 완성 기습 뒤. 같은 회 후반의 건안 3년 4월은 조조의 다음 출정에 붙은 날짜다.",
+    "name": "원술이 회남에서 황제를 칭하다",
+    "summary": "원술이 중씨(仲氏)를 칭하고 관직과 동궁을 둔다. 손책은 원술이 황제를 참칭했다는 이유로 군사 지원을 거부한다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "원술 세력",
+        "object": "중씨 칭제",
+        "place": "회남",
+        "note": "원술이 자기 조정과 동궁을 둔다."
+      },
+      {
+        "kind": "state",
+        "subject": "손책",
+        "object": "원술의 군사 지원 요청 거절",
+        "place": "강동",
+        "note": "원술의 칭제를 비난하고 원군을 거절한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제17회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第017回",
+        "locator": "회남에서 칭제하고 제도를 마련하는 대목 및 손책의 원병 거절"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 20
+  },
+  {
+    "id": "r-017-liu-returns-xiaopei",
+    "chapter": 17,
+    "year": null,
+    "month": null,
+    "when": "원술과의 싸움 뒤, 조조가 허도로 돌아가 건안 3년 4월에 다시 출정하기 전.",
+    "name": "유비가 다시 소패에 주둔하다",
+    "summary": "조조는 유비와 여포에게 서로 도우라고 한 뒤 유비에게만 진규·진등과 상의하라고 한다. 남들이 보는 관계와 실제 협력 관계가 다르다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "소패",
+        "place": "소패",
+        "note": "조조가 유비를 다시 주둔시킨다."
+      },
+      {
+        "kind": "station",
+        "subject": "여포",
+        "object": "서주성",
+        "place": "서주성",
+        "note": "자기 병력을 이끌고 돌아간다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "조조",
+        "object": "유비",
+        "place": "소패",
+        "note": "조조가 유비에게만 여포를 견제하고 필요할 때 외부에서 돕겠다고 약속한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제17회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第017回",
+        "locator": "조조가 유비에게 다시 소패에 주둔하라고 알리고 뒤에서 지원을 약속하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 21
+  },
+  {
+    "id": "r-019-xiaopei-retaken",
+    "chapter": 19,
+    "year": null,
+    "month": null,
+    "when": "제18회 말 싸움의 직후, 백문루 함락 전.",
+    "name": "여포의 군대가 소패를 다시 빼앗다",
+    "summary": "여포가 유비를 따라 성문으로 들어가 소패를 확보한다. 유비는 빠져나와 조조에게 가고, 여포는 장료와 고순에게 수비를 맡긴다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "소패",
+        "object": "여포",
+        "place": "소패",
+        "note": "유비가 두 번째로 쫓겨난 뒤 여포군이 통제한다."
+      },
+      {
+        "kind": "station",
+        "subject": "고순",
+        "object": "소패",
+        "place": "소패",
+        "note": "장료와 함께 남아 수비한다."
+      },
+      {
+        "kind": "station",
+        "subject": "장료",
+        "object": "소패",
+        "place": "소패",
+        "note": "이때는 여포 휘하이다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제19회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第019回",
+        "locator": "첫머리 패성 성문 돌입과 고순·장료의 유수"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 22
+  },
+  {
+    "id": "r-019-xiapi-falls",
+    "chapter": 19,
+    "year": null,
+    "month": null,
+    "when": "제17회 건안 3년 여름 출정 이후, 제20회 건안 4년 봄 밀조 이전. 함락 달은 제19회 본문의 직기가 아니다.",
+    "name": "하비 함락과 여포의 죽음",
+    "summary": "송헌과 위속이 여포를 붙잡고 조조군을 들인다. 백문루에서 여포가 죽고 고순과 진궁도 처형된다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "하비",
+        "object": "조조",
+        "place": "하비",
+        "note": "여포의 마지막 거점이 조조에게 넘어간다."
+      },
+      {
+        "kind": "state",
+        "subject": "여포",
+        "object": "사망",
+        "place": "하비 백문루",
+        "note": "포로가 된 뒤 조조의 명으로 죽는다."
+      },
+      {
+        "kind": "state",
+        "subject": "진궁",
+        "object": "사망",
+        "place": "하비",
+        "note": "조조에게 포로가 되어 처형된다."
+      },
+      {
+        "kind": "state",
+        "subject": "고순",
+        "object": "사망",
+        "place": "하비",
+        "note": "조조가 처형한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제19회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第019回",
+        "locator": "송헌·위속의 포박, 개성, 백문루에서 포로들을 처분하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 23
+  },
+  {
+    "id": "r-020-zhang-liao-chezhou",
+    "chapter": 20,
+    "year": null,
+    "month": null,
+    "when": "제19회 하비 함락 직후. 이 회 뒷부분의 건안 4년 3월은 동승에게 내린 밀조 날짜다.",
+    "name": "장료가 조조에게 귀순하고 차주가 서주를 맡다",
+    "summary": "유비와 관우가 장료를 살려 달라고 청한다. 장료가 귀순하고 장패가 뒤이어 합류한다. 주민들이 유비 유임을 청하지만 조조는 차주를 임시 관리로 남긴다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "장료",
+        "object": "조조",
+        "place": "하비",
+        "note": "귀순해 중랑장·관내후가 된다."
+      },
+      {
+        "kind": "service",
+        "subject": "장패",
+        "object": "조조",
+        "place": "청주·서주 연해",
+        "note": "자기 부대를 이끌고 귀순해 낭야상이 된다."
+      },
+      {
+        "kind": "office",
+        "subject": "차주",
+        "object": "서주 임시 관할",
+        "place": "서주",
+        "note": "조조가 서주를 임시로 맡긴다."
+      },
+      {
+        "kind": "support",
+        "subject": "유임을 청한 서주 백성",
+        "object": "유비",
+        "place": "서주",
+        "note": "조조에게 유비를 서주목으로 남겨 달라고 청한다."
+      },
+      {
+        "kind": "control",
+        "subject": "서주성",
+        "object": "조조",
+        "place": "서주",
+        "note": "조조가 차주에게 다스리게 한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제20회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+        "locator": "첫 문단 장료의 귀순, 장패의 투항, 백성들의 청원과 차주의 임시 관할"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 24
+  },
+  {
+    "id": "r-021-yuan-shu-death",
+    "chapter": 21,
+    "year": 199,
+    "month": 6,
+    "when": "원술의 죽음을 건안 4년 6월이라고 직접 명시한다.",
+    "name": "원술이 죽고 옥새가 조조 쪽으로 넘어가다",
+    "summary": "원술은 원소에게 가려던 길이 막힌 뒤 군량까지 떨어져 죽는다. 서구가 원술의 조카 원윤을 죽이고 옥새를 가지고 조조에게 간다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "원술",
+        "object": "사망",
+        "place": "회남 방면",
+        "note": "회남에서 칭제했던 군주가 사망한다."
+      },
+      {
+        "kind": "state",
+        "subject": "전국옥새",
+        "object": "조조에게 전달",
+        "place": "허도",
+        "note": "서구가 옥새를 가져가 조조에게 바친다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제21회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第021回",
+        "locator": "원술이 꿀물을 찾다 죽는 장면, 뒤이어 옥새가 조조에게 전해지는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": "여름",
+    "recordOrder": 25
+  },
+  {
+    "id": "r-021-liu-retakes-xuzhou",
+    "chapter": 21,
+    "year": 199,
+    "month": null,
+    "when": "원술이 건안 4년 6월에 죽은 뒤 같은 회. 차주가 죽은 월은 따로 밝히지 않는다.",
+    "name": "차주가 죽고 유비가 서주성에 들어가다",
+    "summary": "차주의 계획을 알아챈 관우가 성 밖으로 유인해 죽인다. 진등은 성문 위에서 차주에게 활을 쏘고 서주의 부로들은 유비를 맞는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "서주성",
+        "object": "유비",
+        "place": "서주성",
+        "note": "조조가 두었던 임시 관리자 차주가 죽어 유비가 입성한다."
+      },
+      {
+        "kind": "state",
+        "subject": "차주",
+        "object": "사망",
+        "place": "서주성",
+        "note": "소설에서는 관우가 직접 벤다."
+      },
+      {
+        "kind": "support",
+        "subject": "서주의 부로",
+        "object": "유비",
+        "place": "서주성",
+        "note": "유비가 들어올 때 길에 엎드려 맞는다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "진등",
+        "object": "유비",
+        "place": "서주성",
+        "note": "관우가 차주를 유인했을 때 성문 위에서 호응한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제21회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第021回",
+        "locator": "차주가 성문 밖으로 나와 관우에게 죽고 유비가 서주에 입성하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 26
+  },
+  {
+    "id": "r-024-liu-flees-to-yuan",
+    "chapter": 24,
+    "year": null,
+    "month": null,
+    "when": "조조가 동승 등을 처형한 뒤 유비를 치러 간 때.",
+    "name": "유비가 서주에서 패해 원소에게 의탁하다",
+    "summary": "조조군이 유비를 격파하고 소패·서주 방면으로 들어온다. 유비는 원담을 거쳐 원소에게 가고, 장비와 관우는 이때 서로 흩어진다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "원소",
+        "object": "유비",
+        "place": "하북",
+        "note": "유비를 직접 나가 맞고 보호한다."
+      },
+      {
+        "kind": "control",
+        "subject": "소패",
+        "object": "조조",
+        "place": "소패",
+        "note": "유비가 빠져나간 뒤 조조군이 들어간다."
+      },
+      {
+        "kind": "control",
+        "subject": "서주성",
+        "object": "조조",
+        "place": "서주성",
+        "note": "진등이 성을 조조 측에 넘긴다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제24회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第024回",
+        "locator": "유비의 패주와 원담·원소의 영접, 서주를 얻은 조조가 하비로 향하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 27
+  },
+  {
+    "id": "r-025-guanyu-conditions",
+    "chapter": 25,
+    "year": null,
+    "month": null,
+    "when": "유비가 원소에게 의탁하고 관우가 하비에서 고립된 뒤.",
+    "name": "관우가 세 조건을 내걸고 조조 진영에 머물다",
+    "summary": "관우는 장료를 통해 한 황제에게 귀순하고, 유비의 두 부인을 보호하며, 유비의 행방을 알게 되면 떠나겠다고 밝힌다. 조조가 받아들인다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "하비",
+        "object": "조조",
+        "place": "하비",
+        "note": "관우가 고립되고 조조군이 하비를 확보한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "관우",
+        "object": "조조",
+        "place": "하비·허도",
+        "note": "조조의 진영에 합류하지만 유비를 찾으면 떠나기로 한 조건부 체류다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제25회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第025回",
+        "locator": "장료가 토산에서 관우와 세 가지 조건을 의논하고 조조에게 전하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 28
+  },
+  {
+    "id": "r-028-brothers-zhaoyun",
+    "chapter": 28,
+    "year": null,
+    "month": null,
+    "when": "관우가 조조를 떠나고 유비가 원소를 떠난 뒤.",
+    "name": "조운이 유비에게 합류하고 유비·관우·장비가 다시 모이다",
+    "summary": "유비와 관우가 와우산에서 조운과 재회한다. 공손찬 사후 누구를 따를지 정하지 못했다고 밝힌 조운이 유비를 따르기로 한다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "조운",
+        "object": "유비",
+        "place": "와우산",
+        "note": "이전에 공손찬 휘하에서 원군으로 동행했던 때와 달리 직접 소속이 바뀐다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "관우·장비",
+        "place": "고성",
+        "note": "흩어졌던 일행이 다시 모인다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제28회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第028回",
+        "locator": "고성과 와우산에서의 재회, 조운이 유비를 따르겠다고 말하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 29
+  },
+  {
+    "id": "r-029-sun-ce-yuzhang",
+    "chapter": 29,
+    "year": 199,
+    "month": null,
+    "when": "건안 4년이라고 회의 첫머리에서 직접 밝힌다. 손책의 여강·예장 확보 시점이다.",
+    "name": "손책이 여강을 빼앗고 예장태수 화흠을 항복시키다",
+    "summary": "원문이 회고 형식으로 유훈의 패배와 화흠의 항복을 전한다. 조조는 손책 가문과 혼인 관계를 맺는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "여강",
+        "object": "손책",
+        "place": "여강",
+        "note": "유훈을 이겨 빼앗는다."
+      },
+      {
+        "kind": "control",
+        "subject": "예장",
+        "object": "손책",
+        "place": "예장",
+        "note": "우번의 격문을 받은 태수 화흠이 항복한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "조조",
+        "object": "손책",
+        "place": "허도·강동",
+        "note": "조인의 딸과 손책의 아우 손광을 혼인시키기로 한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제29회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第029回",
+        "locator": "첫 문단 건안 4년의 여강·예장과 혼인"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 30
+  },
+  {
+    "id": "r-029-sun-quan-succeeds",
+    "chapter": 29,
+    "year": null,
+    "month": null,
+    "when": "제29회 현재 서사. 도입부의 건안 4년은 여강 정복을 가리키며 임종의 직접 날짜는 아니다.",
+    "name": "손책이 병권을 손권에게 넘기고 죽다",
+    "summary": "손책이 인수를 동생 손권에게 주며 장소와 주유에게 의지하라고 한다. 손권이 강동을 맡고 주유가 노숙을 천거한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "강동",
+        "object": "손권",
+        "place": "강동",
+        "note": "손책이 인수를 손권에게 넘겨 군주가 바뀐다."
+      },
+      {
+        "kind": "service",
+        "subject": "주유",
+        "object": "손권",
+        "place": "강동",
+        "note": "손책의 유지를 받들어 손권을 보좌한다."
+      },
+      {
+        "kind": "service",
+        "subject": "장소",
+        "object": "손권",
+        "place": "강동",
+        "note": "손권의 새 정권을 받든다."
+      },
+      {
+        "kind": "service",
+        "subject": "노숙",
+        "object": "손권",
+        "place": "강동",
+        "note": "주유의 천거로 손권을 만나 정세를 논한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제29회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第029回",
+        "locator": "손책의 유언·인수 계승과 주유의 노숙 천거"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 31
+  },
+  {
+    "id": "r-030-guandu",
+    "chapter": 30,
+    "year": null,
+    "month": null,
+    "when": "원문은 대치 기간을 8월부터 9월 말까지로 밝힌다. 오소가 불타고 본진이 무너진 날의 월은 따로 기록하지 않는다.",
+    "name": "관도에서 원소가 패하고 장합·고람이 조조에게 귀순하다",
+    "summary": "허유가 조조에게 가서 오소의 군량을 알려 준다. 뒤이어 장합과 고람도 부대를 거느리고 투항한다. 조조가 승리하고 원소는 하북으로 달아난다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "허유",
+        "object": "조조",
+        "place": "관도",
+        "note": "원소 진영에서 이탈해 조조에게 간다."
+      },
+      {
+        "kind": "service",
+        "subject": "장합",
+        "object": "조조",
+        "place": "관도",
+        "note": "원소군을 떠나 부대와 함께 투항한다."
+      },
+      {
+        "kind": "service",
+        "subject": "고람",
+        "object": "조조",
+        "place": "관도",
+        "note": "장합과 함께 원소군에서 조조군으로 옮긴다."
+      },
+      {
+        "kind": "state",
+        "subject": "원소",
+        "object": "관도에서 패퇴",
+        "place": "관도",
+        "note": "원소가 도주한다. 이 전투만으로 하북 지배권 전체를 조조에게 넘기지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제30회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第030回",
+        "locator": "관도의 군량 부족, 허유 투항과 오소, 장합·고람의 귀순 및 원소 패주"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 32
+  },
+  {
+    "id": "r-031-liu-to-liubiao",
+    "chapter": 31,
+    "year": null,
+    "month": null,
+    "when": "관도·창정 싸움 뒤, 제31회의 건안 8년 정월 출정 이전.",
+    "name": "유비가 형주의 유표에게 의탁하다",
+    "summary": "여남에서 패한 유비가 손건을 보내 유표의 뜻을 묻는다. 유표가 나와 맞이하고 일행에게 살 집을 내준다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "유표",
+        "object": "유비",
+        "place": "형주",
+        "note": "유비와 부하들이 머무를 곳을 제공한다."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "형주",
+        "place": "형주",
+        "note": "유표의 보호 아래 군대와 함께 들어온다. 신야로의 이동은 제34회에 별도로 서술된다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제31회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第031回",
+        "locator": "손건의 방문과 유표의 영접"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 33
+  },
+  {
+    "id": "r-032-ye-falls",
+    "chapter": 32,
+    "year": null,
+    "month": null,
+    "when": "원소 사후 원담·원상이 다툰 뒤. 앞선 여양의 승리는 건안 8년 3월이라고 명시되지만 업성 함락은 그 뒤 별개 사건이다.",
+    "name": "조조가 기주의 중심 업성을 장악하다",
+    "summary": "원상은 성 밖에서 패하고 심배는 성안에서 수비한다. 심영이 서문을 열자 조조군이 입성한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "업성",
+        "object": "조조",
+        "place": "기주",
+        "note": "원상 측의 중심 거점을 확보한다."
+      },
+      {
+        "kind": "state",
+        "subject": "심배",
+        "object": "사망",
+        "place": "업성",
+        "note": "성을 지키던 심배가 생포되어 죽는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제32회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第032回",
+        "locator": "심영이 서문을 열고 조조군이 입성하여 심배를 잡는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 34
+  },
+  {
+    "id": "r-034-liu-xinye",
+    "chapter": 34,
+    "year": null,
+    "month": null,
+    "when": "유비가 유표의 보호를 받은 뒤, 건안 12년 봄 유선 출생 전.",
+    "name": "유표가 유비에게 신야 주둔을 맡기다",
+    "summary": "유표가 향양에 속한 신야현의 재물을 언급하며 유비에게 자기 군사를 데리고 가서 주둔하라고 한다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "신야",
+        "place": "신야",
+        "note": "유표에게서 거점을 받아 자기 병력을 이끌고 이동한다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유표",
+        "object": "유비",
+        "place": "형주·신야",
+        "note": "유표가 형주 안의 한 거점을 내준다. 형주 전체의 지배권 이전이 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제34회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第034回",
+        "locator": "연회 뒤 유표가 신야 주둔을 권유하고 유비가 떠나는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 35
+  },
+  {
+    "id": "r-038-zhuge-liang",
+    "chapter": 38,
+    "year": null,
+    "month": null,
+    "when": "신야 주둔 후 세 번째 융중 방문. 다음에 이어지는 강동의 과거 연도와 분리한다.",
+    "name": "유비가 융중에서 제갈량을 데려오다",
+    "summary": "제갈량이 조조·손권의 기반과 형주·익주를 활용할 장기 구상을 말한다. 유비의 청을 받아들여 신야로 함께 간다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "제갈량",
+        "object": "유비",
+        "place": "융중·신야",
+        "note": "세 번째 방문 뒤 유비의 보좌를 승낙한다."
+      },
+      {
+        "kind": "state",
+        "subject": "유비",
+        "object": "형주·익주 확보 구상을 들음",
+        "place": "융중",
+        "note": "이 시점의 영토 지배는 그대로이며 장래 방안을 논했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제38회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第038回",
+        "locator": "세 번째 방문, 초려에서의 천하 논의 및 신야 동행"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 36
+  },
+  {
+    "id": "r-040-liu-biao-dies",
+    "chapter": 40,
+    "year": 208,
+    "month": 8,
+    "when": "제40회에 건안 13년 남정 출정이 제시되고 유표의 죽음은 8월 무신일로 명시된다.",
+    "name": "유표가 죽고 유종이 형주를 잇다",
+    "summary": "유기가 아버지를 만나지 못한 채 강하로 돌아간 뒤 유표가 죽는다. 채씨 일파가 유종을 세우고 유기는 강하에 남는다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "유표",
+        "object": "사망",
+        "place": "형주",
+        "note": "8월 무신일에 죽는다."
+      },
+      {
+        "kind": "office",
+        "subject": "유종",
+        "object": "형주 후계자",
+        "place": "형주",
+        "note": "채부인·채모·장윤이 유언을 꾸며 유종을 세운다."
+      },
+      {
+        "kind": "support",
+        "subject": "채부인·채모·장윤",
+        "object": "유종",
+        "place": "형주",
+        "note": "유종의 승계를 주도한다."
+      },
+      {
+        "kind": "station",
+        "subject": "유기",
+        "object": "강하",
+        "place": "강하",
+        "note": "동생 유종과 별개의 거점이 있다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제40회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第040回",
+        "locator": "남정의 연호, 유표가 8월 무신일에 죽는 대목과 유종 옹립"
+      }
+    ],
+    "track": "romance",
+    "season": "가을",
+    "recordOrder": 37
+  },
+  {
+    "id": "r-041-xiangyang-surrenders",
+    "chapter": 41,
+    "year": 208,
+    "month": null,
+    "when": "제40회 건안 13년 8월 유표 사망 뒤. 인수 전달의 직접 월은 명시되지 않는다.",
+    "name": "유종이 조조에게 인수를 바치고 양양이 넘어가다",
+    "summary": "유종이 항복한 뒤 조조가 양양에 들어간다. 조조가 유종에게 청주자사를 제수하지만 소설에서는 유종과 어머니를 뒤쫓아 죽인다. 떠나는 유비에게는 백성들이 따라붙는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "양양",
+        "object": "조조",
+        "place": "형주",
+        "note": "유종이 인수와 병부를 바치고 조조군이 양양에 들어간다. 강하의 유기와 분리한다."
+      },
+      {
+        "kind": "service",
+        "subject": "채모",
+        "object": "조조",
+        "place": "양양",
+        "note": "장윤과 함께 수군을 맡는다."
+      },
+      {
+        "kind": "support",
+        "subject": "신야·번성에서 따라온 백성",
+        "object": "유비",
+        "place": "형주",
+        "note": "건너가 함께 피란하겠다고 말한 해당 두 현 백성들의 지지다."
+      },
+      {
+        "kind": "state",
+        "subject": "유종",
+        "object": "사망",
+        "place": "양양을 떠나는 길",
+        "note": "청주자사로 실제 부임하기 전에 소설에서 죽는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제40회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第040回",
+        "locator": "유종이 항복 문서를 보낸 대목"
+      },
+      {
+        "title": "삼국지연의 제41회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第041回",
+        "locator": "유종이 인수·병부를 넘기고 양양에 조조가 입성하는 대목, 피란민의 발언"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 38
+  },
+  {
+    "id": "r-044-sun-liu-alliance",
+    "chapter": 44,
+    "year": 208,
+    "month": null,
+    "when": "유표 사후, 적벽 화공 전. 강동의 항전 결정에 월은 따로 명시하지 않는다.",
+    "name": "손권이 항전을 결정하고 주유에게 군사를 맡기다",
+    "summary": "제갈량이 강동에 와서 유비와의 공동 대응을 논하고, 주유가 승산을 설명한다. 손권은 항복론을 물리치고 지휘관을 정한다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "손권",
+        "object": "유비",
+        "place": "강동",
+        "note": "조조에 공동 대응하기로 한다."
+      },
+      {
+        "kind": "office",
+        "subject": "주유",
+        "object": "대도독",
+        "place": "강동",
+        "note": "손권이 항전 지휘권을 맡긴다."
+      },
+      {
+        "kind": "office",
+        "subject": "정보",
+        "object": "부도독",
+        "place": "강동",
+        "note": "주유의 부도독으로 임명된다."
+      },
+      {
+        "kind": "office",
+        "subject": "노숙",
+        "object": "찬군교위",
+        "place": "강동",
+        "note": "군무를 보좌한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제43회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第043回",
+        "locator": "제갈량·노숙이 손권에게 항전을 설득하는 대목"
+      },
+      {
+        "title": "삼국지연의 제44회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第044回",
+        "locator": "손권이 탁자를 베고 주유 등에게 직책을 맡기는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 39
+  },
+  {
+    "id": "r-049-red-cliffs",
+    "chapter": 49,
+    "year": 208,
+    "month": 11,
+    "when": "제40회의 건안 13년 남정에 이어진다. 제49회는 동남풍을 비는 때를 11월 20일, 이어 그날 밤에 화공을 벌이는 순서로 잡는다.",
+    "name": "적벽 화공으로 조조 수군이 패하다",
+    "summary": "동남풍이 일자 황개의 배가 조조의 수채에 불을 지른다. 조조가 물러가고 손권·유비 측이 추격한다. 뒤이어 조조는 남군·양양·합비의 방어를 부하들에게 맡긴다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "조조",
+        "object": "적벽에서 패퇴",
+        "place": "적벽",
+        "note": "수군의 패배와 강북 철수. 이 사건 하나로 형주 전체 지배권이 넘어가지는 않는다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "주유",
+        "object": "황개",
+        "place": "적벽",
+        "note": "주유의 지휘 아래 황개가 거짓 항복을 이용해 화공을 실행한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제49회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第049回",
+        "locator": "11월 20일 제풍, 동남풍과 황개의 화공"
+      },
+      {
+        "title": "삼국지연의 제50회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第050回",
+        "locator": "첫머리 장강의 패전과 조조의 철수"
+      }
+    ],
+    "track": "romance",
+    "season": "겨울",
+    "recordOrder": 40
+  },
+  {
+    "id": "r-050-south-garrisons",
+    "chapter": 50,
+    "year": 208,
+    "month": null,
+    "when": "적벽 패전 뒤 화용도를 빠져나와 남군에서 쉬고 난 다음 날.",
+    "name": "조조가 남군·양양·합비에 수비 장수를 두다",
+    "summary": "조조는 자신이 허도로 돌아간다며 각 거점의 장수에게 방어를 맡긴다. 장료는 이미 하비에서 조조에게 귀순했으며 이제 합비의 주장이 된다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "조인",
+        "object": "남군",
+        "place": "남군",
+        "note": "조조의 명으로 남군을 보전하는 임무를 맡는다."
+      },
+      {
+        "kind": "station",
+        "subject": "하후돈",
+        "object": "양양",
+        "place": "양양",
+        "note": "조조가 양양을 지키게 했다고 말한다."
+      },
+      {
+        "kind": "station",
+        "subject": "장료",
+        "object": "합비",
+        "place": "합비",
+        "note": "주장으로 수비한다."
+      },
+      {
+        "kind": "station",
+        "subject": "악진",
+        "object": "합비",
+        "place": "합비",
+        "note": "장료의 부장으로 수비한다."
+      },
+      {
+        "kind": "station",
+        "subject": "이전",
+        "object": "합비",
+        "place": "합비",
+        "note": "장료의 부장으로 수비한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제50회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第050回",
+        "locator": "화용도를 벗어난 뒤 조조가 조인에게 세 거점 방어를 맡기는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 41
+  },
+  {
+    "id": "r-051-nanjun",
+    "chapter": 51,
+    "year": null,
+    "month": null,
+    "when": "적벽 직후. 제51회 점거 대목에는 연월이 없다.",
+    "name": "유비군이 남군성·형주성·양양을 선점",
+    "summary": "주유가 조인을 물리치는 사이 유비군이 성들을 먼저 차지한다. 이 대목에서 형주는 장비가 들어간 성을 가리킨다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "남군성",
+        "object": "유비",
+        "place": "남군성",
+        "note": "조운이 성 위에서 주유에게 점거 사실을 알린다."
+      },
+      {
+        "kind": "control",
+        "subject": "형주성",
+        "object": "유비",
+        "place": "형주성",
+        "note": "장비가 성을 차지한다. 형주 전체로 확대해 칠하지 않는다."
+      },
+      {
+        "kind": "control",
+        "subject": "양양",
+        "object": "유비",
+        "place": "양양",
+        "note": "하후돈이 떠난 사이 관우가 들어갔다고 전령이 보고한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제51회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第051回",
+        "locator": "마지막 두 단락, 조운이 성 위에서 주유를 맞고 두 전령이 도착하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 42
+  },
+  {
+    "id": "r-053-jingnan",
+    "chapter": 53,
+    "year": null,
+    "month": null,
+    "when": "제52~53회. 적벽 이후, 네 군이 순차적으로 넘어온다.",
+    "name": "유비가 형남 네 군을 얻고 황충과 위연을 맞다",
+    "summary": "영릉과 계양에 이어 무릉과 장사가 유비에게 넘어간다. 장사에서는 위연이 한현을 죽이고 성을 열며, 황충은 유비가 직접 찾아온 뒤 귀순한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "영릉",
+        "object": "유비",
+        "place": "영릉",
+        "note": "영릉 접수 뒤 유비가 다음 목표로 계양을 거론한다."
+      },
+      {
+        "kind": "control",
+        "subject": "계양",
+        "object": "유비",
+        "place": "계양",
+        "note": "조운이 조범을 붙잡고 유비가 입성한다."
+      },
+      {
+        "kind": "control",
+        "subject": "무릉",
+        "object": "유비",
+        "place": "무릉",
+        "note": "태수 금선이 죽고 공지가 성을 바친다."
+      },
+      {
+        "kind": "control",
+        "subject": "장사",
+        "object": "유비",
+        "place": "장사",
+        "note": "위연이 한현을 죽이고 관우를 맞이한다."
+      },
+      {
+        "kind": "service",
+        "subject": "황충",
+        "object": "유비",
+        "place": "장사",
+        "note": "한현이 죽은 뒤 유비의 청을 받아들인다."
+      },
+      {
+        "kind": "service",
+        "subject": "위연",
+        "object": "유비",
+        "place": "장사",
+        "note": "관우에게 귀순하고 유비가 거둔다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제52회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第052回",
+        "locator": "영릉 접수와 조운의 계양 점거"
+      },
+      {
+        "title": "삼국지연의 제53회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第053回",
+        "locator": "첫머리의 금선·공지 대목부터 유비가 황충·위연을 맞는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 43
+  },
+  {
+    "id": "r-060-enter-yi",
+    "chapter": 60,
+    "year": null,
+    "month": null,
+    "when": "제60회가 그해 겨울이라고 서술한다. 서력연도는 이 대목에 적지 않았다.",
+    "name": "유장이 유비를 초청하고 유비는 형주에 수비대를 남겨 둔다",
+    "summary": "장로를 막아 달라는 유장의 정식 요청을 받아 유비가 서천으로 향한다. 유장의 사신 법정과 장송은 속으로 유비가 익주를 차지하기를 바라지만, 이때 익주의 지배자는 아직 유장이다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "유장",
+        "object": "유비",
+        "place": "익주",
+        "note": "공식적으로 장로에 대응할 원군을 청하고 이동로의 군현에 식량을 대도록 한다."
+      },
+      {
+        "kind": "support",
+        "subject": "법정",
+        "object": "유비",
+        "place": "익주",
+        "note": "사신으로 보낸 유장과 다른 이해관계를 품고, 유비의 익주 인수에 힘을 보태겠다고 제안한다."
+      },
+      {
+        "kind": "support",
+        "subject": "장송",
+        "object": "유비",
+        "place": "익주",
+        "note": "방통이 법정과 함께 익주 안에서 유비를 도울 사람으로 지목한다."
+      },
+      {
+        "kind": "station",
+        "subject": "제갈량",
+        "object": "유비",
+        "place": "형주",
+        "note": "유비가 서천으로 향한 사이 수비를 총괄한다."
+      },
+      {
+        "kind": "station",
+        "subject": "조운",
+        "object": "유비",
+        "place": "강릉",
+        "note": "여기에 주둔하며 공안을 지킨다."
+      },
+      {
+        "kind": "service",
+        "subject": "요화",
+        "object": "유비",
+        "place": "형주",
+        "note": "귀순한 뒤 관우를 보좌하게 된다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제60회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第060回",
+        "locator": "유장의 편지, 법정과 유비의 밀담, 군사 배치 및 겨울 서행"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 44
+  },
+  {
+    "id": "r-065-chengdu",
+    "chapter": 65,
+    "year": null,
+    "month": null,
+    "when": "제65회 성도 항복. 본문에 항복한 달은 없고 다음 회에 건안 19년 겨울이 나온다.",
+    "name": "마초가 유비에게 귀순하고 유장이 성도를 내주다",
+    "summary": "마초의 귀순 뒤 유장이 인수와 문서를 유비에게 건넨다. 유비는 익주목을 자임하고 유장은 공안으로 거처를 옮긴다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "성도",
+        "object": "유비",
+        "place": "익주",
+        "note": "유장이 성밖으로 나와 인수와 문서를 넘긴다."
+      },
+      {
+        "kind": "control",
+        "subject": "익주 정권의 서천 거점",
+        "object": "유비",
+        "place": "익주",
+        "note": "한중의 장로 세력은 별도다."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "익주목",
+        "place": "성도",
+        "note": "유비가 스스로 익주목을 겸한다."
+      },
+      {
+        "kind": "service",
+        "subject": "마초",
+        "object": "유비",
+        "place": "가맹관",
+        "note": "장로에게 의탁했던 마초가 이회의 권유를 받아 유비를 택한다."
+      },
+      {
+        "kind": "office",
+        "subject": "법정",
+        "object": "촉군태수",
+        "place": "촉군",
+        "note": "유비가 익주를 인수하며 내린 인사."
+      },
+      {
+        "kind": "service",
+        "subject": "황권",
+        "object": "유비",
+        "place": "성도",
+        "note": "유비가 직접 찾아가 청하자 유파와 함께 출사한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제65회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第065回",
+        "locator": "이회가 마초를 설득하고 유장이 인수·문서를 건네며 유비가 익주목을 자임하는 대목"
+      },
+      {
+        "title": "삼국지연의 제66회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第066回",
+        "locator": "후반 복황후 사건의 건안 19년 11월 표기"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 45
+  },
+  {
+    "id": "r-067-zhanglu",
+    "chapter": 67,
+    "year": 215,
+    "month": null,
+    "when": "제66회 말 건안 20년 정월의 조정 장면에 이어진 한중 원정. 장로 항복의 월은 해당 장면에 없다.",
+    "name": "장로가 조조에게 항복해 한중의 주인이 바뀌다",
+    "summary": "장로가 항복하고 조조는 한중을 장악한다. 조조가 떠날 때는 하후연과 장합에게 서로 다른 관문을 지키게 한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "한중",
+        "object": "조조",
+        "place": "한중",
+        "note": "종전 장로 세력의 중심지였다."
+      },
+      {
+        "kind": "service",
+        "subject": "장로",
+        "object": "조조",
+        "place": "한중",
+        "note": "조조가 장로의 항복을 받는다."
+      },
+      {
+        "kind": "station",
+        "subject": "하후연",
+        "object": "조조",
+        "place": "정군산",
+        "note": "조조가 떠나며 현지 수비를 맡긴다."
+      },
+      {
+        "kind": "station",
+        "subject": "장합",
+        "object": "조조",
+        "place": "몽두암",
+        "note": "한중 일대의 관문 방어를 분담한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제66회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第066回",
+        "locator": "말미 건안 20년 정월 기사"
+      },
+      {
+        "title": "삼국지연의 제67회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第067回",
+        "locator": "장로 항복과 마지막 하후연·장합 수비 배치"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 46
+  },
+  {
+    "id": "r-067-jing-agreement",
+    "chapter": 67,
+    "year": 215,
+    "month": null,
+    "when": "제67회 조조가 한중을 차지한 다음. 제66회 말 건안 20년 이후의 연속 장면.",
+    "name": "유비가 손권에게 형주 세 군을 넘기기로 하다",
+    "summary": "조조가 익주까지 넘볼 수 있게 되자 유비는 이적을 손권에게 보낸다. 손권은 노숙에게 장사·강하·계양을 인수하라고 명한다. 앞선 협상에서 관우가 거절했던 세 군과 목록이 다르다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "손권",
+        "place": "형주·합비",
+        "note": "세 군을 넘기는 조건으로 손권이 조조가 지키는 합비를 압박하는 구도다."
+      },
+      {
+        "kind": "control",
+        "subject": "장사",
+        "object": "손권",
+        "place": "장사",
+        "note": "유비가 양도를 제안하고 손권이 노숙에게 인수를 명한다."
+      },
+      {
+        "kind": "control",
+        "subject": "강하",
+        "object": "손권",
+        "place": "강하",
+        "note": "제67회 합의 대상. 군 전체의 실제 세부 경계는 제시하지 않는다."
+      },
+      {
+        "kind": "control",
+        "subject": "계양",
+        "object": "손권",
+        "place": "계양",
+        "note": "손권이 노숙에게 인수를 명한다."
+      },
+      {
+        "kind": "station",
+        "subject": "노숙",
+        "object": "손권",
+        "place": "육구",
+        "note": "세 군 인수와 육구 주둔을 맡는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제66회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第066回",
+        "locator": "관우가 장사·영릉·계양에 온 관리들을 돌려보내는 대목"
+      },
+      {
+        "title": "삼국지연의 제67회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第067回",
+        "locator": "한중 상실 소식을 들은 유비가 이적을 보내고 손권이 노숙에게 명하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 47
+  },
+  {
+    "id": "r-071-dingjun",
+    "chapter": 71,
+    "year": 219,
+    "month": 1,
+    "when": "제71회의 예언 풀이가 건안 24년 기해 정월로 사건을 특정한다.",
+    "name": "정군산에서 하후연이 죽다",
+    "summary": "하후연이 황충에게 패해 죽고 유비군이 정군산을 차지한다. 한중 전체의 승패는 아직 결정되지 않았다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "정군산",
+        "object": "유비",
+        "place": "한중",
+        "note": "황충이 정군산을 확보한다."
+      },
+      {
+        "kind": "state",
+        "subject": "하후연",
+        "object": "전사",
+        "place": "정군산",
+        "note": "조조군의 정군산 수비 지휘가 끝난다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제71회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第071回",
+        "locator": "황충이 하후연을 베는 대목과 조조가 관로의 예언을 해석하는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": "봄",
+    "recordOrder": 48
+  },
+  {
+    "id": "r-073-hanzhong",
+    "chapter": 73,
+    "year": 219,
+    "month": 7,
+    "when": "제73회 건안 24년 가을 7월. 조조의 철수는 한중왕 즉위보다 앞선다.",
+    "name": "한중을 확보한 유비가 한중왕이 되고 위연을 태수로 삼다",
+    "summary": "조조가 물러난 뒤 유비가 면양에서 한중왕에 오른다. 위연이 한중태수를 맡고, 유비는 성도로 돌아간다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "한중",
+        "object": "유비",
+        "place": "한중",
+        "note": "조조가 철수한 뒤의 지배권."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "한중왕",
+        "place": "면양(沔陽)",
+        "note": "즉위 의식을 치른 곳."
+      },
+      {
+        "kind": "office",
+        "subject": "위연",
+        "object": "한중태수",
+        "place": "한중",
+        "note": "유비가 위연에게 동천의 군사를 맡긴다."
+      },
+      {
+        "kind": "office",
+        "subject": "관우",
+        "object": "전장군",
+        "place": "형양(荊襄) 일대",
+        "note": "형주·양양 일대 군무도 맡긴다. 관직과 실점유지는 다르다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제72회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第072回",
+        "locator": "조조가 한중에서 물러서는 장면"
+      },
+      {
+        "title": "삼국지연의 제73회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第073回",
+        "locator": "조조 철수, 면양의 즉위와 위연 임명·관우의 인수 수령"
+      }
+    ],
+    "track": "romance",
+    "season": "가을",
+    "recordOrder": 49
+  },
+  {
+    "id": "r-075-jingzhou",
+    "chapter": 75,
+    "year": 219,
+    "month": null,
+    "when": "제73회 건안 24년 7월 이후, 제77회 같은 해 12월 관우의 죽음 이전.",
+    "name": "여몽이 형주성을 점거하다",
+    "summary": "여몽이 관우의 후방 거점을 차지하고 손권이 들어온다. 성안 관리들은 원래 일자리를 유지하고 반준이 손권의 명을 받아 형주 업무를 맡는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "형주성",
+        "object": "손권",
+        "place": "형주성",
+        "note": "여몽 휘하 군이 성문 안으로 들어간다. 공안과 남군은 따로 처리한다."
+      },
+      {
+        "kind": "office",
+        "subject": "반준",
+        "object": "치중",
+        "place": "형주성",
+        "note": "손권이 치중 직에 그대로 두어 형주 업무를 맡긴다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제73회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第073回",
+        "locator": "면양 즉위의 건안 24년 7월"
+      },
+      {
+        "title": "삼국지연의 제75회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第075回",
+        "locator": "여몽이 성을 차지하고 손권이 반준을 유임하는 대목"
+      },
+      {
+        "title": "삼국지연의 제77회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第077回",
+        "locator": "관우 사후의 건안 24년 12월 표기"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 50
+  },
+  {
+    "id": "r-076-gongan-nanjun",
+    "chapter": 76,
+    "year": 219,
+    "month": null,
+    "when": "형주성 점거 직후, 제77회 건안 24년 12월 이전 또는 같은 달.",
+    "name": "부사인과 미방이 공안·남군에서 손권 편에 서다",
+    "summary": "관우가 돌아오며 공안과 남군까지 손권 쪽으로 넘어갔다는 소식을 듣는다. 남은 병력은 맥성으로 간다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "공안",
+        "object": "손권",
+        "place": "공안",
+        "note": "부사인이 항복한다."
+      },
+      {
+        "kind": "control",
+        "subject": "남군성",
+        "object": "손권",
+        "place": "남군성",
+        "note": "미방의 항복으로 넘어간 거점."
+      },
+      {
+        "kind": "service",
+        "subject": "부사인",
+        "object": "손권",
+        "place": "공안",
+        "note": "관우 쪽에서 손권 쪽으로 옮긴다."
+      },
+      {
+        "kind": "service",
+        "subject": "미방",
+        "object": "손권",
+        "place": "남군성",
+        "note": "미방이 부사인의 설득을 받고 항복한다."
+      },
+      {
+        "kind": "station",
+        "subject": "관우",
+        "object": "유비",
+        "place": "맥성",
+        "note": "돌아갈 거점을 잃은 뒤 맥성에서 구원을 청한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제75회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第075回",
+        "locator": "우번이 공안의 부사인에게 귀순을 권하는 장면"
+      },
+      {
+        "title": "삼국지연의 제76회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第076回",
+        "locator": "관우에게 공안·남군의 귀순이 보고되고 맥성에 들어가는 대목"
+      },
+      {
+        "title": "삼국지연의 제77회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第077回",
+        "locator": "관우 사망의 건안 24년 12월 표기"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 51
+  },
+  {
+    "id": "r-077-guanyu",
+    "chapter": 77,
+    "year": 219,
+    "month": 12,
+    "when": "제77회에 건안 24년 겨울 12월로 명시.",
+    "name": "맥성에서 탈출한 관우와 관평이 붙잡혀 죽다",
+    "summary": "손권은 관우를 사로잡은 뒤 귀순을 권하지만 거절당한다. 관우와 관평의 죽음으로 유비 휘하에서 두 사람이 맡던 지휘가 끝난다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "관우",
+        "object": "사망",
+        "place": "형주",
+        "note": "손권에게 귀순을 거절한 뒤 처형된다."
+      },
+      {
+        "kind": "state",
+        "subject": "관평",
+        "object": "사망",
+        "place": "형주",
+        "note": "관우와 함께 붙잡혀 죽는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제77회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第077回",
+        "locator": "첫머리 손권의 권유와 건안 24년 겨울 12월 기사"
+      }
+    ],
+    "track": "romance",
+    "season": "겨울",
+    "recordOrder": 52
+  },
+  {
+    "id": "r-078-caocao",
+    "chapter": 78,
+    "year": 220,
+    "month": 1,
+    "when": "제78회가 조조의 죽음을 건안 25년 봄 정월로 명시. 제79회에 후계가 안정된다.",
+    "name": "조조가 죽고 조비가 위왕 지위를 잇다",
+    "summary": "조조가 죽자 조비가 위왕의 지위를 잇는다. 조창이 병력을 조비에게 넘기고 물러난다. 이때는 아직 조비가 한 황제에게서 선양받기 전이다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "조조",
+        "object": "사망",
+        "place": "낙양",
+        "note": "위왕의 통치가 끝난다."
+      },
+      {
+        "kind": "office",
+        "subject": "조비",
+        "object": "위왕",
+        "place": "조씨 정권",
+        "note": "황제로 즉위하기 전의 지위."
+      },
+      {
+        "kind": "station",
+        "subject": "조창",
+        "object": "조비",
+        "place": "언릉",
+        "note": "군사를 조비에게 넘긴 뒤 언릉을 지키러 돌아간다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제78회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第078回",
+        "locator": "조조의 유언과 건안 25년 정월 사망"
+      },
+      {
+        "title": "삼국지연의 제79회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第079回",
+        "locator": "조창이 군사를 넘기고 조비가 위왕 지위를 확정하는 첫머리"
+      }
+    ],
+    "track": "romance",
+    "season": "봄",
+    "recordOrder": 53
+  },
+  {
+    "id": "r-080-wei",
+    "chapter": 80,
+    "year": 220,
+    "month": 10,
+    "when": "제80회 수선 의식 날짜가 10월로 제시되고 황초 원년으로 개원한다.",
+    "name": "조비가 헌제의 선양을 받아 위 황제가 되다",
+    "summary": "헌제가 옥새를 넘기자 조비는 위를 세우고 헌제를 산양공에 봉한다. 직전까지 조씨가 다스린 땅의 국가 표지가 위로 바뀐다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "위",
+        "object": "건국",
+        "place": "번양(繁陽)",
+        "note": "조비가 선양을 받고 국호를 위로 정한다."
+      },
+      {
+        "kind": "office",
+        "subject": "조비",
+        "object": "위 황제",
+        "place": "번양(繁陽)",
+        "note": "즉위 의식이 열린 장소."
+      },
+      {
+        "kind": "office",
+        "subject": "헌제",
+        "object": "산양공",
+        "place": "산양",
+        "note": "한 황제 자리에서 물러난 뒤 받은 작위."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제80회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第080回",
+        "locator": "번양 수선대, 10월 의식과 황초 개원"
+      }
+    ],
+    "track": "romance",
+    "season": "겨울",
+    "recordOrder": 54
+  },
+  {
+    "id": "r-080-shu",
+    "chapter": 80,
+    "year": 221,
+    "month": 4,
+    "when": "제80회 즉위 고유문에 건안 26년 4월, 뒤이어 장무 원년으로 개원.",
+    "name": "유비가 한의 계승을 내세워 황제에 오르다",
+    "summary": "유비가 한의 제사를 잇는다는 고유문을 올리고 황제에 오른다. 유선은 황태자로 정해진다. 이 정권을 다른 한나라와 구별할 때 촉한이라 부른다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "촉한",
+        "object": "건국",
+        "place": "성도",
+        "note": "작중 국호는 한."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "촉한 황제",
+        "place": "성도",
+        "note": "장무로 개원한다."
+      },
+      {
+        "kind": "office",
+        "subject": "유선",
+        "object": "황태자",
+        "place": "성도",
+        "note": "유비의 뒤를 이을 후계자로 정해진다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제80회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第080回",
+        "locator": "즉위 고유문·장무 개원·황후와 황태자 책봉"
+      }
+    ],
+    "track": "romance",
+    "season": "여름",
+    "recordOrder": 55
+  },
+  {
+    "id": "r-084-yiling",
+    "chapter": 84,
+    "year": 222,
+    "month": 6,
+    "when": "제85회 첫머리가 앞 회의 이릉 패전을 장무 2년 여름 6월로 명시한다.",
+    "name": "이릉에서 패한 유비가 백제성으로 물러나다",
+    "summary": "육손이 이릉 일대에서 촉군을 물리친다. 유비는 백제성에 머물고, 장강 북안에서 귀로가 끊긴 황권은 위에 귀순한다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "촉한",
+        "place": "백제성",
+        "note": "패전 뒤 이곳에 머물며 관사를 영안궁으로 삼는다."
+      },
+      {
+        "kind": "station",
+        "subject": "조운",
+        "object": "촉한",
+        "place": "백제성",
+        "note": "백제성 방어를 맡는다."
+      },
+      {
+        "kind": "service",
+        "subject": "황권",
+        "object": "위",
+        "place": "장강 북안",
+        "note": "촉으로 돌아가는 길이 끊겨 조비에게 항복한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제84회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第084回",
+        "locator": "육손의 승리와 유비의 후퇴"
+      },
+      {
+        "title": "삼국지연의 제85회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第085回",
+        "locator": "첫머리의 패전 연월과 황권의 귀순 경위"
+      }
+    ],
+    "track": "romance",
+    "season": "여름",
+    "recordOrder": 56
+  },
+  {
+    "id": "r-085-liushan",
+    "chapter": 85,
+    "year": 223,
+    "month": 4,
+    "when": "제85회 유비의 죽음을 장무 3년 4월 24일로 명시. 유선 즉위는 뒤이어 서술된다.",
+    "name": "유비가 백제성에서 죽고 유선이 뒤를 잇다",
+    "summary": "유비가 제갈량 등에게 뒷일을 맡긴다. 유선이 황제 자리에 오른 뒤 조정은 중요한 판단을 제갈량에게 맡긴다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "유비",
+        "object": "사망",
+        "place": "영안궁",
+        "note": "백제성에서 후계 체제를 당부한 뒤 죽는다."
+      },
+      {
+        "kind": "office",
+        "subject": "유선",
+        "object": "촉한 황제",
+        "place": "성도",
+        "note": "유비의 뒤를 잇는다."
+      },
+      {
+        "kind": "state",
+        "subject": "제갈량",
+        "object": "촉한 국정 총괄",
+        "place": "성도",
+        "note": "유선 즉위 뒤의 정무와 인사에서 승상의 권한이 커진다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제85회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第085回",
+        "locator": "영안궁 유언 및 사망 날짜, 성도의 즉위와 건흥 개원"
+      }
+    ],
+    "track": "romance",
+    "season": "여름",
+    "recordOrder": 57
+  },
+  {
+    "id": "r-086-renew-alliance",
+    "chapter": 86,
+    "year": null,
+    "month": null,
+    "when": "유선 즉위 뒤, 제86회 후반 위 황초 5년 가을의 출병 전. 외교 타결의 연월은 이 장면에 없다.",
+    "name": "등지와 장온의 왕래로 촉과 오가 다시 손을 잡다",
+    "summary": "등지가 촉의 뜻을 전하고, 오의 장온도 촉을 다녀간다. 서로 협력해 위에 맞선다는 관계가 다시 성립한다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "촉한",
+        "object": "오",
+        "place": "성도·강동",
+        "note": "등지와 장온의 왕래 뒤 두 나라의 외교관계가 회복된다."
+      },
+      {
+        "kind": "office",
+        "subject": "육손",
+        "object": "형주목",
+        "place": "형주",
+        "note": "같은 회 첫머리에 손권이 군권을 맡기고 형주목을 겸하게 한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제86회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第086回",
+        "locator": "첫 단락 육손 임명, 장온·등지의 왕복과 오·촉 우호 회복"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 58
+  },
+  {
+    "id": "r-090-nanzhong",
+    "chapter": 90,
+    "year": 225,
+    "month": null,
+    "when": "제87회가 건흥 3년으로 남정을 시작하고, 제91회는 같은 해 가을 9월의 귀환 길을 날짜로 밝힌다. 최종 귀순 월은 따로 없다.",
+    "name": "맹획이 복종하고 현지 통치를 계속하다",
+    "summary": "칠종칠금 끝에 맹획이 다시 반기를 들지 않겠다고 한다. 제갈량은 빼앗았던 땅을 돌려주고 맹획이 계속 현지 우두머리를 맡게 한다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "맹획",
+        "object": "촉한",
+        "place": "남중",
+        "note": "맹획과 일족이 제갈량 앞에서 복종을 밝힌다."
+      },
+      {
+        "kind": "office",
+        "subject": "맹획",
+        "object": "동주(洞主)",
+        "place": "남중",
+        "note": "되돌려 받은 지역에서 현지 지위를 유지한다. 촉의 중앙 관료로 바뀌었다는 뜻은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제87회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第087回",
+        "locator": "건흥 3년 남중 보고와 출정"
+      },
+      {
+        "title": "삼국지연의 제90회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第090回",
+        "locator": "칠종칠금 뒤 맹획이 사죄하고 땅을 돌려받는 대목"
+      },
+      {
+        "title": "삼국지연의 제91회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第091回",
+        "locator": "첫머리 노수 제문, 건흥 3년 9월"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 59
+  },
+  {
+    "id": "r-091-north",
+    "chapter": 91,
+    "year": 227,
+    "month": 3,
+    "when": "제91회가 첫 출병을 건흥 5년 봄 3월로 명시한다. 정사 연표에 있는 북벌 개시 연월을 여기에 덮어쓰지 않는다.",
+    "name": "제갈량이 출사표를 올리고 북벌을 시작하다",
+    "summary": "제갈량이 위를 치러 떠나면서 촉의 내정과 지역 방어를 나누어 맡긴다. 군대의 출발만으로 위의 지배 지역이 넘어가지는 않는다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "이엄",
+        "object": "촉한",
+        "place": "천구(川口)",
+        "note": "제갈량은 이엄 등에게 오와 맞닿은 입구를 지키게 한다."
+      },
+      {
+        "kind": "state",
+        "subject": "제갈량",
+        "object": "북벌 출정",
+        "place": "촉한",
+        "note": "소설이 잡은 출병 시점이다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제91회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第091回",
+        "locator": "출사표 뒤 관원 배치와 건흥 5년 3월 출사 기사"
+      }
+    ],
+    "track": "romance",
+    "season": "봄",
+    "recordOrder": 60
+  },
+  {
+    "id": "r-093-jiangwei",
+    "chapter": 93,
+    "year": 227,
+    "month": null,
+    "when": "제93회 조예의 조정에 패전이 보고될 때가 태화 원년. 11월은 조진의 후속 출병에 붙어 있어 강유 귀순의 월은 비워 둔다.",
+    "name": "강유가 귀순하고 천수와 상규의 관리들이 촉에 서다",
+    "summary": "위의 지휘관들이 강유를 의심하자 강유가 제갈량에게 귀순한다. 양서와 윤상이 천수의 문을 열고, 양건도 상규를 넘긴다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "강유",
+        "object": "촉한",
+        "place": "천수 일대",
+        "note": "위의 군관에서 제갈량 휘하로 옮긴다."
+      },
+      {
+        "kind": "control",
+        "subject": "천수",
+        "object": "촉한",
+        "place": "농서",
+        "note": "양서와 윤상이 성을 열어 촉군을 맞이한다."
+      },
+      {
+        "kind": "control",
+        "subject": "상규",
+        "object": "촉한",
+        "place": "농서",
+        "note": "상규를 지키던 양건이 귀순한다."
+      },
+      {
+        "kind": "office",
+        "subject": "양서",
+        "object": "천수태수",
+        "place": "천수",
+        "note": "제갈량이 태수에 임명한다."
+      },
+      {
+        "kind": "office",
+        "subject": "윤상",
+        "object": "기성령",
+        "place": "기성",
+        "note": "촉군 접수 뒤 제갈량이 임명한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제93회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第093回",
+        "locator": "강유의 귀순, 양서·윤상의 개문, 조예의 태화 원년 조정 장면"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 61
+  },
+  {
+    "id": "r-095-jieting",
+    "chapter": 95,
+    "year": 228,
+    "month": null,
+    "when": "제95회 가정 패전, 제96회 건흥 6년 여름 5월 마속 처형에 앞선다. 패전 자체의 월은 따로 적지 않았다.",
+    "name": "가정을 잃은 촉군이 한중으로 돌아가고 위가 농서 거점을 회복하다",
+    "summary": "마속이 가정을 잃자 제갈량이 철수한다. 위의 조예가 농서 여러 군을 되찾은 공을 사마의에게 돌린다. 강유는 촉에 남는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "가정",
+        "object": "위",
+        "place": "농우",
+        "note": "마속의 방어가 무너지면서 위가 거점을 확보한다."
+      },
+      {
+        "kind": "control",
+        "subject": "천수",
+        "object": "위",
+        "place": "농서",
+        "note": "촉군의 철수로 위가 농서 여러 군을 되찾는다."
+      },
+      {
+        "kind": "control",
+        "subject": "상규",
+        "object": "위",
+        "place": "농서",
+        "note": "천수 일대에서 철군하며 함께 상실한 곳."
+      },
+      {
+        "kind": "station",
+        "subject": "제갈량",
+        "object": "촉한",
+        "place": "한중",
+        "note": "농우 전선에서 물러나 군사를 다시 모은다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제95회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第095回",
+        "locator": "가정 상실, 제갈량의 서성 철수와 조예의 농서 회복 언급"
+      },
+      {
+        "title": "삼국지연의 제96회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第096回",
+        "locator": "제갈량의 한중 귀환과 마속 처형 시점"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 62
+  },
+  {
+    "id": "r-098-wu",
+    "chapter": 98,
+    "year": 229,
+    "month": 4,
+    "when": "제98회 황무 8년에서 황룡 원년으로 개원하는 여름 4월로 명시.",
+    "name": "손권이 무창에서 오 황제에 오르다",
+    "summary": "손권이 무창 남쪽에서 즉위하고 손등을 황태자로 세운다. 육손은 상장군으로 태자를 도와 무창을 지키고, 손권은 건업으로 돌아간다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "오",
+        "object": "황제국 선포",
+        "place": "무창",
+        "note": "기존 손씨 강동 정권의 황제 즉위다. 이미 확보한 영토는 이어진다."
+      },
+      {
+        "kind": "office",
+        "subject": "손권",
+        "object": "오 황제",
+        "place": "무창",
+        "note": "황룡으로 개원한다."
+      },
+      {
+        "kind": "office",
+        "subject": "손등",
+        "object": "황태자",
+        "place": "무창",
+        "note": "손권이 책봉한다."
+      },
+      {
+        "kind": "station",
+        "subject": "육손",
+        "object": "오",
+        "place": "무창",
+        "note": "태자를 보좌해 무창을 지킨다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제98회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第098回",
+        "locator": "무창 남교 즉위, 황룡 개원, 황태자 책봉과 육손 배치"
+      }
+    ],
+    "track": "romance",
+    "season": "여름",
+    "recordOrder": 63
+  },
+  {
+    "id": "r-104-wuzhang",
+    "chapter": 104,
+    "year": 234,
+    "month": 8,
+    "when": "제104회 건흥 12년 가을 8월 23일로 명시.",
+    "name": "오장원에서 제갈량이 죽고 북벌군이 철수하다",
+    "summary": "제갈량이 죽음을 앞두고 양의에게 철수를 맡기고, 조정 뒷일을 맡을 인물로 장완과 비의를 차례로 천거한다. 양의와 강유는 군을 잔도로 물린다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "제갈량",
+        "object": "사망",
+        "place": "오장원",
+        "note": "촉한 승상이 북벌 진중에서 죽는다."
+      },
+      {
+        "kind": "state",
+        "subject": "양의",
+        "object": "북벌군 철수 지휘",
+        "place": "오장원·잔도",
+        "note": "유명을 따라 군을 물린다."
+      },
+      {
+        "kind": "support",
+        "subject": "제갈량",
+        "object": "장완",
+        "place": "촉한",
+        "note": "국사를 이을 사람으로 천거한다. 정식 임명은 별개의 사건이다."
+      },
+      {
+        "kind": "support",
+        "subject": "제갈량",
+        "object": "비의",
+        "place": "촉한",
+        "note": "장완 다음에 국사를 맡길 사람으로 천거한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제104회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第104回",
+        "locator": "이복에게 남긴 장완·비의 추천, 사망 날짜와 철군"
+      }
+    ],
+    "track": "romance",
+    "season": "가을",
+    "recordOrder": 64
+  },
+  {
+    "id": "r-106-liaodong",
+    "chapter": 106,
+    "year": null,
+    "month": null,
+    "when": "제106회 가을비가 내린 공성전. 같은 회의 경초 3년 정월 조예 사망보다 앞서지만 공손연 패전의 연월은 문장에 없다.",
+    "name": "양평이 함락되고 요동의 공손연 정권이 무너지다",
+    "summary": "연왕을 자칭했던 공손연이 양평에서 탈출하다 아들과 함께 붙잡혀 죽는다. 사마의의 위군이 양평성을 접수한다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "양평",
+        "object": "위",
+        "place": "요동",
+        "note": "호준이 성에 들어가고 사마의가 도착한다."
+      },
+      {
+        "kind": "state",
+        "subject": "공손연",
+        "object": "사망",
+        "place": "양평 부근",
+        "note": "공손연과 공손수가 붙잡혀 죽으면서 거점의 독립 세력이 무너진다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제106회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第106回",
+        "locator": "양평 포위, 공손연 부자 처형, 뒤이어 나오는 조예 사망 연월"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 65
+  },
+  {
+    "id": "r-107-gaoping",
+    "chapter": 107,
+    "year": 249,
+    "month": null,
+    "when": "제106회 말 정시 10년·가평 원년 표기에서 이어진다. 조상의 실각과 하후패 귀순의 월은 해당 장면에 없다.",
+    "name": "고평릉 정변으로 사마씨가 집권하고 하후패가 촉으로 가다",
+    "summary": "조방이 조상 일행과 능에 간 사이 사마의가 낙양을 장악한다. 조상이 죽은 뒤에도 황제는 조방이지만, 국정은 사마의 부자가 장악한다. 조상의 친족 하후패가 촉으로 넘어간다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "사마의 일가",
+        "object": "위 국정 장악",
+        "place": "낙양",
+        "note": "국호와 황제는 그대로인데 실권자가 달라진다."
+      },
+      {
+        "kind": "state",
+        "subject": "조상",
+        "object": "처형",
+        "place": "낙양",
+        "note": "조상의 군권과 공적 지위가 끝난다."
+      },
+      {
+        "kind": "service",
+        "subject": "하후패",
+        "object": "촉한",
+        "place": "옹주·한중",
+        "note": "소환을 두려워해 위에 반기를 든 뒤 강유를 거쳐 유선을 만난다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제106회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第106回",
+        "locator": "사마의가 병든 척하기 직전 가평 원년 표기"
+      },
+      {
+        "title": "삼국지연의 제107회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第107回",
+        "locator": "조상 실각·처형과 하후패가 한중을 거쳐 유선을 만나는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 66
+  },
+  {
+    "id": "r-108-sima-shi",
+    "chapter": 108,
+    "year": 251,
+    "month": 8,
+    "when": "제108회 가평 3년 가을 8월.",
+    "name": "사마의가 죽고 사마사가 위 조정의 군권을 이어받다",
+    "summary": "조방은 사마사를 대장군으로 삼아 상서의 기밀 업무를 총괄하게 하고, 동생 사마소에게 표기상장군을 맡긴다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "사마의",
+        "object": "사망",
+        "place": "위",
+        "note": "두 아들에게 국정을 맡으라는 말을 남긴다."
+      },
+      {
+        "kind": "office",
+        "subject": "사마사",
+        "object": "대장군",
+        "place": "낙양",
+        "note": "상서의 기밀 사무를 함께 총괄한다."
+      },
+      {
+        "kind": "office",
+        "subject": "사마소",
+        "object": "표기상장군",
+        "place": "낙양",
+        "note": "형 사마사와 동시에 인사 조서가 나온다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제108회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第108回",
+        "locator": "가평 3년 8월 사마의의 유언과 조방의 인사"
+      }
+    ],
+    "track": "romance",
+    "season": "가을",
+    "recordOrder": 67
+  },
+  {
+    "id": "r-114-caomao",
+    "chapter": 114,
+    "year": 260,
+    "month": null,
+    "when": "제114회 감로 5년 여름 4월 대립에 이어 조모의 죽음과 경원 원년 개원이 서술된다. 사망 월은 별도로 특정하지 않았다.",
+    "name": "조모가 죽고 사마소가 조환을 위 황제로 세우다",
+    "summary": "사마소에게 맞서 궁을 나선 위 황제 조모가 성제에게 죽는다. 사마소는 조환을 옹립한다. 황제 자리는 여전히 조씨에게 있고 실권은 사마소에게 있다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "조모",
+        "object": "사망",
+        "place": "낙양",
+        "note": "성제가 황제를 죽인다."
+      },
+      {
+        "kind": "office",
+        "subject": "조환",
+        "object": "위 황제",
+        "place": "낙양",
+        "note": "이름을 조황에서 조환으로 바꾸고 경원으로 개원한다."
+      },
+      {
+        "kind": "state",
+        "subject": "사마소",
+        "object": "위 국정 장악",
+        "place": "낙양",
+        "note": "후계 황제를 세우고 인사를 결정한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제114회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第114回",
+        "locator": "감로 5년 대립, 남궐에서 조모가 죽고 조환을 세우는 대목"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 68
+  },
+  {
+    "id": "r-118-chengdu-surrender",
+    "chapter": 118,
+    "year": 263,
+    "month": 12,
+    "when": "제118회가 군신이 항복할 날을 12월 초하루로 정한다. 연도는 제115회 위 경원 4년 출정부터 이어지는 서사 기준.",
+    "name": "유선이 성도를 넘겨 촉한이 멸망하다",
+    "summary": "면죽 방어가 무너진 뒤 유선이 등애에게 옥새와 항복 문서를 보낸다. 위군이 성도를 접수하고 유선은 강유에게도 항복을 명한다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "촉한",
+        "object": "멸망",
+        "place": "성도",
+        "note": "등애가 창고를 인수하고 각 군에 항복을 알린다."
+      },
+      {
+        "kind": "control",
+        "subject": "면죽",
+        "object": "위",
+        "place": "익주",
+        "note": "제갈첨 부자가 전사한 뒤 등애가 점거한 성."
+      },
+      {
+        "kind": "control",
+        "subject": "성도",
+        "object": "위",
+        "place": "익주",
+        "note": "등애가 항복을 받고 접수한다."
+      },
+      {
+        "kind": "state",
+        "subject": "유선",
+        "object": "항복",
+        "place": "성도",
+        "note": "촉한 황제로서의 통치가 끝난다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제115회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第115回",
+        "locator": "경원 4년 종회 출병"
+      },
+      {
+        "title": "삼국지연의 제117회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第117回",
+        "locator": "면죽에서 제갈첨 부자가 죽고 등애가 성을 차지하는 대목"
+      },
+      {
+        "title": "삼국지연의 제118회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第118回",
+        "locator": "등애에게 옥새·항서를 전달하고 12월 초하루를 고르는 대목, 성도 접수"
+      }
+    ],
+    "track": "romance",
+    "season": "겨울",
+    "recordOrder": 69
+  },
+  {
+    "id": "r-119-jin",
+    "chapter": 119,
+    "year": 265,
+    "month": 12,
+    "when": "제119회 12월 갑자에 선양, 조비의 선양 때부터 45년이 지났다는 대사와 진의 개원이 나온다.",
+    "name": "사마염이 조환에게서 황제 자리를 받아 진을 세우다",
+    "summary": "위의 조환이 옥새를 바치고 진류왕으로 물러난다. 사마염이 진을 세워 위가 점유하던 북쪽과 옛 촉한 땅을 이어받는다. 오는 별개의 정권으로 남아 있다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "위",
+        "object": "멸망",
+        "place": "낙양",
+        "note": "사마염이 위의 통치를 계승하면서 국호가 바뀐다."
+      },
+      {
+        "kind": "state",
+        "subject": "진",
+        "object": "건국",
+        "place": "낙양",
+        "note": "국호를 대진이라 하고 개원한다."
+      },
+      {
+        "kind": "office",
+        "subject": "사마염",
+        "object": "진 황제",
+        "place": "낙양",
+        "note": "위의 선양을 받아 즉위한다."
+      },
+      {
+        "kind": "office",
+        "subject": "조환",
+        "object": "진류왕",
+        "place": "금용성",
+        "note": "선양 뒤 작위와 거처가 정해진다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제118회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第118回",
+        "locator": "촉한이 멸망하고 성도가 위에 넘어간 대목"
+      },
+      {
+        "title": "삼국지연의 제119회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第119回",
+        "locator": "12월 선양 의식과 위 멸망, 진의 건국"
+      }
+    ],
+    "track": "romance",
+    "season": "겨울",
+    "recordOrder": 70
+  },
+  {
+    "id": "r-120-unity",
+    "chapter": 120,
+    "year": 280,
+    "month": null,
+    "when": "제120회 경자년에 오의 수레가 낙양에 든다는 앞선 점괘를 손호의 항복·낙양행과 연결한 추정 연도. 항복 월은 해당 장면에 적히지 않았다.",
+    "name": "오의 손호가 항복하고 진이 통일하다",
+    "summary": "두예가 강릉과 무창을 점령하고 왕준의 군대가 석두성에 들어간다. 오 황제 손호가 항복하자 진이 오의 남은 영토를 접수한다. 손호는 낙양에서 귀명후에 봉해진다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "강릉",
+        "object": "진",
+        "place": "형주",
+        "note": "두예군이 접수한다."
+      },
+      {
+        "kind": "control",
+        "subject": "무창",
+        "object": "진",
+        "place": "강동 서부",
+        "note": "강릉 접수에 이어 항복한다."
+      },
+      {
+        "kind": "control",
+        "subject": "건업",
+        "object": "진",
+        "place": "석두성",
+        "note": "왕준이 성에 들어가 손호의 항복을 받는다."
+      },
+      {
+        "kind": "state",
+        "subject": "오",
+        "object": "멸망",
+        "place": "건업",
+        "note": "손호와 신하들이 항복해 오의 황제 통치가 끝난다."
+      },
+      {
+        "kind": "state",
+        "subject": "진",
+        "object": "삼국 통일",
+        "place": "낙양·강남",
+        "note": "오가 차지했던 강남이 진에 귀속된다."
+      },
+      {
+        "kind": "office",
+        "subject": "손호",
+        "object": "귀명후",
+        "place": "낙양",
+        "note": "항복 뒤 진 황제에게 받은 작위."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지연의 제120회",
+        "url": "https://zh.wikisource.org/wiki/三國演義/第120回",
+        "locator": "경자세 점괘, 두예의 강릉·무창 접수, 석두성에서 손호의 항복, 낙양 봉작과 통일 서술"
+      }
+    ],
+    "track": "romance",
+    "season": null,
+    "recordOrder": 71
+  }
+]

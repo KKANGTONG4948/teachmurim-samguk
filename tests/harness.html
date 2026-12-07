@@ -1,0 +1,91 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>삼국지 독해·형세도 — 동작 확인용 화면 (SillyTavern 흉내)</title>
+<link rel="stylesheet" href="../style.css">
+<style>
+  body{margin:0;background:#1c1f26;color:#dcdcdc;font-family:'Noto Sans KR','Malgun Gothic',sans-serif}
+  #chat{max-width:720px;margin:0 auto;padding:12px}
+  .mes{padding:12px 4px;border-bottom:1px solid #333}
+  .mes_text{font-size:16px;line-height:1.75}
+  .mes_text q{color:#e6c88a;quotes:none}
+  .ch_name{font-weight:700;margin-bottom:4px;display:flex;justify-content:space-between}
+  .extraMesButtons{display:flex;gap:8px}
+  .mes_button{cursor:pointer;padding:1px 7px;border:1px solid #555;border-radius:6px}
+  #extensions_settings2{max-width:720px;margin:30px auto;padding:0 12px 60px}
+  .inline-drawer-content{display:block}
+  .text_pole{background:#111;color:#ddd;border:1px solid #444;border-radius:6px;padding:6px}
+</style>
+</head>
+<body>
+<div id="extensionsMenu"></div>
+<div id="chat">
+  <div class="mes" mesid="0"><div class="ch_name"><span>나</span><span class="extraMesButtons"></span></div><div class="mes_text"><p>법운사로 들어간다.</p></div></div>
+  <div class="mes" mesid="1"><div class="ch_name"><span>서주</span><span class="extraMesButtons"></span></div><div class="mes_text"><p>건안 2년 봄, 조조가 완성에서 한바탕 싸운 뒤로 서주성 동쪽 법운사에는 향객이 드물었다. 장비는 관도를 따라 달려왔고, 뒤에는 오장 하나만 따랐다.</p><p>장비가 탁자를 내리치며 말했다. <q>“소패의 저 백안랑들은 우리 군량을 먹으면서 성안 상인들의 소가죽값조차 제대로 치르지 않소! 형님은 찾아온 손님이라며 따지지도 못하게 하시오. 정 선생, 당장 두 군대가 먹을 양식을 대체 어디서 마련한단 말이오?”</q></p><p>정 선생이 수염을 쓸며 말했다. <q>“익덕은 잠시 진정하시오. 옛날 관중이 제나라 재상일 때 관산해하고 통어염하여 제나라가 부유해졌소. 사군께서 어지시고 서주는 바다에 닿아 있으니 방법이 없지는 않을 것이오.”</q></p><p>소군은 곁에서 말없이 생각했다. 동해의 소금으로 형양의 곡식을 바꾼다면 급한 불은 끌 수 있으리라. 다만 염인이 서지 않았고 상로도 열리지 않아, 이 일은 아직 아무도 맡지 않았다.</p><p>장비가 코웃음을 쳤다. <q>“나는 양식만 있으면 되오. 옛이야기는 필요 없소.”</q></p></div></div>
+</div>
+<div id="extensions_settings2"></div>
+<script>
+  window.__calls = [];
+  window.toastr = { info: m => console.log('toast', m), warning: m => console.warn('toast', m), error: m => console.warn('toast', m), success() {} };
+  const ORIGINAL = `建安二年春，自曹操宛城一战之后，徐州城东的法云寺里，香客稀少。张飞沿着官道一路赶来，身后只跟着一个伍长。
+
+张飞一拍案几，道：“小沛那帮白眼狼，吃着咱们的军粮，连城里商户的牛皮钱都不肯给足！大哥偏说来者是客，不许俺去理论。郑先生，眼下两军的口粮，到底从哪里筹？”
+
+郑先生捻须道：“翼德稍安。昔年管仲相齐，官山海，通鱼盐，齐国遂富。使君仁厚，徐州又临海，未必没有法子。”
+
+萧君在旁默然不语，心中却想：若以东海之盐，换荆襄之粮，或可解燃眉之急。只是盐引未立，商路未通，此事尚无人去办。
+
+张飞哼了一声：“俺只要粮，不要典故。”
+
+<choices>
+1. 提议派人去南阳买粮
+2. 保持沉默
+</choices>
+<img src="x.png" alt="法云寺">
+<state>◆era: 建安二年◆season: 春◆seat: 徐州城东法云寺东跨院</state>`;
+  const chat = [
+    { name: '나', is_user: true, mes: '走进法云寺。' },
+    { name: '서주', mes: ORIGINAL, extra: { display_text: '(번역문)' } },
+  ];
+  const COMM = { focus: '장비가 소패 군사들까지 먹여 살리는데도 그쪽이 상인들에게 값을 제대로 치르지 않는다고 불평하면서, 당장 먹을 양식을 어디서 구할지 정 선생에게 묻는 말이다.',
+    people: [{ name: '장비', text: '장비는 군량을 더 내주어야 하는 쪽에 서 있다. 여포가 주는 반대급부는 이 대화에서는 확인되지 않는다.' }, { name: '정 선생', text: '정 선생은 관중의 고사를 들었을 뿐 당장의 방안을 내지는 않았다.' }, { name: '소군', silent: true, text: '소금으로 곡식을 바꾸는 거래를 속으로 떠올렸지만 아직 아무도 실행하지 않았다.' }],
+    qa: [{ q: '장비는 왜 소가죽 이야기를 꺼냈나?', a: '자기 쪽이 먹여 살리는 군사들이 상인에게 손해를 입혀도 항의조차 못 하는 처지를 보여 주는 사례다.' }],
+    plans: [{ name: '소금으로 곡식 구하기', id: 'guanshanhai', what: '동해의 소금을 형양의 곡식과 바꾼다.', why: '두 군대의 양식 마련', needs: '소금, 상로, 염인', gain: '군사들', burden: '아직 정해지지 않음', steps: [{ who: '장비', did: '요구', text: '양식을 구할 방안' }, { who: '정 선생', did: '인용한 고사', text: '관산해·통어염' }, { who: '소군', did: '속으로 떠올림', text: '소금과 곡식의 교환' }], done: '아직 아무것도 시행되지 않았다.' }] };
+  const LOG = { time: '건안 2년 봄', here: '서주', areas: [
+    { area: '서주', holders: [{ name: '유비', how: '실제 장악', at: '하비', sure: true }], officers: [{ name: '유비', title: '서주목(작중)', coop: ['정 선생'] }], deFacto: [{ name: '유비', coop: [] }], stationed: [{ name: '여포', where: '소패', why: '유비가 군량을 대는 손님 군대' }], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 군량을 대고 여포군이 소패에 주둔', evidence: '吃着咱们的军粮' },
+    { area: '연주', holders: [{ name: '조조', how: '불분명', sure: false }], note: '완성 전투를 치렀다는 언급뿐', evidence: '曹操宛城一战' }],
+    people: [{ name: '유비', subs: ['장비'], backers: [], evidence: '大哥' }], unclear: ['여포가 유비에게 주는 반대급부는 확인되지 않음'] };
+  const reply = text => {
+    if (/Reply with OK/.test(text)) return 'OK';
+    if (/"people":\[\{"name":"인물 이름"/.test(text)) return '```json\n' + JSON.stringify(COMM) + '\n```';
+    if (/"areas":\[\{"area"/.test(text)) return JSON.stringify(LOG);
+    if (/"x":"쉬운 풀이"/.test(text)) return JSON.stringify({ x: '장비가 소패 군사들 먹을 것까지 대는데 그쪽이 소가죽값도 안 준다고 화를 낸다.', t: [{ k: '백안랑', c: '삼국지', m: '은혜를 모르는 사람' }] });
+    if (/\[고른 글\]/.test(text)) return '“우리가 소패 군사들 먹을 것까지 대고 있는데, 그 사람들은 우리 상인들한테 소가죽값도 제대로 안 줘요.”';
+    return 'OK';
+  };
+  const handlers = {};
+  const ctxObj = {
+    chat, extensionSettings: {}, saveSettingsDebounced() {}, saveChatDebounced() {}, getCurrentChatId: () => 'test-chat',
+    eventSource: { on(t, f) { (handlers[t] = handlers[t] || []).push(f); } },
+    eventTypes: { CHARACTER_MESSAGE_RENDERED: 'cmr', CHAT_CHANGED: 'cc', CHAT_COMPLETION_PROMPT_READY: 'ccpr', GENERATE_AFTER_COMBINE_PROMPTS: 'gacp' },
+    ConnectionManagerRequestService: {
+      getSupportedProfiles: () => [{ id: 'cheap', name: '저가 프로필' }, { id: 'broken', name: '고장난 프로필' }],
+      sendRequest: async (id, msgs, max) => {
+        window.__calls.push({ via: id, sys: msgs[0].content, prompt: msgs[1].content, max });
+        if (id === 'broken') throw new Error('502 Bad Gateway');
+        return { content: reply(msgs[1].content) };
+      },
+    },
+    generateRawData: async o => { window.__calls.push({ via: 'MAIN', sys: o.systemPrompt, prompt: o.prompt }); return { text: reply(o.prompt) }; },
+    extractMessageFromData: d => d.text,
+    generateRaw: async () => { window.__calls.push({ via: 'MAINRAW' }); return 'OK'; },
+    extensionPrompts: { '1_memory': { value: '요약: 유비는 하비에서 서주를 다스리고, 패한 여포를 소패에 머물게 하며 군량을 대고 있다.' } },
+  };
+  window.__ctx = ctxObj;
+  window.SillyTavern = { getContext: () => ctxObj };
+</script>
+<script type="module" src="../index.js"></script>
+</body>
+</html>

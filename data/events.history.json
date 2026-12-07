@@ -1,0 +1,4253 @@
+[
+  {
+    "id": "h-184-yellow-turbans",
+    "year": 184,
+    "month": 2,
+    "when": "중평 원년 봄 2월",
+    "name": "장각과 황건 세력의 봉기",
+    "summary": "거록 출신 장각의 여러 방(方)이 함께 일어났다. 한 조정과 지역별 황건 집단이 충돌하면서 각지에서 군사를 모았다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "황건 세력",
+        "object": "봉기",
+        "place": "거록과 여러 주",
+        "note": "장각을 중심으로 한 여러 집단이 동시에 거병했다. 봉기 지역 전체가 하나의 지배 구역이 된 것은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권8 효영제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷8",
+        "locator": "중평 원년 봄 2월, 거록 장각과 36방 봉기 기사"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 1
+  },
+  {
+    "id": "h-189-emperor-xian",
+    "year": 189,
+    "month": 9,
+    "when": "중평 6년 가을 9월",
+    "name": "동탁이 소제를 폐하고 헌제를 세우다",
+    "summary": "낙양 조정의 군권을 쥔 동탁이 소제 유변을 폐하고 진류왕 유협을 황제로 세웠다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "유협",
+        "object": "후한 황제",
+        "place": "낙양",
+        "note": "진류왕에서 즉위한 인물이 헌제다."
+      },
+      {
+        "kind": "control",
+        "subject": "낙양 조정",
+        "object": "동탁",
+        "place": "낙양",
+        "note": "후한의 황제가 따로 있는 가운데 동탁이 폐립을 주도했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "중평 6년 9월, 진류왕 즉위"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "동탁전, 소제 폐위와 헌제 옹립"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 2
+  },
+  {
+    "id": "h-190-coalition",
+    "year": 190,
+    "month": 1,
+    "when": "초평 원년 봄 정월",
+    "name": "관동의 여러 군이 원소를 맹주로 추대하다",
+    "summary": "산동의 주·군 책임자들이 동탁을 상대로 군사를 일으키고 원소를 맹주로 삼았다. 조조도 거병해 이들과 합류했다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "원소",
+        "object": "관동의 반동탁 연합군",
+        "place": "관동",
+        "note": "여러 군이 원소를 맹주로 추대했다. 각 군의 소유 영토와 지휘권을 원소에게 넘긴 사건은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 원년 봄 정월, 각 군의 거병과 주둔"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 동탁 토벌 연합의 맹주"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 3
+  },
+  {
+    "id": "h-190-changan",
+    "year": 190,
+    "month": 2,
+    "when": "초평 원년 2월 천도, 3월 황제 장안 도착",
+    "name": "동탁이 한 조정을 장안으로 옮기다",
+    "summary": "동탁이 수도를 옮기고 낙양 인구를 관중으로 이주시켰다. 황제가 장안에 들어간 뒤에도 동탁 본인이 낙양 인근에 남아 있던 기간이 있었다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "후한 조정",
+        "object": "장안 천도",
+        "place": "장안",
+        "note": "새 수도는 장안이며 동탁 개인의 주둔지는 별도다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "초평 원년 2월 천도, 3월 장안 도착"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 원년 봄, 동탁의 천도와 낙양 소각"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 4
+  },
+  {
+    "id": "h-190-liu-biao-jing",
+    "year": 190,
+    "month": null,
+    "when": "초평 원년, 월 미상. 형주에 기반을 세운 과정은 부임 이후의 일",
+    "name": "유표가 형주자사로 부임해 형주의 인사들과 기반을 세우다",
+    "summary": "새 형주자사 유표는 군사를 앞세워 바로 부임하기 어려워 의성에 들어갔다. 괴월과 채모 등 현지 인물과 의논해 양양을 중심으로 세력을 굳혔다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "유표",
+        "object": "형주자사",
+        "place": "형주",
+        "note": "이 단계의 직함은 자사다. 이후 별도로 형주목에 임명됐다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "괴월·채모",
+        "object": "유표",
+        "place": "의성·양양",
+        "note": "부임한 유표가 해당 지역의 두 인물에게 도움을 청했다."
+      },
+      {
+        "kind": "control",
+        "subject": "양양",
+        "object": "유표",
+        "place": "형주 양양",
+        "note": "유표가 이곳을 형주의 주요 거점으로 삼았다. 남양군의 원술 세력까지 곧바로 취한 것이 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권74하 유표열전",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷74下",
+        "locator": "유표전, 초평 원년 형주자사 임명과 의성의 괴월·채모"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "유표전과 주인 『전략』, 형주 기반 확립"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 5
+  },
+  {
+    "id": "h-191-jizhou",
+    "year": 191,
+    "month": 7,
+    "when": "초평 2년 가을 7월",
+    "name": "원소가 한복에게서 기주를 넘겨받다",
+    "summary": "공손찬 남하로 압박받던 한복이 기주를 원소에게 내주었다. 원소는 발해의 한 세력에서 기주를 기반으로 경쟁하는 군웅이 되었다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "기주",
+        "object": "원소",
+        "place": "기주",
+        "note": "한복의 주도권을 이어받았다. 이후 공손찬과 다툰 접경지는 별도다."
+      },
+      {
+        "kind": "office",
+        "subject": "원소",
+        "object": "기주목",
+        "place": "기주",
+        "note": "기주를 맡은 뒤 주의 관속과 군사를 바탕으로 세력을 확대했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 2년 가을 7월"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 한복의 기주 양도와 저수의 진언"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 6
+  },
+  {
+    "id": "h-192-dong-zhuo",
+    "year": 192,
+    "month": 4,
+    "when": "초평 3년 여름 4월",
+    "name": "왕윤과 여포가 동탁을 제거하다",
+    "summary": "여포가 왕윤의 계획에 가담해 동탁을 죽였고, 사도 왕윤이 상서 일을 총괄하며 조정을 맡았다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "장안 조정",
+        "object": "왕윤",
+        "place": "장안",
+        "note": "동탁 사후 조정 업무를 총괄했다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "여포",
+        "object": "왕윤",
+        "place": "장안",
+        "note": "동탁 제거에 함께했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "초평 3년 4월 신사, 동탁 주살과 왕윤의 녹상서사"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 3년 여름 4월"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 7
+  },
+  {
+    "id": "h-192-li-guo",
+    "year": 192,
+    "month": 6,
+    "when": "초평 3년 여름 6월",
+    "name": "이각·곽사 등이 장안을 함락하다",
+    "summary": "동탁의 옛 부장들이 장안을 점령했다. 왕윤은 살해되고 여포는 달아났다. 헌제는 그대로 황제였다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "장안 조정",
+        "object": "이각·곽사 등",
+        "place": "장안",
+        "note": "번조·장제 등 동탁의 옛 부장들이 함께 군사를 일으켰다."
+      },
+      {
+        "kind": "state",
+        "subject": "왕윤",
+        "object": "사망",
+        "place": "장안",
+        "note": "이각이 왕윤을 죽였다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "초평 3년 5월 거병, 6월 장안 함락과 왕윤 피살"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 3년, 이각 등이 조정을 장악하고 여포가 무관으로 탈출한 대목"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 8
+  },
+  {
+    "id": "h-192-qingzhou-army",
+    "year": 192,
+    "month": null,
+    "when": "초평 3년, 연주 인수 뒤 겨울에 항복 병력 수용",
+    "name": "조조가 연주를 맡고 청주병을 얻다",
+    "summary": "연주자사 유대가 청주 황건군과 싸우다 죽자 포신과 주 관리들이 조조를 맞아들였다. 조조는 항복한 황건 병력 중 정예를 선발했다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조조",
+        "object": "연주목을 맡음",
+        "place": "연주",
+        "note": "지역 세력이 영입해 주 업무를 맡겼다. 조정의 정식 임명은 195년이다."
+      },
+      {
+        "kind": "support",
+        "subject": "포신과 연주의 관리들",
+        "object": "조조",
+        "place": "연주",
+        "note": "동군으로 찾아가 조조에게 연주를 맡아 달라고 했다."
+      },
+      {
+        "kind": "service",
+        "subject": "청주병",
+        "object": "조조",
+        "place": "연주",
+        "note": "항복한 청주 황건 병력에서 선발한 군대다. 청주 땅의 점령과 구별한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 3년, 유대 사망·포신의 영입·겨울 청주병 편성"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 9
+  },
+  {
+    "id": "h-193-yuan-shu-huainan",
+    "year": 193,
+    "month": 3,
+    "when": "초평 4년 봄 3월. 헌제기의 회남 거점 확보 계월",
+    "name": "원술이 남양 방면에서 회남으로 기반을 옮기다",
+    "summary": "유표가 원술의 보급을 차단했고 원술은 조조에게 패해 구강 방면으로 물러났다. 원술은 회남에 자리 잡고 수춘을 중심 거점으로 삼았다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "수춘",
+        "object": "원술",
+        "place": "회남 수춘",
+        "note": "회남 정권의 중심 거점이 됐다. 황제 자칭은 197년의 일이다."
+      },
+      {
+        "kind": "control",
+        "subject": "회남",
+        "object": "원술",
+        "place": "회남",
+        "note": "193년의 세력 이동으로 취한 기반이며 양주 전역은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "초평 4년 3월, 원술이 회남을 근거지로 삼은 기사"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 4년 봄, 원술의 패전과 구강으로의 이동"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원술전, 회남으로 물러나 수춘을 거점으로 삼은 대목"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 10
+  },
+  {
+    "id": "h-193-xuzhou-invasion",
+    "year": 193,
+    "month": null,
+    "when": "초평 4년 가을, 월 미상",
+    "name": "조조가 도겸의 서주를 공격하다",
+    "summary": "조조가 서주를 공격해 여러 성을 함락했다. 도겸이 여전히 군과 성을 지켰고 서주를 둘러싼 전쟁은 이듬해에도 이어졌다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "서주",
+        "object": "조조·도겸 교전",
+        "place": "서주",
+        "note": "조조의 공격과 일부 성의 함락이다. 서주 전체의 지배자가 바뀌었다는 기록은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "초평 4년 가을 및 흥평 원년 봄·여름"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 도겸의 구원 요청과 유비의 참전"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 11
+  },
+  {
+    "id": "h-194-ma-teng-han-sui",
+    "year": 194,
+    "month": 3,
+    "when": "흥평 원년 봄 3월",
+    "name": "마등과 한수가 장평관에서 패해 양주로 돌아가다",
+    "summary": "마등이 장안 세력에 맞서자 한수가 군을 이끌고 나와 합류했다. 곽사·번조 등이 이들을 물리쳤다. 이 전투의 공조를 양주 전역에 걸친 하나의 정권으로 확대할 수는 없다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "마등",
+        "object": "한수",
+        "place": "장평관",
+        "note": "이각 측과 싸울 때 한수가 마등 편에 가담했다."
+      },
+      {
+        "kind": "station",
+        "subject": "마등·한수",
+        "object": "양주 방면으로 후퇴",
+        "place": "장평관·양주(涼州)",
+        "note": "패한 뒤 돌아간 방향이다. 두 세력의 영지를 한 덩어리로 표시하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "흥평 원년 3월, 곽사·번조와의 전투"
+      },
+      {
+        "title": "후한서 권72 동탁열전",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷72",
+        "locator": "동탁전, 장평관 전투와 양주 후퇴"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 12
+  },
+  {
+    "id": "h-194-yan-revolt",
+    "year": 194,
+    "month": null,
+    "when": "흥평 원년 여름, 조조의 두 번째 서주 원정 중",
+    "name": "장막과 진궁이 여포를 연주로 맞아들이다",
+    "summary": "조조가 서주로 나간 틈에 연주의 여러 군현이 여포에게 호응했다. 견성·범·동아는 조조 쪽에 남았고 여포는 복양에 주둔했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "복양",
+        "object": "여포",
+        "place": "연주 복양",
+        "note": "여포가 주둔하며 조조와 다툰 거점."
+      },
+      {
+        "kind": "control",
+        "subject": "견성",
+        "object": "조조",
+        "place": "연주 견성",
+        "note": "순욱·정욱 등이 방어했다."
+      },
+      {
+        "kind": "support",
+        "subject": "장막·진궁",
+        "object": "여포",
+        "place": "연주",
+        "note": "여포를 맞아들여 조조에게 맞섰다."
+      },
+      {
+        "kind": "station",
+        "subject": "여포",
+        "object": "복양",
+        "place": "연주",
+        "note": "견성을 함락하지 못하고 서쪽의 복양에 주둔했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "흥평 원년 여름 장막·진궁의 반란과 세 현의 수비"
+      },
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전 및 장막전, 연주의 여포 영입"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 13
+  },
+  {
+    "id": "h-194-liu-bei-xu",
+    "year": 194,
+    "month": null,
+    "when": "흥평 원년, 도겸 사후. 월 미상",
+    "name": "도겸 사후 유비가 서주를 맡다",
+    "summary": "도겸의 유지에 따라 미축이 주 사람들을 이끌고 소패의 유비를 맞이했다. 진등과 북해상 공융도 유비에게 서주를 맡으라고 권했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "서주",
+        "object": "유비",
+        "place": "서주",
+        "note": "도겸 사망 뒤 지역의 추대로 주를 맡았다."
+      },
+      {
+        "kind": "support",
+        "subject": "미축과 그가 이끈 주 사람들",
+        "object": "유비",
+        "place": "서주",
+        "note": "도겸의 유지를 받들어 유비를 맞이했다. 서주 상인 전체로 확대할 근거는 없다."
+      },
+      {
+        "kind": "support",
+        "subject": "진등",
+        "object": "유비",
+        "place": "서주",
+        "note": "서주 인수를 직접 권했다."
+      },
+      {
+        "kind": "support",
+        "subject": "공융",
+        "object": "유비",
+        "place": "북해·서주",
+        "note": "유비에게 인수를 권한 외부 인사이며 서주 주둔 장수가 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "흥평 원년 말, 도겸의 죽음과 유비의 계승"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 미축·진등·공융의 추대와 영서주"
+      },
+      {
+        "title": "삼국지 권38 촉서 미축전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷38",
+        "locator": "미축전, 소패에서 유비를 맞은 대목"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 14
+  },
+  {
+    "id": "h-194-yi-liu-zhang",
+    "year": 194,
+    "month": null,
+    "when": "흥평 원년, 월 미상",
+    "name": "유장이 유언 사후 익주를 이어받다",
+    "summary": "유언이 죽자 익주의 고위 관리 조위(趙韙) 등이 유장을 추대했다. 조정도 유장에게 익주목을 맡겼다. 한중에서 장로가 독자적으로 세운 지배 기반과 유장의 익주목 직함은 별도로 볼 필요가 있다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "익주",
+        "object": "유장",
+        "place": "익주",
+        "note": "유언 사후 주의 통치권을 이었다. 한중 등 실효 지배가 다른 곳은 별도로 판별한다."
+      },
+      {
+        "kind": "office",
+        "subject": "유장",
+        "object": "익주목",
+        "place": "익주",
+        "note": "조정의 조서로 익주목을 겸했다."
+      },
+      {
+        "kind": "support",
+        "subject": "조위(趙韙) 등 익주의 관리",
+        "object": "유장",
+        "place": "익주",
+        "note": "당시 승계를 지지한 집단으로, 이후의 관계는 달라질 수 있다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권31 촉서 유이목전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷31",
+        "locator": "유언·유장전, 흥평 원년 유언 사망과 조위 등의 추대"
+      },
+      {
+        "title": "삼국지 권8 위서 장로전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷08",
+        "locator": "유언 사후 유장과 장로가 갈라지고 장로가 한중에 할거한 경위. 결별한 월은 기록하지 않는다."
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 15
+  },
+  {
+    "id": "h-195-lu-bu-flees",
+    "year": 195,
+    "month": null,
+    "when": "흥평 2년 여름 정도 전투 이후, 8월 옹구 포위 이전",
+    "name": "연주에서 밀려난 여포가 유비에게 의탁하다",
+    "summary": "조조가 정토와 여러 현을 되찾자 여포가 동쪽으로 유비에게 갔다. 장막도 여포를 따랐다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "정도",
+        "object": "조조",
+        "place": "연주 정도(定陶)",
+        "note": "여포를 격파한 뒤 성을 취했다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "여포",
+        "object": "유비",
+        "place": "서주",
+        "note": "패한 여포를 유비가 받아들였다. 여포군 자체의 존재와 항구적인 상하 관계는 구별한다."
+      },
+      {
+        "kind": "service",
+        "subject": "장막",
+        "object": "여포",
+        "place": "연주에서 동쪽",
+        "note": "장막이 여포를 따랐고 동생 장초는 옹구를 지켰다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "흥평 2년 여름 정도 함락·여포의 동분 및 8월 옹구 포위"
+      },
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 유비에게 의탁한 대목"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 16
+  },
+  {
+    "id": "h-195-sun-ce-crosses",
+    "year": 195,
+    "month": null,
+    "when": "흥평 2년. 손책전 배송지주 인용 『강표전』 계년, 월 미상",
+    "name": "손책이 장강을 건너 유요의 기반을 밀어내다",
+    "summary": "원술의 허락을 받은 손책이 장강 남쪽으로 진출해 우저 등 거점을 차지했다. 유요가 곡아에서 물러나면서 손씨의 강동 기반이 생겼다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "곡아",
+        "object": "손책",
+        "place": "단양군 곡아",
+        "note": "유요의 치소였던 곡아에 손책이 들어갔다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "손책",
+        "object": "원술",
+        "place": "역양·강동",
+        "note": "당시 원술의 허락 아래 동쪽으로 출병했다. 훗날 오나라 영역을 이 시점에 소급하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권46 오서 손책전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷46",
+        "locator": "손책전, 역양 출발과 우저·곡아 전후. 주인 『강표전』의 흥평 2년"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 17
+  },
+  {
+    "id": "h-195-cao-yan-appointment",
+    "year": 195,
+    "month": 10,
+    "when": "흥평 2년 겨울 10월 임명, 12월 옹구 함락",
+    "name": "조정이 조조를 연주목에 임명하다",
+    "summary": "헌제가 조조를 연주목에 임명했다. 군사적으로는 장초가 옹구에서 저항했으며 12월에 그 성이 무너졌다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조조",
+        "object": "연주목",
+        "place": "연주",
+        "note": "192년 연주 인사들의 추대와 달리 조정이 임명한 시점이다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "흥평 2년 10월 천자의 임명 및 12월 옹구 함락"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 18
+  },
+  {
+    "id": "h-196-lu-bu-takes-xiapi",
+    "year": 196,
+    "month": null,
+    "when": "건안 원년. 같은 해 음력 6월 학맹 반란 때는 이미 여포가 하비를 장악했다.",
+    "name": "여포가 장비가 지키던 하비를 차지하다",
+    "summary": "유비가 원술을 상대하러 나간 동안 여포가 하비를 기습했다. 유비는 광릉 방면으로 물러났다. 여포가 내세운 서주 관직 명칭은 기록마다 다르다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "하비",
+        "object": "여포",
+        "place": "서주 하비",
+        "note": "유비군이 지키던 성을 여포가 차지했다."
+      },
+      {
+        "kind": "control",
+        "subject": "서주",
+        "object": "여포",
+        "place": "서주",
+        "note": "하비를 거점으로 주의 주도권을 잡았다. 서주 내 모든 군현을 직접 지배했다는 뜻은 아니다."
+      },
+      {
+        "kind": "office",
+        "subject": "여포",
+        "object": "서주자사 자칭",
+        "place": "서주",
+        "note": "『삼국지』 여포전 본문은 서주자사, 『자치통감』 권62는 서주목 자칭으로 적는다. 조정의 임명을 뜻하지 않는다."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "해서",
+        "place": "광릉군 해서",
+        "note": "여포의 하비 장악 뒤 병력을 옮겼다."
+      },
+      {
+        "kind": "support",
+        "subject": "미축",
+        "object": "유비",
+        "place": "광릉군 해서",
+        "note": "미축은 자신의 집에 속한 사람 2천과 재물을 군자로 내놓았다."
+      },
+      {
+        "kind": "station",
+        "subject": "장비",
+        "object": "하비 수비 실패 후 철수",
+        "place": "서주 하비",
+        "note": "유비 측의 수비 임무였고 여포의 하비 장악 이후 그 임무는 끝났다. 다음 주둔지는 이 기사로 확정할 수 없다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 하비 기습·자칭 서주자사, 주인 『영웅기』의 6월 학맹 반란"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 유비의 원술 대치와 하비 상실"
+      },
+      {
+        "title": "삼국지 권38 촉서 미축전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷38",
+        "locator": "미축전, 건안 원년 해서에서의 후원"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 원년 5항, 소패 주둔과 서주목 자칭"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 19
+  },
+  {
+    "id": "h-196-liubei-xiaopei",
+    "year": 196,
+    "month": null,
+    "when": "건안 원년, 하비 상실 뒤. 월 미상",
+    "name": "유비가 여포와 화해하고 소패에 주둔하다",
+    "summary": "유비가 여포에게 돌아오자 여포가 소패에 주둔하도록 했다. 이어 원술의 장수 기령이 유비를 공격하자 여포가 개입해 양군을 물러나게 했다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "소패",
+        "place": "소패",
+        "note": "여포의 허용 아래 군사를 다시 모았다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "여포",
+        "object": "유비",
+        "place": "소패",
+        "note": "원술 세력이 북쪽까지 이어져 자신을 에워쌀 것을 우려해 유비와 기령의 충돌을 중재했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 유비의 소패 주둔과 기령·유비 사이의 중재"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 유비가 소패로 돌아온 기사"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 원년 5항 및 15항"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 20
+  },
+  {
+    "id": "h-196-xu-court",
+    "year": 196,
+    "month": null,
+    "when": "건안 원년 가을. 『후한서』는 8월 천도, 『삼국지』 무제기는 9월 동행으로 기록",
+    "name": "조조가 헌제를 맞아 한 조정이 허로 옮겨가다",
+    "summary": "헌제가 낙양에 돌아온 뒤 조조가 조정을 호위하고 허로 옮겼다. 이후 조조가 조정의 관작과 명령을 매개로 군웅과 교섭할 기반을 얻었다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "후한 조정",
+        "object": "허 천도",
+        "place": "허현",
+        "note": "한 조정의 소재지가 바뀌었다. 이 시점의 지명은 허현이다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "동소",
+        "object": "조조",
+        "place": "낙양·허",
+        "note": "조조에게 허로 천도할 것을 권했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 원년 7월 낙양 환도와 9월 동행"
+      },
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 원년 8월 경신 허 천도"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 21
+  },
+  {
+    "id": "h-196-tuntian",
+    "year": 196,
+    "month": null,
+    "when": "건안 원년. 시행한 달 미상",
+    "name": "조조가 허 일대에서 둔전을 시작하다",
+    "summary": "전란 중 군량이 부족해지자 조조가 조지(棗祗)·한호 등의 의견을 받아들였다. 민간인을 모아 허 일대에서 경작시키고 전농관을 두는 제도로 이어졌다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "조조 세력",
+        "object": "둔전 시행",
+        "place": "허 일대",
+        "note": "식량 조달 제도의 변화로, 새 영토를 점령한 사건은 아니다."
+      },
+      {
+        "kind": "office",
+        "subject": "임준",
+        "object": "전농중랑장",
+        "place": "허 일대",
+        "note": "식량 생산을 전담하는 관직을 맡았다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 원년 말, 조지·한호의 둔전 제안과 주인 『위서』"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 원년 14항, 조지와 임준의 직책"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 22
+  },
+  {
+    "id": "h-196-liu-cao",
+    "year": 196,
+    "month": null,
+    "when": "건안 원년, 소패 주둔·중재 이후. 월 미상",
+    "name": "유비가 여포의 공격을 피해 조조에게 의탁하다",
+    "summary": "유비의 병력이 늘자 여포가 공격했다. 조조는 유비를 예주목으로 대우하고 군량과 병력을 보태 여포에게 맞서게 했다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "조조",
+        "place": "허·패 일대",
+        "note": "유비가 여포에게 패해 의탁하고 조조의 군사 지원을 받았다."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "예주목",
+        "place": "예주",
+        "note": "조조가 맡긴 관직이다. 예주 전역을 유비가 점령한 것으로 처리하지 않는다."
+      },
+      {
+        "kind": "support",
+        "subject": "조조",
+        "object": "유비",
+        "place": "패 일대",
+        "note": "패에서 흩어진 병력을 모을 수 있게 식량과 병력을 주었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 여포의 공격 및 조조가 예주목으로 삼아 병량을 보탠 대목"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 원년 15항에 이 일을 배열"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 23
+  },
+  {
+    "id": "h-197-wancheng",
+    "year": 197,
+    "month": 1,
+    "when": "건안 2년 봄 정월",
+    "name": "완성에서 장수가 조조를 기습하고 조앙·전위가 죽다",
+    "summary": "완에 이른 조조에게 항복했던 장수(張繡)가 조조의 진영을 공격했다. 조조가 무음으로 물러나고 장수는 양(穰)으로 가 유표와 연합했다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "조조",
+        "object": "무음",
+        "place": "남양군 무음",
+        "note": "기습 뒤 흩어진 군사를 수습해 물러났다."
+      },
+      {
+        "kind": "station",
+        "subject": "장수",
+        "object": "양현",
+        "place": "남양군 양(穰)",
+        "note": "무음에서 패한 뒤 양으로 물러났다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "장수",
+        "object": "유표",
+        "place": "남양·형주",
+        "note": "장수가 양으로 가 유표와 연합했다."
+      },
+      {
+        "kind": "state",
+        "subject": "조앙",
+        "object": "사망",
+        "place": "완 전투",
+        "note": "무제기 본문에 조앙의 전사가 기록된다. 말을 내주었다는 구체적 일화는 주에 인용된 『세어』에 나온다."
+      },
+      {
+        "kind": "state",
+        "subject": "전위",
+        "object": "사망",
+        "place": "완 전투",
+        "note": "조조의 진영을 지키다 죽었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 2년 봄 정월, 완·무음·양 및 주인 『세어』"
+      },
+      {
+        "title": "삼국지 권18 위서 전위전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷18",
+        "locator": "전위전, 장수의 기습 때 전사한 대목"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 2년 정월, 완 전투와 무음 후퇴"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 24
+  },
+  {
+    "id": "h-197-yuan-shu-emperor",
+    "year": 197,
+    "month": null,
+    "when": "건안 2년 봄. 헌제기는 계절만 확정",
+    "name": "원술이 회남에서 황제를 칭하다",
+    "summary": "수춘을 기반으로 삼은 원술이 독자적으로 천자임을 내세웠다. 여포와 혼인으로 연결하려 했으나 진규가 여포를 설득해 혼인을 철회시켰다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "원술 세력",
+        "object": "황제 자칭",
+        "place": "회남·수춘",
+        "note": "후한 조정의 승인 없이 원술 자신이 칭제했다."
+      },
+      {
+        "kind": "state",
+        "subject": "원술·여포의 혼인 교섭",
+        "object": "결렬",
+        "place": "수춘·하비",
+        "note": "혼인을 약속하고 딸을 보냈다가 돌려세웠다. 지속된 동맹으로 보지 않는다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "진규",
+        "object": "여포",
+        "place": "서주",
+        "note": "원술과의 혼인을 철회하도록 설득했다. 진규가 원술을 지지한 것으로 읽지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 2년 봄, 원술 자칭천자"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원술전, 수춘과 참칭 기사"
+      },
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 원술의 사자 한윤과 진규의 설득"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 25
+  },
+  {
+    "id": "h-197-yuan-shao-four-provinces",
+    "year": 197,
+    "month": 3,
+    "when": "건안 2년 봄 3월. 대장군 직함을 받는 경위에는 기록 차이가 있다.",
+    "name": "원소가 대장군으로 네 주를 감독한다는 명의를 얻다",
+    "summary": "『자치통감』은 조정이 공융에게 원소를 대장군으로 임명하고 기·청·유·병 네 주를 함께 감독하게 했다고 적는다. 이때 유주 역경의 공손찬은 아직 살아 있었다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "원소",
+        "object": "대장군·기청유병 사주 겸독",
+        "place": "기주·청주·유주·병주",
+        "note": "『자치통감』의 조서 기록. 『후한서』 헌제기는 같은 달 원소가 스스로 대장군이 되었다고 적는다. 네 주 전체를 자동으로 점령 처리하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 2년 3월 4항, 공융에게 절을 주어 원소를 대장군·사주 겸독에 임명한 대목."
+      },
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 2년 3월 원소의 대장군 자임 및 건안 4년 3월 역경 공략."
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 26
+  },
+  {
+    "id": "h-197-chen-deng-guangling",
+    "year": 197,
+    "month": null,
+    "when": "건안 2년, 여포·원술의 혼인 교섭 결렬 뒤. 월 미상",
+    "name": "진등이 광릉태수가 되고 조조의 내응 요청을 받다",
+    "summary": "여포의 사자로 허에 간 진등은 조조에게 여포의 실정을 말하고 광릉태수에 임명됐다. 여포가 원한 서주목 직함은 이때 얻지 못했다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "진등",
+        "object": "광릉태수",
+        "place": "광릉군",
+        "note": "허에서 조조를 만난 뒤 임명됐다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "진등",
+        "object": "조조",
+        "place": "서주·광릉",
+        "note": "조조는 진등에게 병력을 비밀리에 모아 안에서 호응하도록 당부했다."
+      },
+      {
+        "kind": "office",
+        "subject": "여포",
+        "object": "좌장군",
+        "place": "서주",
+        "note": "조정 사신의 좌장군 임명과 여포가 청한 서주목을 구별한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 한윤 송치·진등의 허 방문·광릉태수 임명"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 2년, 원술 칭제 및 여포와 진규·진등 관련 기사"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 27
+  },
+  {
+    "id": "h-198-xiaopei-falls",
+    "year": 198,
+    "month": 9,
+    "when": "건안 3년 가을 9월, 『영웅기』 및 『자치통감』의 계월",
+    "name": "고순 등이 패성을 함락하고 유비가 달아나다",
+    "summary": "여포가 원술 쪽과 다시 통하고 유비에게 군사를 보냈다. 고순·장료 등이 패성을 함락하며 유비는 피신했고, 구원하러 온 조조의 장수 하후돈도 패했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "소패",
+        "object": "여포",
+        "place": "패성(소패)",
+        "note": "고순 등이 여포를 위해 성을 함락했다."
+      },
+      {
+        "kind": "service",
+        "subject": "고순",
+        "object": "여포",
+        "place": "소패",
+        "note": "유비를 공격한 여포 휘하의 장수."
+      },
+      {
+        "kind": "service",
+        "subject": "장료",
+        "object": "여포",
+        "place": "소패",
+        "note": "공격에 동행했다는 기록은 배송지주 인용 『영웅기』 및 『자치통감』에서 확인된다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 건안 3년 고순의 패 공략"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전 배송지주 인용 『영웅기』, 건안 3년 9월"
+      },
+      {
+        "title": "자치통감 권62 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+        "locator": "건안 3년 4항"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 28
+  },
+  {
+    "id": "h-198-xiapi-falls",
+    "year": 198,
+    "month": 12,
+    "when": "건안 3년 겨울 12월, 헌제기 계유일. 후한 역법",
+    "name": "하비 함락으로 여포의 독립 세력이 무너지다",
+    "summary": "조조가 유비와 함께 하비의 여포를 포위했다. 하비가 항복하면서 여포·진궁·고순이 죽고, 장료는 병사들을 이끌고 조조에게 항복했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "하비",
+        "object": "조조",
+        "place": "서주 하비",
+        "note": "여포의 마지막 주요 거점이 조조에게 넘어갔다."
+      },
+      {
+        "kind": "control",
+        "subject": "서주",
+        "object": "조조",
+        "place": "서주",
+        "note": "여포의 정권이 무너지고 조조 진영이 서주 주도권을 차지했다. 지역별 위임 통치는 별도다."
+      },
+      {
+        "kind": "service",
+        "subject": "장료",
+        "object": "조조",
+        "place": "하비",
+        "note": "여포 휘하에서 조조 휘하로 옮겨 중랑장에 임명되고 관내후 작위를 받았다."
+      },
+      {
+        "kind": "state",
+        "subject": "여포",
+        "object": "사망",
+        "place": "하비",
+        "note": "여포를 수장으로 한 독립 세력 종료."
+      },
+      {
+        "kind": "state",
+        "subject": "진궁",
+        "object": "사망",
+        "place": "하비",
+        "note": "여포 진영의 모사가 붙잡혀 죽었다."
+      },
+      {
+        "kind": "state",
+        "subject": "고순",
+        "object": "사망",
+        "place": "하비",
+        "note": "여포 휘하의 고순이 붙잡혀 죽었다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "조조",
+        "place": "하비",
+        "note": "함께 여포를 포위했다. 유비는 포위전 뒤 허로 돌아갔다."
+      },
+      {
+        "kind": "support",
+        "subject": "진등",
+        "object": "조조",
+        "place": "광릉·하비",
+        "note": "광릉태수 진등이 여포를 협공한 공으로 복파장군이 더해졌다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 3년 12월 계유 여포 주살"
+      },
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "여포전, 하비 패망과 진궁·고순의 죽음"
+      },
+      {
+        "title": "삼국지 권17 위서 장료전·장합전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+        "locator": "장료전, 부하를 이끌고 항복·중랑장·관내후"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 조조와 하비 포위 및 허 귀환"
+      },
+      {
+        "title": "삼국지 권7 위서 여포전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷07",
+        "locator": "진등이 여포를 양쪽에서 견제한 공으로 복파장군이 된 기사."
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 29
+  },
+  {
+    "id": "h-199-yijing",
+    "year": 199,
+    "month": 3,
+    "when": "건안 4년 봄 3월",
+    "name": "원소가 역경을 함락하고 공손찬 세력을 무너뜨리다",
+    "summary": "역경이 함락되고 공손찬이 죽으면서 유주의 주요 경쟁 세력이 사라졌다. 원소가 황하 이북에서 우위를 굳혔다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "역경",
+        "object": "원소",
+        "place": "유주 역경",
+        "note": "공손찬의 마지막 요새를 함락했다."
+      },
+      {
+        "kind": "state",
+        "subject": "공손찬",
+        "object": "사망",
+        "place": "역경",
+        "note": "그의 독립 세력이 무너졌다. 요동까지 원소가 직접 지배했다는 뜻은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 4년 3월, 원소의 역경 공략"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 공손찬과의 싸움 및 역경 함락"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 30
+  },
+  {
+    "id": "h-199-yuan-shu-dies",
+    "year": 199,
+    "month": 6,
+    "when": "건안 4년 여름 6월",
+    "name": "원술이 죽고 회남의 독자 세력이 해체되다",
+    "summary": "원술이 북쪽으로 이동하려 했으나 길이 막혔고 도중에 병사했다. 원술이 거느렸던 사람과 부대는 여러 곳으로 흩어졌다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "원술",
+        "object": "사망",
+        "place": "회남",
+        "note": "원술 개인이 세운 황제 권력의 종말이다. 그 땅을 단일 후계자가 일괄 승계했다고 기록하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 4년 6월, 원술 사망"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원술전, 북행 실패와 죽음·잔여 세력의 행방"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 4년, 유비·주령을 보내 원술을 가로막은 기사"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 31
+  },
+  {
+    "id": "h-199-xiapi-liu-again",
+    "year": 199,
+    "month": null,
+    "when": "건안 4년, 원술이 죽은 뒤. 사건이 일어난 월 미상",
+    "name": "유비가 차주를 죽이고 서주에서 독자적으로 거병하다",
+    "summary": "조조가 원술을 막기 위해 보낸 유비가 서주자사 차주를 죽였다. 관우에게 하비를 맡기고 자신은 소패로 돌아갔다. 동해의 창희와 여러 군현이 호응했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "하비",
+        "object": "유비",
+        "place": "서주 하비",
+        "note": "차주가 죽고 유비가 관우에게 성을 지키게 했다."
+      },
+      {
+        "kind": "control",
+        "subject": "소패",
+        "object": "유비",
+        "place": "소패",
+        "note": "유비가 돌아가 거점으로 삼았다."
+      },
+      {
+        "kind": "station",
+        "subject": "관우",
+        "object": "하비",
+        "place": "서주 하비",
+        "note": "유비 휘하로 성을 맡았다."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "소패",
+        "place": "소패",
+        "note": "관우를 남긴 뒤 본인은 소패로 돌아갔다."
+      },
+      {
+        "kind": "support",
+        "subject": "창희와 여러 군현",
+        "object": "유비",
+        "place": "동해·서주 일대",
+        "note": "동해의 창희가 돌아서고 군현들이 호응했다."
+      },
+      {
+        "kind": "state",
+        "subject": "차주",
+        "object": "사망",
+        "place": "서주",
+        "note": "조조 측 서주자사가 유비에게 살해됐다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 차주 주살·관우의 하비 수비·창희 등의 호응"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 4년, 차주 사망 뒤 유비가 패에 주둔"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 32
+  },
+  {
+    "id": "h-199-zhang-xiu-submits",
+    "year": 199,
+    "month": 11,
+    "when": "건안 4년 겨울 11월",
+    "name": "완성의 옛 적 장수가 조조에게 귀순하다",
+    "summary": "원소와 조조가 대치하는 사이 장수가 군사를 이끌고 조조에게 항복했다. 197년 전투 때의 적대 관계가 이 시점에 달라졌다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "장수",
+        "object": "조조",
+        "place": "남양·조조 진영",
+        "note": "군사를 이끌고 귀순해 열후에 봉해졌다. 이전의 유표와의 연합을 그대로 현 시점의 관계로 이어 쓰지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 4년 11월, 장수의 무리 단위 항복"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 33
+  },
+  {
+    "id": "h-199-lujiang-yuzhang",
+    "year": 199,
+    "month": null,
+    "when": "건안 4년 원술 사후의 원정. 사선 전투는 음력 12월이며 여강 점령·예장 귀부의 정확한 월은 각각 확정하지 않는다.",
+    "name": "손책이 여강의 완성을 빼앗고 예장의 화흠을 받아들이다",
+    "summary": "여강태수 유훈이 자리를 비운 사이 손책과 주유가 완성(皖城)을 점령했다. 유훈은 조조에게 달아났다. 손책은 예장태수 화흠이 맞아들인 예장까지 영향력을 넓히고, 예장에서 여릉군을 나눴다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "완성(皖城)",
+        "object": "손책",
+        "place": "여강군 완현",
+        "note": "유훈의 주요 거점. 197년 조조와 장수가 싸운 남양의 완성(宛城)과 다른 곳이다."
+      },
+      {
+        "kind": "control",
+        "subject": "예장군",
+        "object": "손책",
+        "place": "강동·예장",
+        "note": "화흠이 손책을 맞아들였다. 이어 여릉군이 예장에서 분리됐다."
+      },
+      {
+        "kind": "office",
+        "subject": "이술",
+        "object": "여강태수",
+        "place": "여강군 완현",
+        "note": "손책이 태수로 천거하고 완성을 지킬 병력을 줬다."
+      },
+      {
+        "kind": "office",
+        "subject": "손분(孫賁)",
+        "object": "예장태수",
+        "place": "예장군",
+        "note": "여릉을 분리한 뒤 남은 예장군의 태수."
+      },
+      {
+        "kind": "office",
+        "subject": "손보",
+        "object": "여릉태수",
+        "place": "여릉군",
+        "note": "손분의 아우이며 새로 나눈 여릉군을 맡았다."
+      },
+      {
+        "kind": "service",
+        "subject": "유훈",
+        "object": "조조",
+        "place": "여강에서 북쪽으로",
+        "note": "여강태수 유훈이 손책에게 패한 뒤 소수의 사람을 거느리고 조조에게 갔다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권46 오서 손책전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷46",
+        "locator": "원술 사후 여강 기습과 유훈의 귀순. 배송지주 『강표전』의 완성·이술 기사, 『오록』의 사선 전투 12월 표문."
+      },
+      {
+        "title": "삼국지 권13 위서 화흠전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷13",
+        "locator": "예장태수 화흠이 손책을 영접한 대목."
+      },
+      {
+        "title": "자치통감 권63 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷063",
+        "locator": "건안 4년 유훈·완성·사선 원정, 이어지는 화흠의 영접과 손분·손보 임명."
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 34
+  },
+  {
+    "id": "h-200-liu-defeated",
+    "year": 200,
+    "month": 1,
+    "when": "건안 5년 봄 정월",
+    "name": "조조가 유비를 격파하고 하비를 되찾다",
+    "summary": "유비가 원소에게 몸을 의탁했고 조조에게 공격받은 하비의 관우는 잠시 조조에게 들어갔다. 이후 관우는 유비에게 되돌아갔다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "하비",
+        "object": "조조",
+        "place": "서주 하비",
+        "note": "관우가 지키던 하비가 조조 쪽으로 넘어갔다."
+      },
+      {
+        "kind": "control",
+        "subject": "소패",
+        "object": "조조",
+        "place": "소패",
+        "note": "유비 정권이 동쪽에서 패해 기존 거점을 잃었다."
+      },
+      {
+        "kind": "control",
+        "subject": "서주",
+        "object": "조조",
+        "place": "서주",
+        "note": "유비의 거병을 평정하고 하비를 되찾았다."
+      },
+      {
+        "kind": "service",
+        "subject": "관우",
+        "object": "조조",
+        "place": "하비",
+        "note": "일시적으로 조조 휘하에 있다가 유비에게 돌아갔다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "원소",
+        "place": "청주·기주",
+        "note": "원담의 마중을 받아 원소에게 갔고 병력이 차차 모였다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 5년 정월, 유비 동정과 하비에서의 관우 항복"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 원담과 원소의 영접"
+      },
+      {
+        "title": "삼국지 권36 촉서 관우전·장비전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+        "locator": "관우전, 조조에게 붙잡혀 후대받은 기사"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 35
+  },
+  {
+    "id": "h-200-sun-quan",
+    "year": 200,
+    "month": 4,
+    "when": "건안 5년 여름 4월. 손책전 배송지주 인용 손성의 계월",
+    "name": "손책이 죽고 손권이 강동을 잇다",
+    "summary": "손책이 죽기 전 손권에게 일을 맡겼다. 장소와 주유 등이 손권을 도와 손씨 정권의 지휘를 이어갔다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "강동의 손씨 영지",
+        "object": "손권",
+        "place": "강동",
+        "note": "손책 시절 확보한 영지를 이었다. 당시 오 황제는 아니다."
+      },
+      {
+        "kind": "support",
+        "subject": "장소·주유",
+        "object": "손권",
+        "place": "강동",
+        "note": "손책 사후 후계자인 손권을 보좌했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권46 오서 손책전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷46",
+        "locator": "손책전 건안 5년 및 주인 손성의 『이동평』(4월에 해를 입었다는 기사)"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+        "locator": "오주전, 손책의 유언과 장소·주유의 보좌"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 36
+  },
+  {
+    "id": "h-200-guan-yu-returns",
+    "year": 200,
+    "month": null,
+    "when": "건안 5년, 음력 4월 백마 전투의 공을 세운 뒤. 귀환 월 미상",
+    "name": "관우가 조조를 떠나 유비에게 돌아가다",
+    "summary": "백마에서 안량을 죽여 조조에게 공을 세운 뒤 관우가 유비에게 돌아갔다. 유비는 이 시기 원소 진영과 연결돼 있었다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "관우",
+        "object": "유비",
+        "place": "원소 진영의 유비",
+        "note": "조조가 내린 상을 봉해 두고 유비에게 귀환했다. 이동 경로의 소설적 세부는 이 기록의 근거로 사용하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 5년 4월 백마 전투"
+      },
+      {
+        "title": "삼국지 권36 촉서 관우전·장비전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷36",
+        "locator": "관우전, 안량 참수 후 조조와 작별한 대목"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 관우가 돌아온 기사"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 37
+  },
+  {
+    "id": "h-200-guandu",
+    "year": 200,
+    "month": 10,
+    "when": "건안 5년 겨울 10월의 결전",
+    "name": "관도에서 조조가 원소군을 격파하다",
+    "summary": "원소군의 군량이 무너지고 원소가 황하 북쪽으로 물러났다. 원소의 모사 허유, 원소 휘하 장수 장합·고람이 이 과정에서 조조에게 갔다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "허유",
+        "object": "조조",
+        "place": "관도",
+        "note": "원소 진영을 떠나 조조에게 군량 집결지 정보를 주었다."
+      },
+      {
+        "kind": "service",
+        "subject": "장합",
+        "object": "조조",
+        "place": "관도",
+        "note": "관도 전투 중 원소군에서 조조군으로 옮겼다."
+      },
+      {
+        "kind": "service",
+        "subject": "고람",
+        "object": "조조",
+        "place": "관도",
+        "note": "장합과 함께 원소 진영을 떠났다."
+      },
+      {
+        "kind": "state",
+        "subject": "원소 세력",
+        "object": "관도 패전",
+        "place": "관도·황하",
+        "note": "원소는 북쪽으로 물러났다. 업과 기주가 곧바로 조조에게 넘어간 것은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 5년 10월, 허유 귀순과 관도 승리"
+      },
+      {
+        "title": "삼국지 권17 위서 장료전·장합전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷17",
+        "locator": "장합전, 관도에서 조조에게 귀순한 기사"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 관도 패배와 하북 귀환"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 38
+  },
+  {
+    "id": "h-201-xinye",
+    "year": 201,
+    "month": null,
+    "when": "건안 6년, 가을 조조가 여남 방면에 나선 뒤. 신야 주둔의 월 미상",
+    "name": "유비가 유표에게 의탁하고 신야에 주둔하다",
+    "summary": "유표가 유비를 손님으로 맞아 병력을 더해 주고 신야에 주둔시켰다. 형주 인사들 가운데 유비를 따르는 이들이 생겼지만 형주 지배권은 유표에게 있었다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "신야",
+        "place": "형주 신야",
+        "note": "유표의 지원으로 주둔했다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유표",
+        "object": "유비",
+        "place": "형주",
+        "note": "유표가 객으로 영접하고 병력을 보탰다."
+      },
+      {
+        "kind": "support",
+        "subject": "유비에게 모인 형주의 호걸들",
+        "object": "유비",
+        "place": "형주",
+        "note": "선주전은 이들이 차차 늘었다고 기록한다. 형주 호족 전체의 지지를 뜻하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+        "locator": "선주전, 미축·손건의 연락, 유표의 상빈 대우와 신야 주둔"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 6년 9월 이후 여남 및 유비의 유표 의탁"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 39
+  },
+  {
+    "id": "h-202-yuan-shao-dies",
+    "year": 202,
+    "month": 5,
+    "when": "건안 7년 여름 5월",
+    "name": "원소 사망 뒤 원상과 원담의 세력이 갈라지다",
+    "summary": "원소가 죽자 어린 아들 원상이 뒤를 이었다. 원담은 거기장군을 자칭하고 여양에 주둔했다. 하북이 통째로 조조에게 넘어가지는 않았다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "업",
+        "object": "원상",
+        "place": "기주 업",
+        "note": "원소의 중심 기반을 이었다."
+      },
+      {
+        "kind": "station",
+        "subject": "원담",
+        "object": "여양",
+        "place": "기주 여양",
+        "note": "원상과 별도의 병력을 거느리고 주둔했다."
+      },
+      {
+        "kind": "office",
+        "subject": "원담",
+        "object": "거기장군 자칭",
+        "place": "여양",
+        "note": "조정이 임명한 직함으로 처리하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 7년 여름 5월 원소 사망과 형제의 분립"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 심배 등의 원상 옹립"
+      },
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 7년 5월 경술 원소 사망"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 40
+  },
+  {
+    "id": "h-204-ye",
+    "year": 204,
+    "month": 8,
+    "when": "건안 9년 가을 8월",
+    "name": "업이 함락되고 조조가 기주의 중심을 장악하다",
+    "summary": "장기간의 포위 끝에 업이 함락됐다. 원상은 물러나고 조조가 기주목을 맡았다. 원담 및 원희가 거느린 지역은 별개였다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "업",
+        "object": "조조",
+        "place": "기주 업",
+        "note": "원씨의 중심 거점이 조조에게 넘어갔다."
+      },
+      {
+        "kind": "control",
+        "subject": "기주",
+        "object": "조조",
+        "place": "기주",
+        "note": "주의 중심을 차지했다. 다른 원씨 군대가 활동하는 개별 군현은 따로 본다."
+      },
+      {
+        "kind": "office",
+        "subject": "조조",
+        "object": "기주목",
+        "place": "기주",
+        "note": "헌제기는 이 해 8월 기주 평정과 기주목 겸임을 함께 적는다."
+      },
+      {
+        "kind": "service",
+        "subject": "고간",
+        "object": "조조",
+        "place": "병주",
+        "note": "원소가 병주목을 맡겼던 고간이 업 함락 뒤 조조에게 항복했다."
+      },
+      {
+        "kind": "office",
+        "subject": "고간",
+        "object": "병주자사",
+        "place": "병주",
+        "note": "조조가 항복한 고간을 자사로 삼았다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 9년 8월 무인"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 9년 업 함락과 기주목 인수"
+      },
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 원상의 업 상실과 원담의 움직임"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 11년 고간전 회고: 원소가 병주목을 맡김, 업 함락 때 고간이 귀순하고 자사가 됨."
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 41
+  },
+  {
+    "id": "h-205-nanpi",
+    "year": 205,
+    "month": 1,
+    "when": "건안 10년 봄 정월",
+    "name": "조조가 남피에서 원담을 격파하다",
+    "summary": "원담이 남피에서 패해 죽었다. 원희와 원상은 요서의 오환 세력에게 피신했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "남피",
+        "object": "조조",
+        "place": "발해군 남피",
+        "note": "원담의 거점이 무너졌다."
+      },
+      {
+        "kind": "state",
+        "subject": "원담",
+        "object": "사망",
+        "place": "남피",
+        "note": "거기장군을 자칭했던 원담이 전사했다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "원상·원희",
+        "object": "요서 오환",
+        "place": "요서",
+        "note": "뒤이어 오환에게 피신했다. 요동을 원씨 땅으로 표시할 근거는 없다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권6 위서 동탁·원소·원술·유표전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+        "locator": "원소전, 건안 10년 정월 남피와 원희·원상의 피난"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 10년 정월 남피 공략"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 42
+  },
+  {
+    "id": "h-205-gao-gan-revolts",
+    "year": 205,
+    "month": 10,
+    "when": "건안 10년 겨울 10월",
+    "name": "병주의 고간이 조조에게 반기를 들다",
+    "summary": "조조의 병주자사였던 고간이 거병하고 상당태수를 붙잡아 호관을 지켰다. 조조는 악진과 이전 등을 보냈다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "호관",
+        "object": "고간",
+        "place": "병주 상당군 호관",
+        "note": "거병한 고간의 수비 거점으로, 이듬해 조조에게 넘어갔다."
+      },
+      {
+        "kind": "state",
+        "subject": "고간·조조의 관계",
+        "object": "결렬",
+        "place": "병주",
+        "note": "업 함락 때 귀순했던 고간이 반기를 들었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 10년 겨울 귀군 기사에 이은 고간 반란·호관 항거 및 건안 11년 정월 원정."
+      },
+      {
+        "title": "자치통감 권64 한기",
+        "url": "https://www.shidianguji.com/zh/book/SBCK029/chapter/SBCK029_212",
+        "locator": "건안 10년 겨울 10월. 고간이 병주로 반란을 일으켜 호관을 지킨 시점."
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 43
+  },
+  {
+    "id": "h-206-bingzhou",
+    "year": 206,
+    "month": 3,
+    "when": "건안 11년 봄 3월",
+    "name": "고간의 병주 항거가 무너지다",
+    "summary": "원소의 외조카 고간이 병주에서 다시 조조에게 저항했지만 호관이 함락됐다. 고간은 달아나다 죽었다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "호관",
+        "object": "조조",
+        "place": "병주 상당군 호관",
+        "note": "고간을 상대로 병주의 요충지를 점령했다."
+      },
+      {
+        "kind": "state",
+        "subject": "고간",
+        "object": "사망",
+        "place": "상락",
+        "note": "병주에서의 항거가 끝나고 도주 중 살해됐다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 10년 고간 반란·11년 3월 호관 함락과 상락에서 사망"
+      },
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 11년 3월, 고간 패배와 인용 『전론』의 상락 기사"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 44
+  },
+  {
+    "id": "h-207-white-wolf",
+    "year": 207,
+    "month": 8,
+    "when": "건안 12년 가을 8월",
+    "name": "조조가 백랑산에서 오환을 격파하다",
+    "summary": "조조군이 오환과 원씨 잔여 병력을 격파하고 답돈이 전사했다. 살아남은 원상·원희는 요동태수 공손강에게 달아났다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "답돈",
+        "object": "사망",
+        "place": "백랑산·유성 방면",
+        "note": "오환 지배자 가운데 답돈이 전사했다."
+      },
+      {
+        "kind": "station",
+        "subject": "원상·원희",
+        "object": "요동",
+        "place": "요동",
+        "note": "패전 뒤 공손강에게 피신했다. 요동의 지배권을 얻었다는 뜻은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 12년 8월 백랑산·유성, 원씨 형제의 요동 도주"
+      },
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 12년 8월, 유성에서의 오환 패배"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 45
+  },
+  {
+    "id": "h-207-gongsun-kang",
+    "year": 207,
+    "month": null,
+    "when": "건안 12년 가을~겨울, 백랑산 전투 뒤. 『후한서』는 11월, 무제기는 9월 귀군 단락",
+    "name": "공손강이 요동으로 달아난 원씨 형제를 죽이다",
+    "summary": "요동태수 공손강이 원상·원희를 죽이고 수급을 조조에게 보냈다. 공손강이 요동을 직접 다스리는 관계 자체는 그와 별개다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "원상",
+        "object": "사망",
+        "place": "요동",
+        "note": "공손강에게 피살되어 원상 정권이 끝났다."
+      },
+      {
+        "kind": "state",
+        "subject": "원희",
+        "object": "사망",
+        "place": "요동",
+        "note": "원상과 함께 피살됐다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+        "locator": "건안 12년 9월 회군 단락, 공손강이 수급을 보낸 기록"
+      },
+      {
+        "title": "후한서 권9 효헌제기",
+        "url": "https://zh.wikisource.org/wiki/後漢書/卷9",
+        "locator": "건안 12년 11월, 공손강이 원상·원희를 살해"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 46
+  },
+  {
+    "id": "h-207-longzhong",
+    "year": 207,
+    "month": null,
+    "when": "건안 12년으로 계년. 회견 월 미상",
+    "name": "유비가 제갈량을 찾아 천하 형세를 묻다",
+    "summary": "서서의 추천을 받은 유비가 제갈량을 찾아 만났다. 제갈량은 형주와 익주를 확보하고 손권과 협력하는 구상을 제시했다. 아직 유비가 두 주를 차지한 시점은 아니다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "제갈량",
+        "object": "유비",
+        "place": "형주",
+        "note": "유비의 청을 받아들여 보좌했다."
+      },
+      {
+        "kind": "support",
+        "subject": "서서",
+        "object": "제갈량",
+        "place": "형주",
+        "note": "유비에게 제갈량을 추천했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권35 촉서 제갈량전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷35",
+        "locator": "제갈량전 본문, 서서의 추천·세 차례 방문과 형주·익주 구상"
+      },
+      {
+        "title": "자치통감 권65 한기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷065",
+        "locator": "건안 12년, 유비와 제갈량 회견 기사"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 47
+  },
+  {
+    "id": "h-0208-liubiao",
+    "year": 208,
+    "month": 8,
+    "when": "건안 13년 음력 8월",
+    "name": "유표 사망과 유종의 계승",
+    "summary": "유표가 죽고 둘째 아들 유종이 양양을 거점으로 뒤를 이었다. 유비는 번에 따로 주둔했다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "유종",
+        "object": "유표 세력 계승",
+        "place": "양양",
+        "note": "양양을 거점으로 유표의 자리를 이었다."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "번",
+        "place": "형주 번",
+        "note": "유표 사망 당시의 주둔지."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 13년 가을 유표 사망 기사"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "유표 사망과 유종의 항복"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 48
+  },
+  {
+    "id": "h-0208-changban",
+    "year": 208,
+    "month": 9,
+    "when": "건안 13년 음력 9월",
+    "name": "유종의 항복과 장판의 패주",
+    "summary": "유종이 조조에게 항복했다. 당양 장판에서 유비가 패해 하구로 피하고 유기와 합류했다. 조조는 강릉에 진입했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "양양",
+        "object": "조조",
+        "place": "형주 양양",
+        "note": "유종의 항복 뒤 조조가 확보했다."
+      },
+      {
+        "kind": "control",
+        "subject": "강릉",
+        "object": "조조",
+        "place": "남군 강릉",
+        "note": "강릉까지 진군해 점유했다."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "하구",
+        "place": "강하 하구",
+        "note": "장판에서 패한 뒤 유기와 합류했다."
+      },
+      {
+        "kind": "office",
+        "subject": "문빙",
+        "object": "강하태수",
+        "place": "강하",
+        "note": "조조가 임명했다. 강하 전체를 단독 지배했다는 뜻은 아니다."
+      },
+      {
+        "kind": "service",
+        "subject": "문빙",
+        "object": "조조",
+        "place": "형주",
+        "note": "유표 휘하에서 조조에 귀속되며 기존 병력을 이끌었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 13년 9월 유종의 항복과 강릉 진군"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "양양·장판·하구로 이어지는 이동"
+      },
+      {
+        "title": "삼국지 권36 촉서 관장마황조전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷36",
+        "locator": "장비전·조운전, 장판"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 49
+  },
+  {
+    "id": "h-0208-red-cliffs",
+    "year": 208,
+    "month": null,
+    "when": "건안 13년 겨울. 무제기는 12월 기사에 잇고 자치통감은 12월 합비 기사 앞에 배치한다.",
+    "name": "적벽에서 손권·유비 연합이 조조를 물리침",
+    "summary": "주유와 정보가 손권의 병력을 이끌고 유비와 합세했다. 황개의 건의를 받아들인 연합군이 승리하고 조조는 북쪽으로 물러났다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "손권",
+        "place": "적벽",
+        "note": "조조에 맞서 연합했다."
+      },
+      {
+        "kind": "service",
+        "subject": "주유",
+        "object": "손권",
+        "place": "적벽",
+        "note": "손권 측의 지휘관. 정보와 함께 병력을 이끌었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 13년 겨울 적벽"
+      },
+      {
+        "title": "삼국지 권54 오서 주유·노숙·여몽전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷54",
+        "locator": "주유전, 적벽 전투와 황개의 건의"
+      },
+      {
+        "title": "자치통감 권65 한기",
+        "url": "https://zh.wikisource.org/zh-hant/資治通鑑/卷065",
+        "locator": "건안 13년 겨울, 적벽 전투와 뒤따르는 합비 기사"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 50
+  },
+  {
+    "id": "h-0208-southern-jing",
+    "year": 208,
+    "month": null,
+    "when": "적벽 전투 뒤부터 이듬해까지의 정리. 개별 군의 항복 월은 미상. 208은 사건을 찾기 위한 시작 연도.",
+    "name": "적벽 뒤 유비가 형주 남쪽 네 군을 확보",
+    "summary": "유비가 남하해 무릉·장사·계양·영릉을 확보했다. 적벽 승리 때 남군 강릉까지 함께 넘어간 것으로 계산할 수 없다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "무릉군",
+        "object": "유비",
+        "place": "형주 무릉군",
+        "note": "적벽 이후 유비의 남방 진출로 확보."
+      },
+      {
+        "kind": "control",
+        "subject": "장사군",
+        "object": "유비",
+        "place": "형주 장사군",
+        "note": "적벽 이후 유비의 남방 진출로 확보."
+      },
+      {
+        "kind": "control",
+        "subject": "계양군",
+        "object": "유비",
+        "place": "형주 계양군",
+        "note": "적벽 이후 유비의 남방 진출로 확보."
+      },
+      {
+        "kind": "control",
+        "subject": "영릉군",
+        "object": "유비",
+        "place": "형주 영릉군",
+        "note": "적벽 이후 유비의 남방 진출로 확보."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "적벽 뒤 남정사군(南征四郡), 네 태수 열거"
+      },
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 13년 적벽 뒤 강남 제군 확보 기사"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 51
+  },
+  {
+    "id": "h-0209-jiangling",
+    "year": 209,
+    "month": null,
+    "when": "건안 14년. 조인이 강릉에서 철수한 달 미상.",
+    "name": "조인 철수와 주유의 강릉 주둔",
+    "summary": "주유와 조인이 장기간 대치한 뒤 조인이 물러났다. 손권은 주유를 남군태수로 삼았다. 유비는 공안을 근거지로 삼았다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "강릉",
+        "object": "손권",
+        "place": "남군 강릉",
+        "note": "조인의 철수 후 주유가 주둔했다."
+      },
+      {
+        "kind": "office",
+        "subject": "주유",
+        "object": "남군태수",
+        "place": "남군",
+        "note": "손권이 임명했다."
+      },
+      {
+        "kind": "station",
+        "subject": "주유",
+        "object": "강릉",
+        "place": "남군 강릉",
+        "note": "남군을 다스리는 거점."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "공안",
+        "place": "형주 공안",
+        "note": "강남에 설치한 유비 세력의 근거지."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "건안 14년 주유와 조인의 대치"
+      },
+      {
+        "title": "자치통감 권66 한기",
+        "url": "https://zh.wikisource.org/zh-hant/資治通鑑/卷066",
+        "locator": "건안 14년 말 강릉·공안의 배치"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 52
+  },
+  {
+    "id": "h-0210-jiaozhou",
+    "year": 210,
+    "month": null,
+    "when": "건안 15년 보즐 파견 이후",
+    "name": "사섭 형제가 손권의 교주자사 보즐의 지휘를 받음",
+    "summary": "손권이 보즐을 교주자사로 보냈다. 사섭 일가가 그 지휘를 받아들이자 손권은 사섭에게 좌장군을 더했다. 현지 통치 기반이 사씨에게 남아 있던 관계다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "보즐",
+        "object": "교주자사",
+        "place": "교주",
+        "note": "손권이 임명했다."
+      },
+      {
+        "kind": "service",
+        "subject": "사섭",
+        "object": "손권",
+        "place": "교지군",
+        "note": "새 교주자사에게 복종했다. 현지 세력 기반은 유지했다."
+      },
+      {
+        "kind": "office",
+        "subject": "사섭",
+        "object": "좌장군",
+        "place": "교지군",
+        "note": "손권이 더한 장군 칭호."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권49 오서 사섭전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷49",
+        "locator": "사섭전 건안 15년 교주자사 보즐의 부임과 사섭 형제"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 53
+  },
+  {
+    "id": "h-0210-zhouyu-lusu",
+    "year": 210,
+    "month": null,
+    "when": "건안 15년. 주유 사망과 형주 대여 관련 기사, 월 미상.",
+    "name": "주유 사망 뒤 노숙이 병력을 잇고 손권이 유비에 형주 땅을 빌려줌",
+    "summary": "손권은 노숙의 건의를 받아들여 유비와 함께 조조를 견제하기로 했다. 강릉을 포함한 남군 일대의 세력 변화를 앞뒤 기록으로 연결할 수 있다. 이때 빌려준 모든 현의 목록은 전하지 않는다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "손권",
+        "object": "유비",
+        "place": "형주",
+        "note": "노숙의 건의로 형주 땅을 빌려주고 함께 조조를 견제했다."
+      },
+      {
+        "kind": "service",
+        "subject": "노숙",
+        "object": "손권",
+        "place": "강동",
+        "note": "주유가 이끌던 병력을 넘겨받았다."
+      },
+      {
+        "kind": "station",
+        "subject": "노숙",
+        "object": "육구",
+        "place": "형주 육구",
+        "note": "한창태수로 육구에 주둔했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권54 오서 주유·노숙·여몽전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷54",
+        "locator": "노숙전, 주유 사후 병력 승계와 차형주"
+      },
+      {
+        "title": "자치통감 권66 한기",
+        "url": "https://zh.wikisource.org/zh-hant/資治通鑑/卷066",
+        "locator": "건안 15년 주유 사망·노숙 승계·정보(程普) 전임 기사"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 20년 형주 재분할에서 남군의 귀속 확인"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 54
+  },
+  {
+    "id": "h-0211-tong-pass",
+    "year": 211,
+    "month": 9,
+    "when": "건안 16년 음력 9월 위남 결전",
+    "name": "조조가 동관·위남에서 마초·한수 연합을 격파",
+    "summary": "마초와 한수 등이 이끈 관중 연합군이 패해 물러났다. 뒤에도 서방에서 저항이 이어졌다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "마초",
+        "object": "한수",
+        "place": "관중",
+        "note": "이때 조조에 맞선 연합의 주요 인물."
+      },
+      {
+        "kind": "control",
+        "subject": "동관",
+        "object": "조조",
+        "place": "관중 동관",
+        "note": "동관·위수 방면을 돌파. 이 승리로 양주 전역이 바로 귀속된 것은 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 16년 9월 관중 제장과의 결전"
+      },
+      {
+        "title": "자치통감 권66 한기",
+        "url": "https://zh.wikisource.org/zh-hant/資治通鑑/卷066",
+        "locator": "건안 16년 9월부터 12월 관중 전후 처리"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 55
+  },
+  {
+    "id": "h-0211-liubei-enters-yi",
+    "year": 211,
+    "month": null,
+    "when": "건안 16년, 입촉과 가맹 주둔",
+    "name": "유장이 유비를 맞아들이고 유비가 가맹에 주둔",
+    "summary": "유장은 장로를 상대할 목적으로 유비를 불러들였다. 유비는 군사를 이끌고 들어가 가맹에 머물렀고, 형주에는 제갈량과 관우 등을 남겼다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "가맹",
+        "place": "익주 가맹",
+        "note": "유장의 초청으로 주둔. 익주 전체의 지배권은 아직 유장에게 있다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "유장",
+        "object": "유비",
+        "place": "익주",
+        "note": "장로에 대응하기 위해 병력과 물자를 제공했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 16년 법정의 영접·부의 회합·가맹 주둔"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 56
+  },
+  {
+    "id": "h-0214-chengdu",
+    "year": 214,
+    "month": null,
+    "when": "건안 19년 여름 낙성 함락 후 성도 포위·항복. 항복 월 미상.",
+    "name": "유장 항복과 유비의 성도 장악",
+    "summary": "유장이 성도를 내주고 유비가 익주목을 맡았다. 유장의 옛 신하들도 유비 휘하에서 자리를 얻었다. 한중은 이때 장로의 영역이었다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "성도",
+        "object": "유비",
+        "place": "익주 성도",
+        "note": "유장이 항복했다."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "익주목",
+        "place": "익주",
+        "note": "성도 접수 뒤 익주목을 맡았다."
+      },
+      {
+        "kind": "service",
+        "subject": "황권",
+        "object": "유비",
+        "place": "익주",
+        "note": "유장이 쓰던 인물로 새 정권에서 중용됐다."
+      },
+      {
+        "kind": "service",
+        "subject": "법정",
+        "object": "유비",
+        "place": "익주",
+        "note": "유비가 핵심 모사로 삼았다."
+      },
+      {
+        "kind": "service",
+        "subject": "마초",
+        "object": "유비",
+        "place": "익주",
+        "note": "성도 접수 뒤 유비의 주요 장수로 기록됐다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 19년 여름 성도 항복과 인사"
+      },
+      {
+        "title": "삼국지 권8 위서 장로전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷08",
+        "locator": "장로전, 한중 할거와 건안 20년 조조의 정벌"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 57
+  },
+  {
+    "id": "h-0215-nanzheng",
+    "year": 215,
+    "month": 7,
+    "when": "건안 20년 음력 7월",
+    "name": "조조군이 남정에 들어가 한중의 중심지를 확보",
+    "summary": "양평관을 잃은 장로가 파중으로 달아나자 조조군이 남정에 들어갔다. 장로의 정식 귀순은 그해 11월이다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "남정",
+        "object": "조조",
+        "place": "한중 남정",
+        "note": "장로가 떠난 뒤 조조군이 부고를 접수했다."
+      },
+      {
+        "kind": "station",
+        "subject": "장로",
+        "object": "파중",
+        "place": "파중",
+        "note": "남정에서 벗어나 아직 독자적으로 잔여 세력을 거느렸다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 20년 가을 7월 양평·남정"
+      },
+      {
+        "title": "삼국지 권8 위서 장로전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷08",
+        "locator": "장로전, 양평 패배와 파중 도피"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 58
+  },
+  {
+    "id": "h-0215-jing-partition",
+    "year": 215,
+    "month": null,
+    "when": "건안 20년, 조조가 한중에 들어간 소식 이후",
+    "name": "손권과 유비가 형주 여섯 군의 귀속에 합의",
+    "summary": "장사·강하·계양은 손권 쪽, 남군·영릉·무릉은 유비 쪽으로 나누어 양측의 대치를 풀었다. 북부 조조군의 거점은 이 합의의 대상 밖에 있었다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "유비",
+        "object": "손권",
+        "place": "형주",
+        "note": "양측이 맞섰던 지역의 경계를 다시 합의했다."
+      },
+      {
+        "kind": "control",
+        "subject": "장사군",
+        "object": "손권",
+        "place": "형주 장사군",
+        "note": "두 진영 사이의 분할 합의. 상대로부터 실제 인수한 현의 전수 목록은 아니다."
+      },
+      {
+        "kind": "control",
+        "subject": "강하군의 손·유 교섭 지역",
+        "object": "손권",
+        "place": "형주 강하군의 손·유 교섭 지역",
+        "note": "두 진영 사이의 분할 합의. 상대로부터 실제 인수한 현의 전수 목록은 아니다."
+      },
+      {
+        "kind": "control",
+        "subject": "계양군",
+        "object": "손권",
+        "place": "형주 계양군",
+        "note": "두 진영 사이의 분할 합의. 상대로부터 실제 인수한 현의 전수 목록은 아니다."
+      },
+      {
+        "kind": "control",
+        "subject": "남군의 손·유 교섭 지역",
+        "object": "유비",
+        "place": "형주 남군의 손·유 교섭 지역",
+        "note": "두 진영 사이의 분할 합의. 상대로부터 실제 인수한 현의 전수 목록은 아니다."
+      },
+      {
+        "kind": "control",
+        "subject": "영릉군",
+        "object": "유비",
+        "place": "형주 영릉군",
+        "note": "두 진영 사이의 분할 합의. 상대로부터 실제 인수한 현의 전수 목록은 아니다."
+      },
+      {
+        "kind": "control",
+        "subject": "무릉군",
+        "object": "유비",
+        "place": "형주 무릉군",
+        "note": "두 진영 사이의 분할 합의. 상대로부터 실제 인수한 현의 전수 목록은 아니다."
+      },
+      {
+        "kind": "control",
+        "subject": "강릉",
+        "object": "유비",
+        "place": "남군 강릉",
+        "note": "유비 측 남군의 중심 거점. 이후 219년 강릉에서 관우군의 가족·보급 기반이 넘어간다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 20년 분형주(分荊州) 기사"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "익양 대치, 제갈근의 왕래와 화의"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 59
+  },
+  {
+    "id": "h-0215-zhanglu",
+    "year": 215,
+    "month": 11,
+    "when": "건안 20년 음력 11월",
+    "name": "장로가 남은 병력과 함께 조조에게 귀순",
+    "summary": "장로는 파중에서 잔여 세력을 거느리고 조조에게 항복했다. 한중의 거점을 빼앗긴 7월과 인물의 귀순 시점이 다르다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "장로",
+        "object": "조조",
+        "place": "한중·파중",
+        "note": "잔여 세력을 데리고 귀순했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 20년 11월 장로의 귀순"
+      },
+      {
+        "title": "삼국지 권8 위서 장로전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷08",
+        "locator": "장로전, 남정 함락 뒤 귀순과 봉작"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 60
+  },
+  {
+    "id": "h-0216-king-wei",
+    "year": 216,
+    "month": 5,
+    "when": "건안 21년 음력 5월",
+    "name": "헌제가 조조의 작위를 위왕으로 올림",
+    "summary": "조조가 후한의 위왕이 됐다. 이 시점에는 아직 헌제가 재위하고 있었다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조조",
+        "object": "위왕",
+        "place": "위 왕국",
+        "note": "후한 황제가 위공의 작위를 올렸다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 21년 여름 5월 위왕 진작"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 61
+  },
+  {
+    "id": "h-0219-dingjun",
+    "year": 219,
+    "month": 1,
+    "when": "건안 24년 음력 정월",
+    "name": "정군산 전투에서 하후연 전사",
+    "summary": "유비가 황충을 내보내 하후연군을 격파했다. 조조군이 한중에서 철수한 것은 이 전투 뒤의 일이다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "하후연",
+        "object": "전사",
+        "place": "한중 정군산",
+        "note": "조조 측 한중 지휘관을 더 이상 현역 장수로 표시하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 24년 정월 기사 뒤 하후연 전사, 3월 조조 진군"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 24년 봄 정군산 황충·하후연 기사"
+      },
+      {
+        "title": "삼국지 권36 촉서 관장마황조전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷36",
+        "locator": "황충전, 정군산"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 62
+  },
+  {
+    "id": "h-0219-hanzhong",
+    "year": 219,
+    "month": 5,
+    "when": "건안 24년 음력 5월 조조 철수",
+    "name": "조조가 철수하고 유비가 한중을 확보",
+    "summary": "조조가 한중에서 장안으로 돌아가자 유비가 한중을 장악했다. 정군산의 승리를 한중 전체의 즉시 이양으로 당겨 잡지 않는다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "한중",
+        "object": "유비",
+        "place": "한중",
+        "note": "조조가 군을 거두고 유비가 확보했다."
+      },
+      {
+        "kind": "control",
+        "subject": "남정",
+        "object": "유비",
+        "place": "한중 남정",
+        "note": "한중 중심지의 귀속이 유비로 바뀌었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 24년 5월 장안 귀환"
+      },
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 24년 여름 유비가 한중을 차지함"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 63
+  },
+  {
+    "id": "h-0219-hanzhong-king",
+    "year": 219,
+    "month": null,
+    "when": "건안 24년 가을",
+    "name": "유비가 한중왕이 됨",
+    "summary": "유비의 신하들이 표를 올렸고 유비가 한중왕 자리에 올랐다. 조조의 위 왕국과 유비의 한중 왕국을 이 시기 황제국으로 부르지 않는다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "한중왕",
+        "place": "한중",
+        "note": "신하들의 추대와 한 황제 앞으로 올린 표문이 전한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 24년 가을 한중왕 추대와 표문"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 64
+  },
+  {
+    "id": "h-0219-fan",
+    "year": 219,
+    "month": 8,
+    "when": "건안 24년 음력 8월",
+    "name": "관우가 우금을 사로잡고 번성을 포위",
+    "summary": "관우가 우금의 병력을 제압하고 조인이 지키는 번성을 포위했다. 번성은 뒤에 서황의 구원으로 포위가 풀렸다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "번성",
+        "object": "조조",
+        "place": "형주 번성",
+        "note": "관우군이 포위했으나 조인이 성을 지켰다."
+      },
+      {
+        "kind": "state",
+        "subject": "우금",
+        "object": "포로",
+        "place": "번성 전선",
+        "note": "관우군에 붙잡혀 강릉으로 보내졌다. 관우 휘하로 전속된 것이 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 24년 7~10월 우금·관우·서황 기사"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "건안 24년 관우·조인과 우금 포로 기사"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 65
+  },
+  {
+    "id": "h-0219-jiangling-falls",
+    "year": 219,
+    "month": null,
+    "when": "건안 24년 윤월, 관우가 붙잡힌 12월 이전",
+    "name": "여몽이 공안과 강릉을 접수",
+    "summary": "관우군의 사인이 공안에서 붙잡히고 미방은 강릉을 내주었다. 육손은 의도를 확보하고 이릉에 주둔했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "공안",
+        "object": "손권",
+        "place": "형주 공안",
+        "note": "여몽이 공안을 접수했다."
+      },
+      {
+        "kind": "control",
+        "subject": "강릉",
+        "object": "손권",
+        "place": "남군 강릉",
+        "note": "남군태수 미방이 성을 내주었다."
+      },
+      {
+        "kind": "control",
+        "subject": "의도",
+        "object": "손권",
+        "place": "형주 의도",
+        "note": "육손이 의도를 확보했다."
+      },
+      {
+        "kind": "station",
+        "subject": "육손",
+        "object": "이릉",
+        "place": "형주 이릉",
+        "note": "협곡 입구를 지키도록 배치됐다."
+      },
+      {
+        "kind": "service",
+        "subject": "미방",
+        "object": "손권",
+        "place": "남군 강릉",
+        "note": "유비의 남군태수가 성을 내주고 귀순했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "건안 24년 윤월 공안·남군, 육손의 의도 장악"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 66
+  },
+  {
+    "id": "h-0219-guanyu-death",
+    "year": 219,
+    "month": 12,
+    "when": "건안 24년 음력 12월, 오주전 기준",
+    "name": "관우와 관평이 붙잡혀 죽음",
+    "summary": "강릉으로 돌아갈 길을 잃은 관우가 손권군에 붙잡혀 죽었다. 손권이 유비 측의 형주 거점을 확보했지만 조조의 양양·번성까지 차지한 것은 아니다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "관우",
+        "object": "사망",
+        "place": "임저 일대",
+        "note": "형주를 지키던 유비의 지휘관."
+      },
+      {
+        "kind": "state",
+        "subject": "관평",
+        "object": "사망",
+        "place": "임저 일대",
+        "note": "관우와 함께 붙잡혀 죽었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "건안 24년 12월 장향에서 관우·관평 포획"
+      },
+      {
+        "title": "삼국지 권36 촉서 관장마황조전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷36",
+        "locator": "관우전, 임저에서 관우와 관평을 죽임"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 67
+  },
+  {
+    "id": "h-0220-caocao-death",
+    "year": 220,
+    "month": 1,
+    "when": "건안 25년 음력 정월",
+    "name": "조조 사망과 조비의 위왕 승계",
+    "summary": "조조가 낙양에서 죽고 조비가 위왕 지위와 승상직을 이어받았다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "조조",
+        "object": "사망",
+        "place": "낙양",
+        "note": "위왕으로 사망했다."
+      },
+      {
+        "kind": "office",
+        "subject": "조비",
+        "object": "위왕·승상",
+        "place": "위 왕국",
+        "note": "조조를 계승했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권1 위서 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷01",
+        "locator": "건안 25년 정월 경자 조조 사망"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "건안 25년 정월 조비의 승상·위왕 승계"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 68
+  },
+  {
+    "id": "h-0220-wei",
+    "year": 220,
+    "month": 10,
+    "when": "연강 원년 음력 10월, 황초로 개원",
+    "name": "조비가 헌제에게 선양을 받고 위 황제가 됨",
+    "summary": "조비가 즉위하면서 후한의 황제권을 대신한 위 왕조가 성립했다. 강동과 유비의 세력권까지 위가 직접 다스린다는 의미는 아니다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "후한",
+        "object": "황제 통치 종료",
+        "place": "후한 조정",
+        "note": "헌제가 선양했다."
+      },
+      {
+        "kind": "state",
+        "subject": "위",
+        "object": "조비가 황제로 즉위",
+        "place": "위",
+        "note": "조씨의 위 왕국에서 황제국으로 바뀌었다."
+      },
+      {
+        "kind": "office",
+        "subject": "조비",
+        "object": "위 황제",
+        "place": "위",
+        "note": "초대 황제."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권2 위서 문제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷02",
+        "locator": "연강 원년 10월 수선·황초 개원, 번양 수선단"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "건안 25년 겨울 위왕 칭제"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 69
+  },
+  {
+    "id": "h-0221-shu",
+    "year": 221,
+    "month": 4,
+    "when": "장무 원년 음력 4월",
+    "name": "유비가 성도에서 한 황제로 즉위",
+    "summary": "유비는 한의 계승을 내세워 성도에서 즉위했다. 당대에 내세운 국호는 한이고, 후대의 구분 명칭으로 촉한을 쓴다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "촉한",
+        "object": "유비가 황제로 즉위",
+        "place": "성도",
+        "note": "정권의 당대 국호는 한."
+      },
+      {
+        "kind": "office",
+        "subject": "유비",
+        "object": "촉한 황제",
+        "place": "성도",
+        "note": "한중왕에서 황제로 즉위했다."
+      },
+      {
+        "kind": "office",
+        "subject": "제갈량",
+        "object": "승상",
+        "place": "촉한",
+        "note": "즉위 뒤 승상에 임명됐다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "건안 26년 4월 고천문과 장무 원년 관직 설치"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 70
+  },
+  {
+    "id": "h-0221-king-wu",
+    "year": 221,
+    "month": null,
+    "when": "황초 2년. 위 문제기는 8월 사신 파견, 오주전은 11월 책명문을 기록.",
+    "name": "조비가 손권을 오왕으로 책봉",
+    "summary": "손권이 위에 신하의 예를 취하고 조비가 손권을 오왕으로 책봉했다. 강동은 여전히 손권이 다스렸다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "손권",
+        "object": "오왕",
+        "place": "강동",
+        "note": "위 황제의 책봉. 손권의 229년 황제 즉위와 구별한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권2 위서 문제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷02",
+        "locator": "황초 2년 8월 형정에게 오왕 책봉 명령"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "황초 2년 11월의 책명문"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 71
+  },
+  {
+    "id": "h-0222-yiling",
+    "year": 222,
+    "month": 6,
+    "when": "장무 2년 음력 6월 기사에 이어 결전 기재",
+    "name": "이릉·효정에서 육손이 유비군을 격파",
+    "summary": "동쪽으로 진출했던 유비군이 패해 물러났고 유비는 어복에 도착해 현 이름을 영안으로 바꿨다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "이릉",
+        "object": "손권",
+        "place": "형주 이릉",
+        "note": "유비의 동정 뒤에도 손권 측이 지킨 거점."
+      },
+      {
+        "kind": "station",
+        "subject": "유비",
+        "object": "영안",
+        "place": "익주 어복·영안",
+        "note": "패전 뒤 물러나 근거지를 삼았다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "장무 2년 여름 6월 효정 전투와 어복 귀환"
+      },
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "황무 원년 윤월 육손의 이릉 승전"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 72
+  },
+  {
+    "id": "h-0223-liubei-death",
+    "year": 223,
+    "month": 4,
+    "when": "장무 3년 음력 4월",
+    "name": "유비가 영안에서 죽고 제갈량·이엄에게 후사를 맡김",
+    "summary": "유비는 승상 제갈량에게 어린 후계자를 맡기고 이엄을 보좌자로 삼았다. 유비는 영안궁에서 죽었다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "유비",
+        "object": "사망",
+        "place": "영안",
+        "note": "탁고 뒤 사망했다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "제갈량",
+        "object": "이엄",
+        "place": "촉한",
+        "note": "유비가 후사를 맡기며 제갈량을 주관자로, 이엄을 그 보좌자로 두었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권32 촉서 선주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷32",
+        "locator": "장무 3년 4월 영안에서의 탁고·사망"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 73
+  },
+  {
+    "id": "h-0223-liushan",
+    "year": 223,
+    "month": 5,
+    "when": "건흥 원년 음력 5월",
+    "name": "유선이 성도에서 즉위",
+    "summary": "유비의 태자 유선이 황제 지위를 이었다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "유선",
+        "object": "촉한 황제",
+        "place": "성도",
+        "note": "유비의 뒤를 이었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "장무 3년 5월 후주의 성도 즉위와 개원"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 74
+  },
+  {
+    "id": "h-223-deng-zhi",
+    "year": 223,
+    "month": 11,
+    "when": "촉 건흥 원년·오 황무 2년 겨울 11월. 오주전은 등지가 오에 도착한 달을 적는다.",
+    "name": "촉의 등지가 손권을 만나 촉·오의 우호를 다지다",
+    "summary": "유비 생전에 양국 사이의 사절 왕래가 다시 시작됐다. 유비가 죽고 유선이 즉위하자 제갈량은 등지를 보내 우호를 재확인했다. 등지는 두 나라가 손잡아야 한다고 설명했고 손권이 이를 받아들였다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "촉한",
+        "object": "손권 세력",
+        "place": "촉한·강동",
+        "note": "유비 사후에도 관계를 유지하기로 뜻을 모았다. 합병이나 영토 양도는 없었다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "등지",
+        "object": "제갈량",
+        "place": "촉한에서 손권의 조정으로",
+        "note": "등지가 직접 사신 파견을 건의했고 제갈량이 그를 사신으로 보냈다. 첫 파견 명령과 오 도착을 같은 날로 간주하지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+        "locator": "황무 2년 겨울 11월, 촉 중랑장 등지의 내빙."
+      },
+      {
+        "title": "삼국지 권45 촉서 등지전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷45",
+        "locator": "유비 사후 등지의 건의·제갈량의 파견·손권과의 회담."
+      },
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷33",
+        "locator": "건흥 원년, 오와 우호를 공고히 하고 사신을 주고받은 기사."
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 75
+  },
+  {
+    "id": "h-224-zhang-wen",
+    "year": 224,
+    "month": null,
+    "when": "촉 건흥 2년·오 황무 3년 여름. 오주전은 여름으로 기록한다.",
+    "name": "손권이 장온을 촉으로 보내 등지의 방문에 답하다",
+    "summary": "오의 보의중랑장 장온이 촉으로 가 전년 등지의 방문에 답했다. 이어 촉도 다시 등지를 보냈다. 두 나라의 우호를 실제 사절 교환으로 이어간 장면이다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "손권 세력",
+        "object": "촉한",
+        "place": "강동·촉한",
+        "note": "장온의 방문은 전년 등지가 성사시킨 외교 관계에 대한 답례 사절이었다."
+      },
+      {
+        "kind": "state",
+        "subject": "장온",
+        "object": "촉한에 사신으로 파견",
+        "place": "강동에서 촉한으로",
+        "note": "오의 관직을 가진 채 외교 임무를 수행했다. 촉한으로 귀순한 장수가 아니다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+        "locator": "황무 3년 여름, 보의중랑장 장온을 촉에 파견."
+      },
+      {
+        "title": "삼국지 권45 촉서 등지전",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷45",
+        "locator": "장온의 답빙과 등지의 두 번째 방문."
+      },
+      {
+        "title": "자치통감 권70 위기",
+        "url": "https://zh.wikisource.org/wiki/資治通鑑/卷070",
+        "locator": "황초 5년 3항, 장온이 촉에 가고 등지가 다시 오를 방문함."
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 76
+  },
+  {
+    "id": "h-0225-nanzhong",
+    "year": 225,
+    "month": null,
+    "when": "건흥 3년 음력 3월 출발, 가을 평정. 이 항목은 평정 뒤 적용.",
+    "name": "제갈량의 남중 평정",
+    "summary": "봄에 시작한 원정으로 남중 네 군을 가을에 평정하고 군을 재편했다. 맹획을 일곱 번 놓아주었다는 이야기는 배송지가 인용한 『한진춘추』에 나온다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "남중의 남정 대상 네 군",
+        "object": "촉한",
+        "place": "남중",
+        "note": "가을에 평정했다. 군별 귀속 월은 확인되지 않는다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "건흥 3년 3월 남정, 네 군 평정과 군 개편"
+      },
+      {
+        "title": "삼국지 권35 촉서 제갈량전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷35",
+        "locator": "건흥 3년 남정 본문과 배송지 주 인용 한진춘추"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 77
+  },
+  {
+    "id": "h-0226-caorui",
+    "year": 226,
+    "month": 5,
+    "when": "황초 7년 음력 5월",
+    "name": "조예가 조비의 뒤를 이어 위 황제로 즉위",
+    "summary": "조비가 병중에 조예를 태자로 삼았다. 같은 달 조예가 즉위했다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조예",
+        "object": "위 황제",
+        "place": "위",
+        "note": "조비의 뒤를 이었다."
+      },
+      {
+        "kind": "state",
+        "subject": "조비",
+        "object": "사망",
+        "place": "위",
+        "note": "위 황제 조예가 계승했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권3 위서 명제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷03",
+        "locator": "명제기 첫머리, 황초 7년 5월 정사 즉위"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 78
+  },
+  {
+    "id": "h-0228-jieting",
+    "year": 228,
+    "month": null,
+    "when": "건흥 6년 봄",
+    "name": "제갈량의 첫 북벌과 가정 패배",
+    "summary": "남안·천수·안정이 일시 호응했으나 마속이 장합에게 패하면서 제갈량이 군을 물렸다. 이 호응을 세 군의 지속적 영토 편입으로 처리하지 않는다.",
+    "changes": [
+      {
+        "kind": "support",
+        "subject": "남안·천수·안정의 호응 세력",
+        "object": "제갈량",
+        "place": "농우",
+        "note": "첫 북벌 때 반응한 한시적 지지."
+      },
+      {
+        "kind": "station",
+        "subject": "제갈량",
+        "object": "한중",
+        "place": "한중",
+        "note": "가정 패전 뒤 돌아왔다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권35 촉서 제갈량전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷35",
+        "locator": "건흥 6년 봄, 세 군 호응·가정 전투·한중 귀환"
+      },
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "건흥 6년 봄 기산 출병"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 79
+  },
+  {
+    "id": "h-0229-wudu-yinping",
+    "year": 229,
+    "month": null,
+    "when": "건흥 7년 봄",
+    "name": "촉한이 무도와 음평을 확보",
+    "summary": "진식이 군을 이끌고 진격했고 제갈량이 건위까지 나서자 곽회가 물러나 두 군이 촉한에 들어왔다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "무도군",
+        "object": "촉한",
+        "place": "무도",
+        "note": "진식·제갈량의 진출 뒤 확보."
+      },
+      {
+        "kind": "control",
+        "subject": "음평군",
+        "object": "촉한",
+        "place": "음평",
+        "note": "무도와 함께 촉한에 들어왔다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "건흥 7년 봄 진식의 무도·음평 확보"
+      },
+      {
+        "title": "삼국지 권35 촉서 제갈량전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷35",
+        "locator": "건흥 7년 진식·곽회·제갈량 기사"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 80
+  },
+  {
+    "id": "h-0229-wu",
+    "year": 229,
+    "month": 4,
+    "when": "황룡 원년 음력 4월",
+    "name": "손권이 무창에서 오 황제로 즉위",
+    "summary": "왕으로 칭하던 손권이 황제 자리에 올라 황룡으로 개원했다. 이 사건 전부터 손권이 다스리던 땅은 유지된다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "오",
+        "object": "손권이 황제로 즉위",
+        "place": "무창",
+        "note": "손권 세력의 황제국 성립."
+      },
+      {
+        "kind": "office",
+        "subject": "손권",
+        "object": "오 황제",
+        "place": "무창",
+        "note": "오왕에서 황제로 즉위했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "황룡 원년 4월 남교 즉위와 황태자 책봉"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 81
+  },
+  {
+    "id": "h-0229-shu-wu-treaty",
+    "year": 229,
+    "month": 6,
+    "when": "황룡 원년 음력 6월",
+    "name": "촉한과 오가 동맹을 맺고 장래의 분할선을 논의",
+    "summary": "촉한 사신 진진이 손권의 즉위를 축하했다. 양국은 장래 위의 땅을 얻을 경우를 상정해 나눌 주를 정했다. 이 약정 자체는 실제 영토 이전이 아니다.",
+    "changes": [
+      {
+        "kind": "cooperation",
+        "subject": "촉한",
+        "object": "오",
+        "place": "무창",
+        "note": "위에 대항하는 맹약과 장래의 분할 계획."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "황룡 원년 6월 진진의 방문과 맹약"
+      },
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "건흥 7년 손권 칭제와 맹약"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 82
+  },
+  {
+    "id": "h-0229-jianye",
+    "year": 229,
+    "month": 9,
+    "when": "황룡 원년 음력 9월",
+    "name": "손권이 건업으로 천도",
+    "summary": "손권이 건업으로 옮기고 태자 손등과 육손이 무창에 남아 업무를 맡았다.",
+    "changes": [
+      {
+        "kind": "station",
+        "subject": "손권",
+        "object": "건업",
+        "place": "건업",
+        "note": "황제의 수도 이동."
+      },
+      {
+        "kind": "station",
+        "subject": "육손",
+        "object": "무창",
+        "place": "무창",
+        "note": "태자 손등을 보좌하며 무창에 남았다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "황룡 원년 가을 9월 건업 천도·무창 유수"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 83
+  },
+  {
+    "id": "h-0234-wuzhang",
+    "year": 234,
+    "month": 8,
+    "when": "건흥 12년 음력 8월",
+    "name": "오장원 대치 중 제갈량 사망",
+    "summary": "제갈량이 위수 가에서 죽고 촉한군이 물러났다. 이후 장완이 국정을 총괄하고 오의가 한중의 지휘를 맡았다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "제갈량",
+        "object": "사망",
+        "place": "오장원",
+        "note": "촉한 군의 북벌 지휘가 끝났다."
+      },
+      {
+        "kind": "office",
+        "subject": "장완",
+        "object": "상서령",
+        "place": "촉한",
+        "note": "사후 인사에서 국정을 총괄했다."
+      },
+      {
+        "kind": "office",
+        "subject": "오의",
+        "object": "거기장군·독한중",
+        "place": "한중",
+        "note": "한중의 군무를 맡았다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "건흥 12년 가을 8월 사망과 이후 인사"
+      },
+      {
+        "title": "삼국지 권35 촉서 제갈량전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷35",
+        "locator": "건흥 12년 오장원 주둔·위수 대치·사망"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 84
+  },
+  {
+    "id": "h-0238-liaodong",
+    "year": 238,
+    "month": 8,
+    "when": "경초 2년 음력 8월",
+    "name": "사마의가 양평에서 공손연을 격파",
+    "summary": "위군이 양평을 함락하고 공손연을 죽여 요동 공손씨의 지배가 무너졌다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "요동군",
+        "object": "위",
+        "place": "요동 양평",
+        "note": "공손연 세력이 해체됐다."
+      },
+      {
+        "kind": "state",
+        "subject": "공손연",
+        "object": "사망",
+        "place": "요동 양평",
+        "note": "독립적으로 움직이던 요동 정권의 우두머리."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권3 위서 명제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷03",
+        "locator": "경초 2년 8월 양평과 공손연"
+      },
+      {
+        "title": "진서 권1 선제기",
+        "url": "https://zh.wikisource.org/zh-hant/晉書/卷001",
+        "locator": "경초 2년 요동 원정과 양평 함락"
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 85
+  },
+  {
+    "id": "h-0239-caofang",
+    "year": 239,
+    "month": 1,
+    "when": "경초 3년 음력 정월, 위 조정 당시 역법 표기",
+    "name": "어린 조방이 위 황제가 되고 조상·사마의가 보정",
+    "summary": "조예가 임종 때 조방을 태자로 삼았다. 조방이 즉위하자 조상과 사마의가 정사를 보좌했다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조방",
+        "object": "위 황제",
+        "place": "위",
+        "note": "조예가 후계자로 정했다."
+      },
+      {
+        "kind": "cooperation",
+        "subject": "조상",
+        "object": "사마의",
+        "place": "위 조정",
+        "note": "황제의 유명을 받아 함께 정사를 보좌했다."
+      },
+      {
+        "kind": "state",
+        "subject": "조예",
+        "object": "사망",
+        "place": "위",
+        "note": "위 황제 조방이 계승했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권4 위서 삼소제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷04",
+        "locator": "제왕방 경초 3년 정월 정해의 즉위 기사"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 86
+  },
+  {
+    "id": "h-0249-gaoping",
+    "year": 249,
+    "month": 1,
+    "when": "가평 원년 음력 정월",
+    "name": "고평릉 사변으로 사마의가 위 조정 실권을 장악",
+    "summary": "조방이 고평릉을 참배하러 간 사이 사마의가 조상 형제를 실각시켰다. 국호와 영토는 그대로 위에 속했다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "위 조정 실권",
+        "object": "사마의",
+        "place": "낙양",
+        "note": "조상 일파 실각 뒤 사마의가 실권을 장악했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권4 위서 삼소제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷04",
+        "locator": "제왕방 가평 원년 정월, 고평릉 참배와 조상 형제 해임·처형"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 87
+  },
+  {
+    "id": "h-251-sima-succession",
+    "year": 251,
+    "month": 8,
+    "when": "위 가평 3년 가을 8월 무인일에 사마의 사망(『진서』). 사마사의 보정 임명은 그 뒤.",
+    "name": "사마의가 죽고 사마사가 위 조정의 실권을 이어받다",
+    "summary": "위의 태부 사마의가 죽자 그의 장남 사마사가 무군대장군으로 정무를 보좌했다. 이때 황제는 여전히 위의 조방이다. 사마사가 대장군으로 승진하는 일은 이듬해다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "사마의",
+        "object": "사망",
+        "place": "낙양",
+        "note": "위 태부가 재임 중 죽었다."
+      },
+      {
+        "kind": "control",
+        "subject": "위 조정의 정무",
+        "object": "사마사",
+        "place": "낙양",
+        "note": "사마의 사후 보정을 맡은 실권자. 황제·국호·영토의 변경은 아니다."
+      },
+      {
+        "kind": "office",
+        "subject": "사마사",
+        "object": "무군대장군",
+        "place": "위 조정",
+        "note": "아버지의 사망 뒤 받은 관직. 대장군과 녹상서사에 관한 경위는 이듬해 기사와 구별한다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "진서 권1 선제기",
+        "url": "https://zh.wikisource.org/wiki/晉書/卷001",
+        "locator": "가평 3년 가을 8월 무인일, 수도에서 사망."
+      },
+      {
+        "title": "진서 권2 경제기",
+        "url": "https://zh.wikisource.org/wiki/晉書/卷002",
+        "locator": "선제 사후 무군대장군으로 보정. 이듬해 가평 4년 정월 대장군 승진."
+      },
+      {
+        "title": "삼국지 권4 위서 삼소제기",
+        "url": "https://zh.wikisource.org/wiki/三國志/卷04",
+        "locator": "제왕 조방 가평 3년 무인일, 태부 사마선왕의 죽음."
+      }
+    ],
+    "track": "history",
+    "season": "가을",
+    "recordOrder": 88
+  },
+  {
+    "id": "h-0252-sunliang",
+    "year": 252,
+    "month": 4,
+    "when": "태원 2년·신봉 원년 음력 4월, 뒤에 건흥으로 개원",
+    "name": "손권 사망과 손량 즉위",
+    "summary": "손권이 죽자 태자 손량이 오 황제 자리를 이었다. 제갈각 등은 이미 손권에게 태자를 보필하라는 명을 받은 상태였다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "손권",
+        "object": "사망",
+        "place": "오",
+        "note": "후계자는 손량."
+      },
+      {
+        "kind": "office",
+        "subject": "손량",
+        "object": "오 황제",
+        "place": "오",
+        "note": "손권의 태자로서 즉위."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권47 오서 오주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷47",
+        "locator": "태원 2년·신봉 원년 4월 손권 사망"
+      },
+      {
+        "title": "삼국지 권48 오서 삼사주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷48",
+        "locator": "손량전, 부황 사망과 즉위"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 89
+  },
+  {
+    "id": "h-0254-caomao",
+    "year": 254,
+    "month": 10,
+    "when": "정원 원년 음력 10월 즉위, 앞서 조방 폐위",
+    "name": "조방이 폐위되고 조모가 위 황제로 즉위",
+    "summary": "사마사가 실권을 쥔 조정이 조방을 폐하고 조비의 손자 조모를 낙양에 맞았다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조모",
+        "object": "위 황제",
+        "place": "낙양",
+        "note": "태극전 앞에서 즉위했다."
+      },
+      {
+        "kind": "state",
+        "subject": "조방",
+        "object": "폐위",
+        "place": "위",
+        "note": "조모가 왕위를 이었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권4 위서 삼소제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷04",
+        "locator": "제왕방 폐위 기사·고귀향공 정원 원년 10월 즉위"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 90
+  },
+  {
+    "id": "h-0258-sunxiu",
+    "year": 258,
+    "month": 10,
+    "when": "태평 3년 9월 손량 폐위, 영안 원년 10월 손휴 즉위 시점.",
+    "name": "손침이 손량을 폐하고 손휴가 즉위",
+    "summary": "손량이 폐위되고 손권의 아들 손휴가 황제가 됐다. 이 궁정 교체로 오의 영토가 달라지지는 않았다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "손휴",
+        "object": "오 황제",
+        "place": "오",
+        "note": "손량에 이어 즉위했다."
+      },
+      {
+        "kind": "state",
+        "subject": "손량",
+        "object": "폐위",
+        "place": "오",
+        "note": "황제 지위 종료."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권48 오서 삼사주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷48",
+        "locator": "손량전 태평 3년 폐위, 손휴전 영안 원년 즉위"
+      },
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "경요 원년, 오의 손량 폐위와 손휴 옹립"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 91
+  },
+  {
+    "id": "h-0260-caohuan",
+    "year": 260,
+    "month": 6,
+    "when": "감로 5년 5월 조모 사망, 경원 원년 6월 조환 즉위 시점",
+    "name": "조모 사망 뒤 조환이 위 황제로 즉위",
+    "summary": "조모가 5월에 죽고 조조의 손자 조환이 6월 낙양 정전에서 즉위했다.",
+    "changes": [
+      {
+        "kind": "office",
+        "subject": "조환",
+        "object": "위 황제",
+        "place": "낙양",
+        "note": "위의 마지막 황제."
+      },
+      {
+        "kind": "state",
+        "subject": "조모",
+        "object": "사망",
+        "place": "낙양",
+        "note": "후임 황제로 조환이 선택됐다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권4 위서 삼소제기",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷04",
+        "locator": "고귀향공 감로 5년 5월과 진류왕 경원 원년 6월 즉위"
+      }
+    ],
+    "track": "history",
+    "season": "여름",
+    "recordOrder": 92
+  },
+  {
+    "id": "h-0263-jiaozhi-uprising",
+    "year": 263,
+    "month": null,
+    "when": "오 영안 6년, 교지에서 관리를 죽이고 반란",
+    "name": "여흥 등이 교지에서 오의 지방 지배에 반기를 듦",
+    "summary": "교지군의 관리 여흥 등이 태수를 죽이고 일어났다. 이 봉기와 위·진 관리의 실제 부임은 시점을 나누어 본다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "교지군",
+        "object": "여흥 등 현지 세력의 봉기",
+        "place": "교주 교지군",
+        "note": "오 태수가 실각한 직후이며 위의 직접 통치 개시일은 별도 문제다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권48 오서 삼사주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷48",
+        "locator": "손휴전 영안 6년 교지군 여흥 등의 반란"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 93
+  },
+  {
+    "id": "h-0263-shu-surrender",
+    "year": 263,
+    "month": 11,
+    "when": "위 경원 4년·촉한 염흥 원년 음력 11월",
+    "name": "유선이 등애에게 항복하여 촉한이 멸망",
+    "summary": "위가 등애·종회·제갈서에게 나누어 진격하게 했다. 등애가 면죽에서 제갈첨을 격파하자 유선이 초주의 건의를 받아들여 항복하고 각지에 항복 명령을 보냈다. 먼 지역의 실제 인계는 뒤따랐다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "성도",
+        "object": "위",
+        "place": "성도",
+        "note": "촉한 조정이 위에 항복했다."
+      },
+      {
+        "kind": "state",
+        "subject": "촉한",
+        "object": "멸망",
+        "place": "성도",
+        "note": "유선의 조정 종료."
+      },
+      {
+        "kind": "state",
+        "subject": "유선",
+        "object": "항복",
+        "place": "성도",
+        "note": "등애에게 항복했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권33 촉서 후주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷33",
+        "locator": "염흥 원년 겨울 면죽 패전·유선 항복·각지 명령"
+      },
+      {
+        "title": "진서 권2 문제기",
+        "url": "https://zh.wikisource.org/zh-hant/晉書/卷002",
+        "locator": "경원 4년 11월 등애의 면죽 진격과 유선 항복"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 94
+  },
+  {
+    "id": "h-0264-southern-submission",
+    "year": 264,
+    "month": null,
+    "when": "위 경원 5년·함희 원년. 성도 항복 뒤 지역별 인계.",
+    "name": "곽익이 남중 여섯 군과 함께 위에 귀부",
+    "summary": "남중을 지키던 곽익은 성도의 항복만으로 즉시 군을 넘기지 않았다. 유선이 안전하게 동쪽으로 간 소식을 듣고 여섯 군의 장수·관리와 함께 귀부를 청해 현지의 직임을 유지했다.",
+    "changes": [
+      {
+        "kind": "service",
+        "subject": "곽익",
+        "object": "위",
+        "place": "남중",
+        "note": "옛 촉한 장수. 항복 뒤에도 남중 통치를 위임받았다."
+      },
+      {
+        "kind": "control",
+        "subject": "곽익 관할 남중 여섯 군",
+        "object": "위",
+        "place": "남중",
+        "note": "곽익과 여섯 군이 올린 귀부 표에 따른 인계."
+      }
+    ],
+    "sources": [
+      {
+        "title": "자치통감 권78 위기",
+        "url": "https://zh.wikisource.org/zh-hant/資治通鑑/卷078",
+        "locator": "위 원제 함희 원년, 곽익이 육군 장수와 함께 올린 표"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 95
+  },
+  {
+    "id": "h-0264-sunhao",
+    "year": 264,
+    "month": null,
+    "when": "오 영안 7년·원흥 원년. 이 항목은 손휴 사망 뒤 손호의 즉위 시점.",
+    "name": "손휴 사망 뒤 손호가 오 황제로 즉위",
+    "summary": "손휴가 죽은 뒤 손권의 손자 손호가 옹립됐다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "손휴",
+        "object": "사망",
+        "place": "오",
+        "note": "후계 선정을 거쳐 손호가 즉위했다."
+      },
+      {
+        "kind": "office",
+        "subject": "손호",
+        "object": "오 황제",
+        "place": "오",
+        "note": "손휴의 뒤를 이었다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권48 오서 삼사주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷48",
+        "locator": "손휴전 영안 7년 사망, 손호전 원흥 원년 즉위"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 96
+  },
+  {
+    "id": "h-0265-jin",
+    "year": 265,
+    "month": 12,
+    "when": "태시 원년 음력 12월. 서력 265는 전통 연도 대응, 양력 12월을 뜻하지 않음.",
+    "name": "사마염이 위의 선양을 받아 진을 세움",
+    "summary": "사마염이 낙양에서 황제로 즉위하면서 위 조정이 진으로 교체됐다. 오의 손호는 계속 별개의 황제로 재위했다.",
+    "changes": [
+      {
+        "kind": "state",
+        "subject": "위",
+        "object": "황제 통치 종료",
+        "place": "낙양",
+        "note": "위에서 진으로 선양."
+      },
+      {
+        "kind": "state",
+        "subject": "서진",
+        "object": "사마염이 황제로 즉위",
+        "place": "낙양",
+        "note": "위가 지배하던 영역과 조정을 계승."
+      },
+      {
+        "kind": "office",
+        "subject": "사마염",
+        "object": "진 황제",
+        "place": "낙양",
+        "note": "진 무제."
+      }
+    ],
+    "sources": [
+      {
+        "title": "진서 권3 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/晉書/卷003",
+        "locator": "태시 원년 겨울 12월 병인, 남교의 선양 의식과 낙양궁 즉위"
+      }
+    ],
+    "track": "history",
+    "season": "겨울",
+    "recordOrder": 97
+  },
+  {
+    "id": "h-0271-jiaozhi-retaken",
+    "year": 271,
+    "month": null,
+    "when": "오 건형 3년. 손호전은 그해로만 표기.",
+    "name": "오가 진으로 넘어갔던 교지·구진·일남을 되찾음",
+    "summary": "우사와 도황이 교지를 공격해 진이 임명한 수장들을 몰아냈다. 구진군과 일남군까지 다시 오에 귀속됐다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "교지군",
+        "object": "오",
+        "place": "교주 교지군",
+        "note": "진 측 수비가 무너진 뒤 오의 관할로 돌아왔다."
+      },
+      {
+        "kind": "control",
+        "subject": "구진군",
+        "object": "오",
+        "place": "교주 구진군",
+        "note": "진 측 수비가 무너진 뒤 오의 관할로 돌아왔다."
+      },
+      {
+        "kind": "control",
+        "subject": "일남군",
+        "object": "오",
+        "place": "교주 일남군",
+        "note": "진 측 수비가 무너진 뒤 오의 관할로 돌아왔다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "삼국지 권48 오서 삼사주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷48",
+        "locator": "손호전 건형 3년 교지·구진·일남 회복"
+      }
+    ],
+    "track": "history",
+    "season": null,
+    "recordOrder": 98
+  },
+  {
+    "id": "h-0280-wu-surrender",
+    "year": 280,
+    "month": 3,
+    "when": "태강 원년 음력 3월",
+    "name": "손호가 건업에서 항복하여 진이 삼국을 통일",
+    "summary": "왕준(王濬)의 수군이 건업 석두에 이르자 손호가 항복했다. 진은 오의 행정 장부를 접수하고 기존 지방 관리들을 대체로 유임했다.",
+    "changes": [
+      {
+        "kind": "control",
+        "subject": "건업",
+        "object": "서진",
+        "place": "건업 석두",
+        "note": "오 수도의 귀속 변경."
+      },
+      {
+        "kind": "state",
+        "subject": "오",
+        "object": "멸망",
+        "place": "건업",
+        "note": "오 조정과 영토가 진에 귀속됐다."
+      },
+      {
+        "kind": "state",
+        "subject": "손호",
+        "object": "항복",
+        "place": "건업",
+        "note": "진의 원정군에 항복했다."
+      }
+    ],
+    "sources": [
+      {
+        "title": "진서 권3 무제기",
+        "url": "https://zh.wikisource.org/zh-hant/晉書/卷003",
+        "locator": "태강 원년 3월 임인, 건업 석두 항복과 오의 주·군·현 접수"
+      },
+      {
+        "title": "삼국지 권48 오서 삼사주전",
+        "url": "https://zh.wikisource.org/zh-hant/三國志/卷48",
+        "locator": "손호전 천기 4년 손호의 항복"
+      }
+    ],
+    "track": "history",
+    "season": "봄",
+    "recordOrder": 99
+  }
+]

@@ -1,8 +1,9 @@
 // 무협 사전 — 채팅 속 무협 용어를 색칠하고, 팝업 또는 각주로 해설
-// v1.8.1 — 변경 내역은 CHANGELOG.md
+// 원작: teachmurim v1.8.1 by Myo (https://github.com/lolopresent/teachmurim) — 변경 내역은 CHANGELOG.md
+// 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1';
+  const VERSION = '1.8.1-sam.1';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -25,6 +26,25 @@
   } catch (err) {
     console.error('[무협 용어 사전] dictionary.json 읽기 실패', err);
     notify('warning', '무협 용어 사전: 기본 사전 파일을 읽지 못해 내 용어·학습 용어만 사용합니다.');
+  }
+
+  // ── 삼국지 자료집: 사전 덧붙임(dictionary.overlay.json) + 독해·형세도 모듈 (읽지 못해도 원래 기능은 그대로 동작) ──
+  let SAM = null, SAMUI = null;
+  try {
+    const res = await fetch(new URL('./data/dictionary.overlay.json?v=' + VERSION, import.meta.url));
+    if (!res.ok) throw new Error('HTTP ' + res.status);
+    for (const [k, row] of Object.entries(await res.json() || {})) {
+      if (k.length >= 2 && Array.isArray(row) && CATS.includes(row[0]) && typeof row[2] === 'string' && row[2].trim()) D[k] = [row[0], String(row[1] ?? ''), row[2], String(row[3] ?? '')];
+    }
+  } catch (err) { console.warn('[무협 용어 사전] 삼국지 사전 덧붙임을 읽지 못함', err); }
+  try {
+    const mod = name => import(new URL(`./src/${name}.js?v=${VERSION}`, import.meta.url).href);
+    const [data, draw, ui] = await Promise.all([mod('samguk-data'), mod('mapdraw'), mod('samguk-ui')]);
+    const pack = await data.loadPack(VERSION);
+    SAM = { data, draw, ui, pack, lex: data.buildLexicon(pack) };
+  } catch (err) {
+    console.error('[무협 용어 사전] 삼국지 독해·형세도 모듈을 읽지 못함', err);
+    notify('warning', '삼국지 독해·형세도 기능을 불러오지 못했습니다. 용어 사전은 그대로 쓸 수 있어요.');
   }
 
   // ── 저장소: 실리태번 설정(settings.json)에 저장 → 기기 간 공유·백업 ──
@@ -52,7 +72,9 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '' }, savedCfg);
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '',
+    // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 작중 형세도가 읽을 글자 수, 프로필 없이 본 모델 사용 허용
+    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 14000, MAIN_OK: false }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -166,12 +188,27 @@
       '사수': '(?=\\s*(?:진흙탕|강변|유역|물길|강))'
     };
     spacedKeys = new Map(keys.filter(k => k.includes(' ')).map(k => [k.replace(/\s+/g, ''), k]));
-    const alternatives = keys.map(k => {
+    // 삼국지 자료집의 별칭·동음이의 표기: 표기 하나에 후보가 여럿이거나, 일상어와 겹쳐도 원문 한자로 뜻을 고를 수 있는 말
+    samSurf = new Map();
+    if (SAM && CFG.SAM) {
+      for (const [form, cands] of SAM.lex.koForms) {
+        const live = cands.filter(k => ALL[k] && !HIDDEN.has(k));
+        if (!live.length || HIDDEN.has(form)) continue;
+        const commonish = COMMON.has(form) || lookupOnly.has(form);
+        if (live.length === 1 && live[0] === form && !commonish) continue;
+        if (src[form] && src[form] !== D[form]) continue; // 내 용어·학습 용어로 직접 넣은 말은 그 뜻을 따른다
+        samSurf.set(form, { cands: live, common: commonish });
+      }
+    }
+    const keySet = new Set(keys);
+    const surfKeys = [...samSurf.keys()].filter(k => !keySet.has(k));
+    const alternatives = [...keys, ...surfKeys].sort((a, b) => b.length - a.length).map(k => {
       if (k === '신의') return '(?<![가-힣A-Za-z0-9])신의(?=\\s+화타|라(?:고\\s*)?\\s*불|로\\s*불)';
-      return k.split(' ').map(esc).join('\\s*') + (src[k] === D[k] ? contextual[k] || '' : '');
+      return k.split(' ').map(esc).join('\\s*') + (src[k] === D[k] && keySet.has(k) ? contextual[k] || '' : '');
     });
     re = alternatives.length ? new RegExp(alternatives.join('|'), 'g') : /(?!)/g;
   };
+  let samSurf = new Map();
   rebuild();
   let onExtraChange = () => {};
   let onMineChange = () => {};
@@ -213,12 +250,22 @@
         const prev = start > 0 ? t[start - 1] : '';
         const tail = t.slice(end);
         if ((prev && /[가-힣]/.test(prev)) || (tail && /[가-힣]/.test(tail[0]) && !JOSA.test(tail))) continue;
-        const key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
+        let key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
+        // 삼국지 자료집: 같은 한글 표기라도 중국어 원문(또는 병기된 한자)을 보고 뜻을 고른다
+        let alt = null;
+        const surf = !pending && !uncertain && pattern === re ? samSurf.get(m[0]) : null;
+        if (surf) {
+          const picked = SAM.data.resolveForm(SAM.lex, m[0], surf.cands, SAMUI ? SAMUI.evidence(root, n) : null, tail, { common: surf.common });
+          if (!picked) continue;
+          key = picked.key;
+          if (picked.others.length) alt = { others: picked.others, why: picked.why || '' };
+        }
         if (!pending && !ALL[key]) continue; // 사전에서 못 찾는 매치는 건너뜀 (예외로 전체가 멈추지 않게)
         if (start > last) f.append(t.slice(last, start));
         const s = document.createElement('span');
         s.className = uncertain ? 'wx-ambiguous' : pending ? 'wx-candidate' : 'wx';
         s.dataset.k = key;
+        if (alt) { s.classList.add('wx-multi'); s.dataset.alt = alt.others.join('|'); s.dataset.why = alt.why; }
         if (pending) {
           s.dataset.k = m[0];
           s.tabIndex = 0;
@@ -237,6 +284,7 @@
 
   // seen: 이 메시지 앞에서 이미 나온 용어 (채팅 전체에서 한 번만 옵션일 때 이전 메시지들 것). 이 메시지 용어를 더해서 돌려준다
   // seen: 용어 → 마지막으로 나온 메시지 순번. idx: 이 메시지 순번, win: 몇 개 메시지 안의 반복만 흐리게 볼지(0 = 끝까지)
+  const noteMark = i => (SAMUI && CFG.UTTER !== false ? `(${i + 1})` : `[${i + 1}]`);
   const notes = (el, seen = new Map(), idx = 0, win = 0) => {
     const spans = el.querySelectorAll('.wx[data-k]');
     // 이미 나온 용어는 옅게 (팝업 모드에서는 눌러도 뜸). 범위를 벗어나 오랜만에 나오면 다시 진하게
@@ -258,7 +306,8 @@
       order.push(k);
       const i = order.length - 1;
       const n = document.createElement('sup');
-      n.className = 'wx-n'; n.dataset.k = k; n.dataset.c = s.dataset.c; n.textContent = `[${i + 1}]`;
+      // 대사 각주([1][2])를 함께 쓰면 용어 각주는 (1)(2)로 달아 서로 헷갈리지 않게 한다
+      n.className = 'wx-n'; n.dataset.k = k; n.dataset.c = s.dataset.c; n.textContent = noteMark(i);
       s.after(n);
     });
     if (!order.length) return;
@@ -271,7 +320,7 @@
       const num = document.createElement('span');
       num.className = 'wx-fnum';
       num.style.color = catColor(ALL[k][0]);
-      num.textContent = `[${i + 1}]`;
+      num.textContent = noteMark(i);
       const term = document.createElement('b');
       term.textContent = k;
       r.append(num, ' ', term);
@@ -300,6 +349,7 @@
       if (commonRe) walk(el, commonRe, null, true);
       el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
       ensureMesButton(el);
+      if (SAMUI) { try { SAMUI.decorate(el); SAMUI.addMesButton(el); } catch (err) { console.error('[무협 용어 사전] 대사 각주 실패', err); } }
     });
     // 각주·반복 표시: 채팅 전체에서 한 번만이면 처음 메시지부터 차례로, 아니면 메시지마다 따로
     if (CFG.ONCE) {
@@ -312,9 +362,9 @@
   // 본문 표시를 모두 걷어 내고 다시 칠한다 (설정 변경 시)
   const recolor = () => {
     hideSheet();
-    document.querySelectorAll('#chat .wx-n,#chat .wx-fn').forEach(e => e.remove());
+    document.querySelectorAll('#chat .wx-n,#chat .wx-fn,#chat .tm-un').forEach(e => e.remove());
     document.querySelectorAll('#chat .wx[data-k],#chat .wx-ambiguous').forEach(e => e.replaceWith(document.createTextNode(e.textContent)));
-    document.querySelectorAll('#chat .mes_text').forEach(m => { m.normalize(); delete m.dataset.wxSig; });
+    document.querySelectorAll('#chat .mes_text').forEach(m => { m.normalize(); delete m.dataset.wxSig; delete m.dataset.tmUsig; });
     rebuild(); run();
   };
   let onHiddenChange = () => {};
@@ -329,6 +379,10 @@
   sheet.id = 'wx-sheet';
   document.body.append(sheet);
   sheet.addEventListener('click', e => {
+    const altb = e.target.closest('.wx-altbtn');
+    if (altb) { const k = altb.dataset.k; if (ALL[k]) show(k, ALL[k], '', false); return; }
+    const more = e.target.closest('.wx-more');
+    if (more) { hideSheet(); if (SAMUI) SAMUI.openCommentary(more.dataset.mes, more.dataset.text || ''); return; }
     const ctxb = e.target.closest('.wx-ctxbtn');
     if (ctxb) { reexplain(ctxb.dataset.k); return; }
     const edit = e.target.closest('.wx-editbtn');
@@ -363,6 +417,14 @@
     }
     if (el.classList.contains('wx-ambiguous')) {
       if (ALL[key]) show(key, ALL[key], '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.', true);
+      return;
+    }
+    // 같은 표기에 다른 뜻 후보가 있으면(오장 = 伍長·五將·吳將 등) 고른 뜻 아래에 나머지 후보를 함께 보여 준다
+    const alts = (el.dataset.alt || '').split('|').filter(k => k && ALL[k]);
+    if (alts.length && ALL[key]) {
+      const why = el.dataset.why;
+      show(key, ALL[key], why === 'both' ? '원문에 이 표기의 후보가 여럿 나와, 이 자리의 뜻은 문맥으로 확인해야 함.' : why === 'none' ? '원문에서 이 말의 한자를 찾지 못해 후보를 모두 보여 줌.' : why === 'nohan' ? '원문에 한자가 없어 표기만으로는 뜻을 가릴 수 없음.' : '', true);
+      sheet.insertAdjacentHTML('beforeend', '<div class="wx-alts"><b>같은 표기의 다른 말</b>' + alts.map(k => `<button type="button" class="wx-altbtn" data-k="${H(k)}">${H(k)}${ALL[k][1] ? ' ' + H(ALL[k][1]) : ''}<small>${H(ALL[k][2])}</small></button>`).join('') + '</div>');
       return;
     }
     // 각주 모드여도 옅게 표시된 용어(각주가 없음)는 눌러서 풀이를 본다
@@ -584,7 +646,8 @@
         ], maxTokens);
         return (r && r.content) || '';
       }
-      if (strict) throw new Error('연결 프로필을 사용할 수 없습니다.');
+      // 프로필을 골랐으면 그 프로필로만 보낸다. 프로필이 없어졌거나 실패해도 본 모델(다른 유료 모델)로 넘기지 않는다.
+      throw new Error('선택한 연결 프로필을 사용할 수 없습니다 (설정 › 모델에서 프로필을 다시 골라 주세요).');
     }
     // generateRaw는 결과에 사용자의 정규식 스크립트(AI 출력)를 적용해 JSON이 깨질 수 있으므로
     // 가능하면 정규식을 거치지 않는 generateRawData + extractMessageFromData를 쓴다.
@@ -730,7 +793,8 @@
     if (/빈 응답|No message generated/i.test(m)) return '모델 응답이 비었습니다 (최대 토큰·추론 모델 설정 확인)';
     if (/형식/.test(m)) return '모델 응답이 JSON 형식이 아닙니다';
     if (/abort|cancel/i.test(m)) return '생성이 중단되었습니다';
-    return '모델 연결 오류 (API 연결·프로필 확인)';
+    if (/선택한 연결 프로필/.test(m)) return m;
+    return '모델 연결 오류 (API 연결·프로필 확인)' + (CFG.PROFILE ? ' · 선택한 프로필로만 요청했고 다른 모델로 넘기지 않았습니다' : '');
   };
   const askJson = async (prompt, open, close, options) => {
     const reply = await ask(SYS, prompt, options);
@@ -1007,7 +1071,9 @@
     const at = full.indexOf(text);
     const context = at < 0 ? full.slice(0, 1200) : full.slice(Math.max(0, at - 550), at + text.length + 550);
     const rects = range.getClientRects();
-    return { text, context, rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
+    // 채팅 메시지 안에서 고른 글이면 그 메시지 번호를 함께 기억한다 (추가 해설이 그 메시지의 원문 전체를 읽음)
+    const mes = el.closest('#chat .mes[mesid]')?.getAttribute('mesid') ?? null;
+    return { text, context, mes, rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
   };
   const placeSelBtn = () => {
     const info = CFG.ON && CFG.SELECT !== false ? readSelection() : null;
@@ -1042,11 +1108,12 @@
     const info = selInfo;
     selBtn.hidden = true; selInfo = null;
     if (!info) return;
-    if (info.text.length > WORD_MAX) explainSentence(info.text, info.context);
+    if (info.text.length > WORD_MAX) explainSentence(info.text, info.context, info.mes);
     else explainSelection(info.text, info.context);
   });
   // 문장·문단 풀이: 쉬운 말로 풀어 주고, 글 속 어려운 말은 골라서 단어장에 넣을 수 있게
-  async function explainSentence(raw, context) {
+  // 기본 풀이는 고른 대목만 모델에 보낸다. 장면 전체를 읽는 풀이는 결과 아래의 ‘추가 해설’ 버튼으로 따로 부른다.
+  async function explainSentence(raw, context, mes = null) {
     const text = String(raw || '').trim();
     const para = text.length > 120;
     termContext = String(context || ''); termMessage = null;
@@ -1058,10 +1125,15 @@
     quote.onclick = () => quote.classList.toggle('open');
     const result = sheet.querySelector('.wx-lookup-result');
     try {
-      const around = String(context || '').includes(text.slice(0, 30)) ? String(context).slice(0, 2200) : '';
-      const prompt = (around ? '앞뒤 문맥: ' + around + '\n\n' : '') + '사용자가 고른 글: ' + text +
-        '\n\n고른 글을 한국어로 쉽게 풀어 설명해라. 비유·관용 표현·옛말·고사가 있으면 무슨 뜻인지 밝힌다. 인물의 자·별호는 본명을 함께 쓴다. ' +
-        (para ? '문단이면 핵심 흐름을 3~5문장으로.' : '한 문장이면 1~2문장으로.') + ' 사전체(~함/~임)로 쓴다.' +
+      // 사전에 있는 말은 뜻을 함께 넘겨(로컬 자료) 모델이 엉뚱하게 풀지 않게 한다. 앞뒤 문맥은 보내지 않는다.
+      const flat0 = text.replace(/\s+/g, '');
+      const known = Object.keys(ALL).filter(k => k.length >= 2 && !COMMON.has(k) && !lookupOnly.has(k) && flat0.includes(k.replace(/\s+/g, ''))).sort((a, b) => b.length - a.length).slice(0, 8)
+        .map(k => `- ${k}${ALL[k][1] ? `(${ALL[k][1]})` : ''}: ${ALL[k][2]}`).join('\n');
+      const prompt = (known ? '참고 사전:\n' + known + '\n\n' : '') + '사용자가 고른 글: ' + text +
+        '\n\n고른 글만을 어린 독자도 이해할 수 있는 쉬운 한국어로 다시 써라. 고른 글에 없는 앞뒤 사정은 지어내지 않는다. ' +
+        '대사라면 누가 누구에게 무엇을 요구하거나 불평하는지 그대로 살리고, 말하는 사람의 처지를 다른 것으로 바꾸지 않는다(예: 군사들을 먹일 군량 걱정을 자기 가족의 생계 걱정으로 바꾸면 안 됨). ' +
+        '비유·관용 표현·옛말·고사·관직 이름은 풀어서 쓴다. 인물의 자·별호는 본명을 함께 쓴다. ' +
+        (para ? '문단이면 흐름을 빠뜨리지 않고 3~6문장으로.' : '한 문장이면 1~2문장으로.') + ' 풀이(x)는 읽기 쉬운 평서문(~다)으로 쓴다.' +
         '\n그리고 글 속 무협·삼국지·선협 용어나 어려운 말을 최대 6개 뽑아라(글에 나온 표기 그대로, 쉬운 일상어 제외).' +
         '\nJSON만: {"x":"쉬운 풀이","t":[{"k":"글에 나온 그대로","c":"분류","m":"짧은 뜻"}]}';
       const data = await askJson(prompt, '{', '}', { maxTokens: 6000, text: true });
@@ -1078,6 +1150,16 @@
       }).filter(o => o && (ALL[o.k] || o.m)).slice(0, 6);
       result.classList.add('wx-sx');
       result.textContent = x;
+      // 추가 해설: 이 대목이 들어 있는 메시지의 원문 전체를 읽고 인물별 해설·질문과 답을 보여 준다 (누를 때만 모델 호출)
+      if (SAMUI && mes != null) {
+        const more = document.createElement('button');
+        more.type = 'button';
+        more.className = 'wx-sbtn wx-more';
+        more.dataset.mes = String(mes);
+        more.dataset.text = text;
+        more.innerHTML = '<i class="fa-solid fa-book-open-reader"></i> 추가 해설';
+        sheet.append(more);
+      }
       if (terms.length) {
         const box = document.createElement('div');
         box.innerHTML = '<div class="wx-slab">어려운 말</div>' + terms.map(o => {
@@ -1152,6 +1234,16 @@
     }
   }
 
+  // ── 삼국지 독해·형세도: 대사 각주 · 추가 해설 · 형세도 (모델 호출은 모두 위의 ask를 거친다) ──
+  if (SAM) {
+    try {
+      SAMUI = SAM.ui.initSamguk({
+        VERSION, ctx, CFG, saveCfg, H, notify, ask, parse, failReason, profiles, catColor,
+        term: k => ALL[k],
+      }, SAM.data, SAM.draw, SAM.pack, SAM.lex);
+    } catch (err) { console.error('[무협 용어 사전] 삼국지 독해·형세도 시작 실패', err); SAMUI = null; }
+  }
+
   run();
 
   // 2) 새 답변이 오면 사전에 없는 용어를 모델이 찾아 자동 등록 (켜진 사전만 분석)
@@ -1202,7 +1294,7 @@
 
   const panel = `<div class="inline-drawer wx-drawer">
     <div class="inline-drawer-toggle inline-drawer-header">
-      <span class="wx-brand"><span class="wx-seal">俠</span><b>무협 용어 사전</b><span class="wx-vpill">v${VERSION}</span><span class="wx-state" id="wx_state"></span></span>
+      <span class="wx-brand"><span class="wx-seal">俠</span><b>무협·삼국지 사전</b><span class="wx-vpill">v${VERSION}</span><span class="wx-state" id="wx_state"></span></span>
       <div class="inline-drawer-icon fa-solid fa-circle-chevron-down down"></div>
     </div>
     <div class="inline-drawer-content"><div class="wx-set">
@@ -1214,6 +1306,7 @@
         <button type="button" role="tab" data-tab="view" class="on"><i class="fa-solid fa-eye"></i><span>표시</span></button>
         <button type="button" role="tab" data-tab="dict"><i class="fa-solid fa-book"></i><span>사전</span></button>
         <button type="button" role="tab" data-tab="words"><i class="fa-solid fa-pen-nib"></i><span>내 용어</span></button>
+        <button type="button" role="tab" data-tab="sam"><i class="fa-solid fa-map"></i><span>삼국지</span></button>
         <button type="button" role="tab" data-tab="model"><i class="fa-solid fa-wand-magic-sparkles"></i><span>모델</span></button>
         <button type="button" role="tab" data-tab="backup"><i class="fa-solid fa-box-archive"></i><span>백업</span></button>
       </div>
@@ -1286,8 +1379,25 @@
         <button type="button" class="wx-link" id="wx_reset">학습한 용어 전체 초기화</button>
       </section>
 
+      <section class="wx-pane" id="wx_tab_sam" data-pane="sam">
+        <div class="wx-lab">삼국지 독해</div>
+        <div class="wx-card">
+          <div class="wx-row"><div><b>대사마다 작은 각주 [1] [2]</b><small>번호를 누르면 그 대사의 풀이 창이 열려요. 번호를 붙이는 것만으로는 모델을 부르지 않아요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_utter"><i></i></label></div>
+          <div class="wx-row"><div><b>추가 해설이 더 읽을 앞 메시지</b><small>기본 0개 = 그 대사가 들어 있는 메시지 하나의 원문 전체</small></div><input type="number" class="text_pole wx-num" id="wx_prev" min="0" max="10" inputmode="numeric"></div>
+          <div class="wx-row"><div><b>추가 해설이 더 읽을 뒤 메시지</b><small>많이 읽힐수록 요청 한 번의 비용이 늘어요</small></div><input type="number" class="text_pole wx-num" id="wx_next" min="0" max="10" inputmode="numeric"></div>
+        </div>
+        <div class="wx-lab">형세도</div>
+        <div class="wx-card">
+          <div class="wx-row"><div><b>작중 형세도가 읽을 분량</b><small>지금 RP에 들어가는 컨텍스트에서 읽을 글자 수 (요약 확장 주입 내용 포함)</small></div><select class="text_pole" id="wx_logchars" style="width:auto"><option value="8000">약 8천 자</option><option value="14000">약 1만4천 자</option><option value="24000">약 2만4천 자</option><option value="40000">약 4만 자</option></select></div>
+          <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>꺼 두면, 분석용 프로필을 고르지 않은 상태에서 쉬운 풀이·추가 해설·작중 형세도를 부를 때마다 먼저 물어봐요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
+        </div>
+        <button type="button" class="wx-btn wx-primary" id="wx_atlas" style="margin-top:10px"><i class="fa-solid fa-map"></i> 형세도 열기</button>
+        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도는 메시지 메뉴(…)의 <b class="wx-hanzi">圖</b> 버튼이나 마법봉 메뉴의 <b>삼국지 형세도</b>로도 열 수 있어요. 정사·연의 지도와 용어 풀이는 동봉한 자료에서 바로 열리고, 모델은 쉬운 풀이·추가 해설·작중 형세도를 누를 때만 불러요.</p>
+        <p class="wx-credit">원작 확장: <b>teachmurim</b> v1.8.1 by <b>Myo</b> (github.com/lolopresent/teachmurim)<br>삼국지 사전·사건·지역 자료: 삼국지 확장 자료집 v2.0.0<br>지도: 이 확장을 위해 새로 그린 개략도 (기존 지도 그림을 옮겨 쓰지 않음)</p>
+      </section>
+
       <section class="wx-pane" id="wx_tab_model" data-pane="model">
-        <div class="wx-lab">사전이 쓸 모델</div>
+        <div class="wx-lab">사전·풀이·해설·형세도가 쓸 모델</div>
         <div class="wx-card wx-pad">
           <select class="text_pole" id="wx_prof"></select>
           <div class="wx-btns">
@@ -1296,6 +1406,7 @@
           </div>
           <small class="wx-msg" id="wx_profmsg" role="status"></small>
         </div>
+        <p class="wx-tip"><i class="fa-solid fa-shield-halved"></i> 연결 프로필을 고르면 <b>그 프로필로만</b> 요청해요. 프로필이 실패하거나 없어져도 다른 모델(본 모델)로 대신 보내지 않고, 실패했다고 알려 줍니다.</p>
         <div class="wx-lab">자동 분석</div>
         <div class="wx-card">
           <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
@@ -1350,6 +1461,11 @@
       q('wx_xian').checked = CFG.XIAN;
       q('wx_common').checked = CFG.COMMON;
       q('wx_select').checked = CFG.SELECT !== false;
+      q('wx_utter').checked = CFG.UTTER !== false;
+      q('wx_prev').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_PREV) || 0)));
+      q('wx_next').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_NEXT) || 0)));
+      q('wx_logchars').value = ['8000', '14000', '24000', '40000'].includes(String(CFG.LOG_CHARS)) ? String(CFG.LOG_CHARS) : '14000';
+      q('wx_mainok').checked = !!CFG.MAIN_OK;
       q('wx_once').checked = !!CFG.ONCE;
       q('wx_oncewin').value = String(CFG.ONCE_WIN ?? 0);
       q('wx_oncewin_row').hidden = !CFG.ONCE;
@@ -1376,7 +1492,7 @@
       sel.textContent = '';
       const d = document.createElement('option');
       d.value = '';
-      d.textContent = '기본 모델 (현재 연결된 모델)';
+      d.textContent = '프로필 없음 — 현재 채팅 연결(본 모델) 사용';
       sel.append(d);
       ps.forEach(p => {
         const o = document.createElement('option');
@@ -1388,8 +1504,8 @@
       sel.value = ok ? previous : '';
       if (refresh && ok) return;
       q('wx_profmsg').textContent = ok
-        ? '사전에서 사용할 모델을 고른 뒤 연결을 눌러 주세요.'
-        : '저장된 프로필을 찾을 수 없어 사전은 기본 모델을 사용 중입니다.';
+        ? '분석에 쓸 저렴한 연결 프로필을 고른 뒤 연결을 눌러 주세요. 테스트는 그 프로필이 실제로 응답하는지만 확인해요.'
+        : '저장된 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니, 프로필을 다시 고르고 연결을 눌러 주세요.';
     };
     const profileSelect = q('wx_prof');
     const connectBtn = q('wx_connect');
@@ -1638,6 +1754,13 @@
     q('wx_oncewin').onchange = e => { CFG.ONCE_WIN = Number(e.target.value) || 0; saveCfg(); redo(); };
     q('wx_once').onchange = e => { CFG.ONCE = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
+    q('wx_utter').onchange = e => { CFG.UTTER = e.target.checked; saveCfg(); sync(); redo(); };
+    const numSetting = (id, key) => { q(id).onchange = e => { CFG[key] = Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)); saveCfg(); sync(); }; };
+    numSetting('wx_prev', 'CTX_PREV');
+    numSetting('wx_next', 'CTX_NEXT');
+    q('wx_logchars').onchange = e => { CFG.LOG_CHARS = Number(e.target.value) || 14000; saveCfg(); };
+    q('wx_mainok').onchange = e => { CFG.MAIN_OK = e.target.checked; saveCfg(); };
+    q('wx_atlas').onclick = () => { if (SAMUI) SAMUI.openAtlas(null); else notify('warning', '형세도 기능을 불러오지 못했습니다.'); };
     q('wx_style').onclick = e => {
       const b = e.target.closest('[data-s]');
       if (!b) return;

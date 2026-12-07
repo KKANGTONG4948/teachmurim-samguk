@@ -1,0 +1,1546 @@
+[
+  {
+    "id": "map-h197-spring",
+    "track": "history",
+    "year": 197,
+    "chapter": null,
+    "when": "건안 2년 봄. 완성 사건 무렵의 주요 거점",
+    "regions": [
+      {
+        "place": "허현",
+        "controller": "조조",
+        "scope": "도성과 현",
+        "note": "헌제의 조정이 머물렀고 만총은 허현의 현령이었다. 황제·현령·군사적 실세는 별도 역할이다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 원년~3년, 허 천도와 장수·여포 기사"
+          },
+          {
+            "title": "『자치통감』 권62",
+            "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+            "locator": "건안 원년~3년. 만총의 허령 임명, 원담과 공융, 장수·여포"
+          }
+        ]
+      },
+      {
+        "place": "하비",
+        "controller": "여포",
+        "scope": "성·거점",
+        "note": "유비가 원술과 싸우는 동안 여포가 하비를 차지한 이후의 지배자.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 원년~3년, 허 천도와 장수·여포 기사"
+          },
+          {
+            "title": "『자치통감』 권62",
+            "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+            "locator": "건안 원년~3년. 만총의 허령 임명, 원담과 공융, 장수·여포"
+          }
+        ]
+      },
+      {
+        "place": "도창",
+        "controller": "원담",
+        "scope": "성·거점",
+        "note": "공융이 지키던 북해의 거점이 원담에게 넘어간 뒤의 상태. 청주 전역의 장악을 뜻하지 않는다.",
+        "sources": [
+          {
+            "title": "『자치통감』 권62",
+            "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+            "locator": "건안 원년~3년. 만총의 허령 임명, 원담과 공융, 장수·여포"
+          }
+        ]
+      },
+      {
+        "place": "수춘",
+        "controller": "원술",
+        "scope": "성·거점",
+        "note": "원술이 기반으로 삼은 회남의 중심. 칭제 전후는 사건에 따라 나눠 본다.",
+        "sources": [
+          {
+            "title": "『자치통감』 권60",
+            "url": "https://www.sidneyluo.net/c/060.html",
+            "locator": "초평 4년 원술이 수춘으로 들어간 기사"
+          },
+          {
+            "title": "『자치통감』 권62",
+            "url": "https://zh.wikisource.org/wiki/資治通鑑/卷062",
+            "locator": "건안 원년~3년. 만총의 허령 임명, 원담과 공융, 장수·여포"
+          }
+        ]
+      },
+      {
+        "place": "성도",
+        "controller": "유장",
+        "scope": "성·거점",
+        "note": "유언의 뒤를 이어 익주를 다스린 유장 측 거점. 한중에는 독자 세력이 있었다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권31 유언·유장전",
+            "url": "https://zh.wikisource.org/zh-hant/三國志/卷31",
+            "locator": "유언이 성도로 옮긴 뒤 사망. 유장이 익주를 이어받고 장로와 대립"
+          }
+        ]
+      },
+      {
+        "place": "한중",
+        "controller": "장로",
+        "scope": "지역 핵심부",
+        "note": "장로가 독자 세력을 유지한 지역. 유장이 익주목이라는 이유로 한중까지 유장에게 일괄 귀속시키지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권31 유언·유장전",
+            "url": "https://zh.wikisource.org/zh-hant/三國志/卷31",
+            "locator": "유언이 성도로 옮긴 뒤 사망. 유장이 익주를 이어받고 장로와 대립"
+          }
+        ]
+      },
+      {
+        "place": "곡아",
+        "controller": "손책",
+        "scope": "지역 거점",
+        "note": "유요가 떠난 뒤 손책이 들어온 강동 거점. 손책과 원술의 정치 관계는 별도이다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권46 손책전",
+            "url": "https://www.shidianguji.com/zh/book/NGJ8924119990125431003/chapter/1lq093vvoc3ea",
+            "locator": "곡아 진입, 강동의 분할, 원술과의 관계"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-h215-jing",
+    "track": "history",
+    "year": 215,
+    "chapter": null,
+    "when": "건안 20년, 유비와 손권의 형주 분할 합의 직후",
+    "regions": [
+      {
+        "place": "장사군",
+        "controller": "손권",
+        "scope": "양측 합의 구역",
+        "note": "손권 쪽 몫으로 인정된 군.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "계양군",
+        "controller": "손권",
+        "scope": "양측 합의 구역",
+        "note": "손권 쪽 몫으로 인정된 군.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "강하군",
+        "controller": "손권",
+        "scope": "양측 합의 구역",
+        "note": "유비·손권 간 분할에서 동쪽에 귀속된 부분. 조조 측 강하 거점까지 포함한 군 전체의 독점으로 확대할 수 없다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "남군",
+        "controller": "유비",
+        "scope": "양측 합의 구역",
+        "note": "형주 전체가 아닌 합의에서 유비 측 몫으로 기재된 군.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "영릉군",
+        "controller": "유비",
+        "scope": "양측 합의 구역",
+        "note": "형주 전체가 아닌 합의에서 유비 측 몫으로 기재된 군.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "무릉군",
+        "controller": "유비",
+        "scope": "양측 합의 구역",
+        "note": "형주 전체가 아닌 합의에서 유비 측 몫으로 기재된 군.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "양양",
+        "controller": "조조",
+        "scope": "북부 거점",
+        "note": "두 세력의 분할 대상 바깥에 있는 북형주의 조조 측 거점.",
+        "sources": [
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "남양",
+        "controller": "조조",
+        "scope": "북부 거점",
+        "note": "두 세력의 분할 대상 바깥에 있는 북형주의 조조 측 거점.",
+        "sources": [
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-h229-realms",
+    "track": "history",
+    "year": 229,
+    "chapter": null,
+    "when": "황룡 원년, 손권의 칭제와 가을 건업 천도 뒤. 군현 경계를 복원하지 않은 주요 권역·거점",
+    "regions": [
+      {
+        "place": "기주 중심부",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "병주 중심부",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "연주 중심부",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "서주 팽성",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "양주 수춘",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "합비",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "형주 양양",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "진창",
+        "controller": "위",
+        "scope": "행정 중심권·거점",
+        "note": "위의 주요 통치권과 방어 거점. 형주·양주에서는 주 단위 전면 채색보다 세부 지명이 우선한다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          }
+        ]
+      },
+      {
+        "place": "성도",
+        "controller": "촉한",
+        "scope": "거점",
+        "note": "익주 중심과 한중·동부 국경을 잇는 촉한의 거점.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "한중",
+        "controller": "촉한",
+        "scope": "거점",
+        "note": "익주 중심과 한중·동부 국경을 잇는 촉한의 거점.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "백제성",
+        "controller": "촉한",
+        "scope": "거점",
+        "note": "익주 중심과 한중·동부 국경을 잇는 촉한의 거점.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          },
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "건안 20년 손권·유비 사이의 형주 분할. 건안 24년 한중"
+          }
+        ]
+      },
+      {
+        "place": "건업",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "무창",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "강릉",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "이릉",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "장사군",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "계양군",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "회계군",
+        "controller": "오",
+        "scope": "거점·군",
+        "note": "오의 중심 도시 및 주요 관할과 주둔권역. 건업 천도 뒤에도 무창에 담당자와 관부가 남았다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권47 오주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷47",
+            "locator": "황룡 원년 칭제, 촉과의 맹약 및 가을 건업 천도"
+          },
+          {
+            "title": "『진서』 권15 지리지 하",
+            "url": "https://zh.wikisource.org/zh-hant/晉書/卷015",
+            "locator": "형주·양주. 위·오의 관할이 갈린 군과 합비·수춘"
+          },
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-h280-unification",
+    "track": "history",
+    "year": 280,
+    "chapter": null,
+    "when": "태강 원년, 손호가 항복하여 서진이 오를 병합한 뒤",
+    "regions": [
+      {
+        "place": "낙양",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "진양",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "임치",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "팽성",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "장안",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "무위",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "성도",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "남정",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "건업",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "강릉",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "용편",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      },
+      {
+        "place": "번우",
+        "controller": "서진",
+        "scope": "통일 후 권역별 기준 지점",
+        "note": "통일 후 지리지의 주요 행정 거점. 기간 중 치소 이동이 있는 지역이므로 점령 당일에 수도나 치소가 일제히 옮겼다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『통전』 권171 주군1",
+            "url": "https://zh.wikisource.org/zh/通典/卷171",
+            "locator": "서목 상, 삼국·진. 위·촉·오의 주요 주·치소·거점과 통일 뒤 서진의 주"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r012-xu",
+    "track": "romance",
+    "year": null,
+    "chapter": 12,
+    "when": "제12회. 도겸 사후 유비가 서주를 맡은 직후",
+    "regions": [
+      {
+        "place": "서주",
+        "controller": "유비",
+        "scope": "작품 속 주 관할",
+        "note": "서주 백성이 유비에게 맡아 달라고 청하고 손건·미축이 보좌하며 진등이 막관이 된다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제12회",
+            "url": "https://wk.100ke.info/zh-hant/三國演義/第012回",
+            "locator": "도겸 사후 유비가 서주를 맡고 손건·미축·진등을 등용하는 대목"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r017-xu",
+    "track": "romance",
+    "year": null,
+    "chapter": 17,
+    "when": "제17회. 원술이 칭제하고 서주로 군사를 보내는 대목",
+    "regions": [
+      {
+        "place": "회남",
+        "controller": "원술",
+        "scope": "중심 세력",
+        "note": "황제를 칭한 원술의 기반. 출병했다는 사실과 서주 점령은 별개다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제17회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第017回",
+            "locator": "원술의 칭제와 서주 원정, 진궁·진규·진등의 상이한 태도"
+          }
+        ]
+      },
+      {
+        "place": "서주",
+        "controller": "여포",
+        "scope": "대상 지역의 주도권",
+        "note": "여포가 서주 방어를 논의한다. 진궁과 진규·진등의 입장은 서로 다르다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제17회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第017回",
+            "locator": "원술의 칭제와 서주 원정, 진궁·진규·진등의 상이한 태도"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r020-xu",
+    "track": "romance",
+    "year": null,
+    "chapter": 20,
+    "when": "제20회 첫머리. 하비 함락 뒤 조조가 서주의 인사를 정한 때",
+    "regions": [
+      {
+        "place": "서주",
+        "controller": "조조",
+        "scope": "인사권·군사적 실세",
+        "note": "차주에게 서주를 임시로 관할하게 했다. 유비를 원한 서주 백성의 청원은 실제 임명과 구별한다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제20회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+            "locator": "장료·장패의 귀순, 연해 거점 위임, 차주에게 서주를 맡김"
+          }
+        ]
+      },
+      {
+        "place": "낭야",
+        "controller": "조조",
+        "scope": "장패를 통한 관할",
+        "note": "조조에게 귀순한 장패가 낭야상에 임명된다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제20회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第020回",
+            "locator": "장료·장패의 귀순, 연해 거점 위임, 차주에게 서주를 맡김"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r067-jing",
+    "track": "romance",
+    "year": null,
+    "chapter": 67,
+    "when": "제67회. 이적의 교섭 뒤 손권이 노숙에게 세 군 인수를 명한 시점",
+    "regions": [
+      {
+        "place": "장사군",
+        "controller": "손권",
+        "scope": "인수에 합의한 구역",
+        "note": "제66회에 협상 중 언급된 조합과 구별하여, 제67회에서 양도에 합의하고 손권이 노숙에게 인수를 명한 세 군이다. 현지 인계 완료일은 이 대목에서 확인되지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제67회",
+            "url": "https://www.hanyuguoxue.com/book/sanguo-yanyi/67",
+            "locator": "이적의 교섭 이후 노숙에게 장사·강하·계양의 인수와 육구 주둔을 명하는 대목"
+          }
+        ]
+      },
+      {
+        "place": "강하군",
+        "controller": "손권",
+        "scope": "인수에 합의한 구역",
+        "note": "제66회에 협상 중 언급된 조합과 구별하여, 제67회에서 양도에 합의하고 손권이 노숙에게 인수를 명한 세 군이다. 현지 인계 완료일은 이 대목에서 확인되지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제67회",
+            "url": "https://www.hanyuguoxue.com/book/sanguo-yanyi/67",
+            "locator": "이적의 교섭 이후 노숙에게 장사·강하·계양의 인수와 육구 주둔을 명하는 대목"
+          }
+        ]
+      },
+      {
+        "place": "계양군",
+        "controller": "손권",
+        "scope": "인수에 합의한 구역",
+        "note": "제66회에 협상 중 언급된 조합과 구별하여, 제67회에서 양도에 합의하고 손권이 노숙에게 인수를 명한 세 군이다. 현지 인계 완료일은 이 대목에서 확인되지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제67회",
+            "url": "https://www.hanyuguoxue.com/book/sanguo-yanyi/67",
+            "locator": "이적의 교섭 이후 노숙에게 장사·강하·계양의 인수와 육구 주둔을 명하는 대목"
+          }
+        ]
+      },
+      {
+        "place": "육구",
+        "controller": "손권",
+        "scope": "노숙의 주둔지",
+        "note": "세 군 인수 명령에서 노숙에게 지정한 주둔 거점.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제67회",
+            "url": "https://www.hanyuguoxue.com/book/sanguo-yanyi/67",
+            "locator": "이적의 교섭 이후 노숙에게 장사·강하·계양의 인수와 육구 주둔을 명하는 대목"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-h190-coalition",
+    "track": "history",
+    "year": 190,
+    "chapter": null,
+    "when": "초평 원년 음력 2월. 헌제의 장안 천도 직후와 반동탁 연합의 거점.",
+    "regions": [
+      {
+        "place": "장안",
+        "controller": "동탁",
+        "scope": "후한 조정 소재지",
+        "note": "동탁이 헌제와 조정을 장안으로 옮겼고 자신은 한동안 낙양에 남았다. 헌제는 황제, 동탁은 천도를 강행한 실권자다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      },
+      {
+        "place": "낙양",
+        "controller": "동탁",
+        "scope": "성·군사 거점",
+        "note": "천도 뒤 동탁군이 남아 있었다. 황제의 소재지는 장안으로 옮겨졌다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      },
+      {
+        "place": "업",
+        "controller": "한복",
+        "scope": "기주목의 거점",
+        "note": "기주목 한복이 업에서 군량을 대었다. 연합의 맹주가 된 원소에게 아직 기주를 넘기기 전이다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      },
+      {
+        "place": "하내",
+        "controller": "왕광·원소",
+        "scope": "태수의 관할과 동맹군 주둔",
+        "note": "왕광은 하내태수이고 원소는 하내에 주둔한 연합의 맹주다. 원소의 하내 영유를 의미하지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      },
+      {
+        "place": "산조",
+        "controller": "반동탁 연합군",
+        "scope": "주둔지",
+        "note": "장막·유대·교모·원유의 군대가 모였다. 각 군의 원래 관할은 따로 있었다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      },
+      {
+        "place": "남양",
+        "controller": "원술",
+        "scope": "주둔지",
+        "note": "원술이 병력을 둔 곳으로 기록된다. 남양군의 모든 현에 대한 점유를 단정하지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      },
+      {
+        "place": "영천",
+        "controller": "공주(孔伷)",
+        "scope": "주둔지",
+        "note": "예주자사 공주의 군대가 주둔했다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "초평 원년 정월 제후 봉기와 2월 헌제 천도·연합군 주둔지"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-h199-yuan-north",
+    "track": "history",
+    "year": 199,
+    "chapter": null,
+    "when": "건안 4년 공손찬 멸망 뒤, 원소가 본격적으로 남진하기 전. 북부의 세력권과 국지 전선.",
+    "regions": [
+      {
+        "place": "기주",
+        "controller": "원소",
+        "scope": "주 단위의 중심 세력",
+        "note": "원소 세력의 본거지. 모사 심배·봉기, 장수 안량·문추가 남진 준비에 참여했다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 4년 공손찬 평정 뒤 원소가 네 주를 아울렀다는 기사"
+          },
+          {
+            "title": "『삼국지』 권6 원소전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+            "locator": "원소전, 공손찬 평정 뒤 원희·고간의 관할 및 남정 준비"
+          }
+        ]
+      },
+      {
+        "place": "유주",
+        "controller": "원소",
+        "scope": "주 단위의 중심 세력",
+        "note": "공손찬의 세력을 무너뜨린 뒤 원희에게 유주를 맡겼다. 요동 공손씨의 세력권을 여기에 포함하지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 4년 공손찬 평정 뒤 원소가 네 주를 아울렀다는 기사"
+          },
+          {
+            "title": "『삼국지』 권6 원소전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+            "locator": "원소전, 공손찬 평정 뒤 원희·고간의 관할 및 남정 준비"
+          }
+        ]
+      },
+      {
+        "place": "병주",
+        "controller": "원소",
+        "scope": "주 단위의 중심 세력",
+        "note": "원소의 조카 고간이 병주를 맡았다. 현별 실효 지배 범위 전체를 확정하는 기록은 아니다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 4년 공손찬 평정 뒤 원소가 네 주를 아울렀다는 기사"
+          },
+          {
+            "title": "『삼국지』 권6 원소전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+            "locator": "원소전, 공손찬 평정 뒤 원희·고간의 관할 및 남정 준비"
+          }
+        ]
+      },
+      {
+        "place": "청주",
+        "controller": "원소",
+        "scope": "주 안에서 경쟁하는 세력",
+        "note": "원담이 청주를 맡았다. 같은 해 조조가 장패 등을 보내 제·북해·동안을 공격했으므로 청주 전역을 하나의 확정 경계로 채우지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 4년 공손찬 평정 뒤 원소가 네 주를 아울렀다는 기사"
+          },
+          {
+            "title": "『삼국지』 권6 원소전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷06",
+            "locator": "원소전, 공손찬 평정 뒤 원희·고간의 관할 및 남정 준비"
+          }
+        ]
+      },
+      {
+        "place": "하내군",
+        "controller": "조조",
+        "scope": "군·거점",
+        "note": "조조가 사견의 항복을 받고 위충(魏種)을 하내태수로 삼았다. 앞선 190년의 하내 주둔 세력과 다르다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 4년 여름 4월 사견·위충 임명"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-h208-after-changban",
+    "track": "history",
+    "year": 208,
+    "chapter": null,
+    "when": "건안 13년 가을. 장판 패전 뒤, 적벽 전투 전. 형주 주변과 동서의 독립 거점.",
+    "regions": [
+      {
+        "place": "양양",
+        "controller": "조조",
+        "scope": "성·거점",
+        "note": "유종이 항복한 뒤 조조군이 진입한 축선이다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 13년 8~9월 유표 사망·유종 항복·강릉 진입"
+          },
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "장판 패전 뒤 유기·유비의 하구 합류와 손권과의 교섭"
+          }
+        ]
+      },
+      {
+        "place": "강릉",
+        "controller": "조조",
+        "scope": "성·보급 거점",
+        "note": "조조가 강릉의 군수 물자를 중시하며 진군해 점유했다. 이후 결과를 앞당겨 손권이나 유비 땅으로 표시하지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 13년 8~9월 유표 사망·유종 항복·강릉 진입"
+          },
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "장판 패전 뒤 유기·유비의 하구 합류와 손권과의 교섭"
+          }
+        ]
+      },
+      {
+        "place": "하구",
+        "controller": "유기·유비",
+        "scope": "유기의 병력과 유비군 합류지",
+        "note": "강하태수 유기가 이끄는 병력에 유비가 합류했다. 강하군 전체가 유비의 영토였다는 뜻은 아니다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권1 무제기",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷01",
+            "locator": "건안 13년 8~9월 유표 사망·유종 항복·강릉 진입"
+          },
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "장판 패전 뒤 유기·유비의 하구 합류와 손권과의 교섭"
+          }
+        ]
+      },
+      {
+        "place": "성도",
+        "controller": "유장",
+        "scope": "익주 정권의 치소",
+        "note": "유언이 옮긴 치소를 기반으로 유장이 익주목을 계승했다. 형주 정세를 보고 조조에게도 사자를 보냈다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권31 유이목전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷31",
+            "locator": "유언전 말미 성도로 치소 이전, 유장전 적벽 전후 교섭"
+          }
+        ]
+      },
+      {
+        "place": "한중",
+        "controller": "장로",
+        "scope": "지역 세력권",
+        "note": "유장의 익주 정권과 별개로 장로가 한중을 지배했다. 215년까지 조조가 아직 남정을 접수하기 전이다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권8 장로전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷08",
+            "locator": "장로전, 파·한 지배와 건안 20년 항복"
+          },
+          {
+            "title": "『삼국지』 권31 유이목전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷31",
+            "locator": "유장전, 장로와의 단절 및 공방"
+          }
+        ]
+      },
+      {
+        "place": "강동",
+        "controller": "손권",
+        "scope": "지역 세력권",
+        "note": "유비가 제갈량을 보내 원조를 구한 상대. 노숙이 유비와 접촉했고 주유·정보는 손권의 장수다.",
+        "sources": [
+          {
+            "title": "『삼국지』 권32 선주전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷32",
+            "locator": "장판 패전·하구 합류·제갈량의 동맹 교섭"
+          },
+          {
+            "title": "『삼국지』 권54 주유·노숙·여몽전",
+            "url": "https://zh.wikisource.org/wiki/三國志/卷54",
+            "locator": "주유전·노숙전, 손권과 유비의 연합"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r005-coalition",
+    "track": "romance",
+    "year": null,
+    "chapter": 5,
+    "when": "제5회. 반동탁 연합군이 원소를 맹주로 세운 장면. 명단 속 관할과 원정 역할을 분리한다.",
+    "regions": [
+      {
+        "place": "발해",
+        "controller": "원소",
+        "scope": "소설에서 밝힌 태수 관할",
+        "note": "발해태수. 연합의 맹주 지위로 다른 참가자의 영지가 넘어오지는 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      },
+      {
+        "place": "남양",
+        "controller": "원술",
+        "scope": "소설에서 밝힌 태수 관할",
+        "note": "남양태수이자 후장군. 원소가 군량을 맡긴 인물이다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      },
+      {
+        "place": "기주",
+        "controller": "한복",
+        "scope": "소설에서 밝힌 자사 관할",
+        "note": "연합 명단에서 기주자사로 소개된다. 각 군현의 점유 경계는 나오지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      },
+      {
+        "place": "서주",
+        "controller": "도겸",
+        "scope": "소설에서 밝힌 자사 관할",
+        "note": "반동탁 연합 참가 명단에 등장하는 서주자사다. 정사 연합 명단과 따로 읽는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      },
+      {
+        "place": "북평",
+        "controller": "공손찬",
+        "scope": "소설에서 밝힌 태수 관할",
+        "note": "북평태수. 유비·관우·장비가 그를 따라 연합 진영에 왔다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      },
+      {
+        "place": "장사",
+        "controller": "손견",
+        "scope": "소설에서 밝힌 태수 관할",
+        "note": "오정후·장사태수로 소개되며 원정에서는 선봉을 자청한다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      },
+      {
+        "place": "북해",
+        "controller": "공융",
+        "scope": "소설에서 밝힌 태수 관할",
+        "note": "연합 명단에 북해태수로 나온다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제5회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第005回",
+            "locator": "반동탁 연합 참가자 명단, 원소의 맹주 선출 및 선봉 지정"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r031-cangting",
+    "track": "romance",
+    "year": null,
+    "chapter": 31,
+    "when": "제31회. 창정에서 패한 원소가 기주로 돌아가 병을 치료하고 다른 세 주를 다시 정비하는 시점.",
+    "regions": [
+      {
+        "place": "기주",
+        "controller": "원소",
+        "scope": "중심 세력·일시 대리",
+        "note": "원소가 병으로 물러나 원상·심배·봉기에게 잠시 군주(軍州)의 일을 맡긴다. 원소가 아직 생존해 있다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제31회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第031回",
+            "locator": "창정 전투 직후 원소가 아들들과 고간을 각 주로 돌려보내는 대목"
+          }
+        ]
+      },
+      {
+        "place": "청주",
+        "controller": "원소",
+        "scope": "원씨 진영의 지방 관할",
+        "note": "원담이 돌아가 정비하고 신평·곽도가 함께 간다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제31회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第031回",
+            "locator": "창정 전투 직후 원소가 아들들과 고간을 각 주로 돌려보내는 대목"
+          }
+        ]
+      },
+      {
+        "place": "유주",
+        "controller": "원소",
+        "scope": "원씨 진영의 지방 관할",
+        "note": "원희가 돌아가 병력을 정비한다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제31회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第031回",
+            "locator": "창정 전투 직후 원소가 아들들과 고간을 각 주로 돌려보내는 대목"
+          }
+        ]
+      },
+      {
+        "place": "병주",
+        "controller": "원소",
+        "scope": "원씨 진영의 지방 관할",
+        "note": "고간이 병주로 돌아간다. 병주 병력이 기주로 원군을 간 일과 영유권을 구분할 수 있다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제31회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第031回",
+            "locator": "창정 전투 직후 원소가 아들들과 고간을 각 주로 돌려보내는 대목"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r098-three-courts",
+    "track": "romance",
+    "year": 229,
+    "chapter": 98,
+    "when": "제98회. 원문 황룡 원년(229년) 여름 4월 손권 즉위 직후. 세 조정과 북벌 전선의 핵심 거점.",
+    "regions": [
+      {
+        "place": "무창",
+        "controller": "오",
+        "scope": "황제 즉위 거점",
+        "note": "손권이 무창 남쪽에서 황제로 즉위하고 손등을 황태자로 세운다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제98회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第098回",
+            "locator": "손권의 무창 즉위·서천의 축하 교섭과 한중·장안 수비 장면"
+          }
+        ]
+      },
+      {
+        "place": "성도",
+        "controller": "촉한",
+        "scope": "조정의 중심지",
+        "note": "유선이 있는 서천의 조정과 제갈량이 군을 둔 한중을 구분한다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제85회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第085回",
+            "locator": "선제 장례 뒤 성도에서 유선이 황위를 이어받는 장면"
+          },
+          {
+            "title": "『삼국지연의』 제98회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第098回",
+            "locator": "동오 사신이 입천해 후주를 만나고 한중에 별도로 의견을 물음"
+          }
+        ]
+      },
+      {
+        "place": "한중",
+        "controller": "촉한",
+        "scope": "군사 거점",
+        "note": "제갈량이 한중에 있어 유선이 사자를 보내 오 황제 즉위에 대한 대응을 묻는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제98회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第098回",
+            "locator": "손권의 무창 즉위·서천의 축하 교섭과 한중·장안 수비 장면"
+          }
+        ]
+      },
+      {
+        "place": "낙양",
+        "controller": "위",
+        "scope": "조정의 중심지",
+        "note": "위주 조예가 낙양에서 진군에 관한 상주를 받고 조진은 낙양으로 돌아간다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제97회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第097回",
+            "locator": "촉군 출병 소식이 낙양에 이르자 사마의가 위주에게 상주"
+          },
+          {
+            "title": "『삼국지연의』 제98회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第098回",
+            "locator": "조진이 낙양으로 귀환"
+          }
+        ]
+      },
+      {
+        "place": "장안",
+        "controller": "위",
+        "scope": "도성과 통로의 수비",
+        "note": "조진이 곽회·손례·장합에게 장안 방면의 여러 길을 지키게 했다. 제갈량의 장안 진출 구상은 장악 사실과 다르다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제98회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第098回",
+            "locator": "손권의 무창 즉위·서천의 축하 교섭과 한중·장안 수비 장면"
+          }
+        ]
+      }
+    ]
+  },
+  {
+    "id": "map-r119-post-shu",
+    "track": "romance",
+    "year": 264,
+    "chapter": 119,
+    "when": "제119회. 위 경원 5년·함희 원년(264년). 성도의 혼란이 수습되고 오가 강변 방어를 정비하는 시점.",
+    "regions": [
+      {
+        "place": "성도",
+        "controller": "위",
+        "scope": "옛 촉한 수도",
+        "note": "가충이 민심을 수습한 뒤 위관을 남겨 지키게 했다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제119회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第119回",
+            "locator": "강유·종회·등애 사후 위관의 성도 수비, 위·오의 장강 전선 배치와 유선의 동천"
+          }
+        ]
+      },
+      {
+        "place": "낙양",
+        "controller": "위",
+        "scope": "조정의 중심지",
+        "note": "항복한 유선이 옮겨 와 사마소를 만난다. 진 왕조 성립 전이다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제119회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第119回",
+            "locator": "강유·종회·등애 사후 위관의 성도 수비, 위·오의 장강 전선 배치와 유선의 동천"
+          }
+        ]
+      },
+      {
+        "place": "강구",
+        "controller": "오",
+        "scope": "장강 전선 수비 거점",
+        "note": "오주 손휴가 육항을 진동대장군·형주목으로 삼아 강구를 지키게 했다. 관직으로 형주 전역의 지배를 추정하지 않는다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제119회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第119回",
+            "locator": "강유·종회·등애 사후 위관의 성도 수비, 위·오의 장강 전선 배치와 유선의 동천"
+          }
+        ]
+      },
+      {
+        "place": "남서(南徐)의 요충",
+        "controller": "오",
+        "scope": "작품 속 지명·수비권",
+        "note": "손이가 남서의 여러 통로를 지키고 정봉이 강을 따라 설치한 진영을 총괄한다.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제119회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第119回",
+            "locator": "강유·종회·등애 사후 위관의 성도 수비, 위·오의 장강 전선 배치와 유선의 동천"
+          }
+        ]
+      },
+      {
+        "place": "건녕",
+        "controller": "곽과(霍戈)",
+        "scope": "장수의 현지 통제·아직 인계 전",
+        "note": "건녕태수는 유선이 낙양에서 무사한지 확인하고서야 항복한다. 이 항목은 확인 소식 도착 전 시점이다. 이름은 이 판본 원문 표기.",
+        "sources": [
+          {
+            "title": "『삼국지연의』 제119회",
+            "url": "https://zh.wikisource.org/wiki/三國演義/第119回",
+            "locator": "강유·종회·등애 사후 위관의 성도 수비, 위·오의 장강 전선 배치와 유선의 동천"
+          }
+        ]
+      }
+    ]
+  }
+]

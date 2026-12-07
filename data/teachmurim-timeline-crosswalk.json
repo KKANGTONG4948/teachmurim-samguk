@@ -1,0 +1,234 @@
+[
+  {
+    "year": 184,
+    "label": "장각이 일으킨 황건적의 난",
+    "month": 2,
+    "historyId": "h-184-yellow-turbans",
+    "newMonth": 2,
+    "dateNote": "중평 원년 봄 2월"
+  },
+  {
+    "year": 189,
+    "label": "동탁이 헌제를 세움",
+    "month": 9,
+    "historyId": "h-189-emperor-xian",
+    "newMonth": 9,
+    "dateNote": "중평 6년 가을 9월"
+  },
+  {
+    "year": 190,
+    "label": "반동탁 연합군, 맹주는 원소",
+    "month": 1,
+    "historyId": "h-190-coalition",
+    "newMonth": 1,
+    "dateNote": "초평 원년 봄 정월"
+  },
+  {
+    "year": 192,
+    "label": "왕윤·여포가 동탁을 죽임",
+    "month": 4,
+    "historyId": "h-192-dong-zhuo",
+    "newMonth": 4,
+    "dateNote": "초평 3년 여름 4월"
+  },
+  {
+    "year": 194,
+    "label": "유비가 도겸의 서주를 이음",
+    "month": null,
+    "historyId": "h-194-liu-bei-xu",
+    "newMonth": null,
+    "dateNote": "흥평 원년, 도겸 사후. 월 미상"
+  },
+  {
+    "year": 196,
+    "label": "조조가 헌제를 허도로 모심",
+    "month": null,
+    "historyId": "h-196-xu-court",
+    "newMonth": null,
+    "dateNote": "건안 원년 가을. 『후한서』는 8월 천도, 『삼국지』 무제기는 9월 동행으로 기록"
+  },
+  {
+    "year": 198,
+    "label": "하비 전투, 여포 처형",
+    "month": 12,
+    "historyId": "h-198-xiapi-falls",
+    "newMonth": 12,
+    "dateNote": "건안 3년 겨울 12월, 헌제기 계유일. 후한 역법"
+  },
+  {
+    "year": 200,
+    "label": "관도 대전, 조조가 원소를 꺾음",
+    "month": 10,
+    "historyId": "h-200-guandu",
+    "newMonth": 10,
+    "dateNote": "건안 5년 겨울 10월의 결전"
+  },
+  {
+    "year": 200,
+    "label": "손책이 죽고 손권이 뒤를 이음",
+    "month": 4,
+    "historyId": "h-200-sun-quan",
+    "newMonth": 4,
+    "dateNote": "건안 5년 여름 4월. 손책전 배송지주 인용 손성의 계월"
+  },
+  {
+    "year": 207,
+    "label": "유비의 삼고초려, 제갈량을 얻음",
+    "month": null,
+    "historyId": "h-207-longzhong",
+    "newMonth": null,
+    "dateNote": "건안 12년으로 계년. 회견 월 미상"
+  },
+  {
+    "year": 208,
+    "label": "장판 전투, 조운·장비의 활약",
+    "month": 9,
+    "historyId": "h-0208-changban",
+    "newMonth": 9,
+    "dateNote": "건안 13년 음력 9월"
+  },
+  {
+    "year": 208,
+    "label": "적벽대전, 주유·황개의 화공",
+    "month": 12,
+    "historyId": "h-0208-red-cliffs",
+    "newMonth": null,
+    "dateNote": "건안 13년 겨울. 무제기는 12월 기사에 잇고 자치통감은 12월 합비 기사 앞에 배치한다."
+  },
+  {
+    "year": 211,
+    "label": "동관 전투, 조조가 마초를 깨뜨림",
+    "month": 9,
+    "historyId": "h-0211-tong-pass",
+    "newMonth": 9,
+    "dateNote": "건안 16년 음력 9월 위남 결전"
+  },
+  {
+    "year": 214,
+    "label": "유비가 유장에게서 익주를 얻음",
+    "month": null,
+    "historyId": "h-0214-chengdu",
+    "newMonth": null,
+    "dateNote": "건안 19년 여름 낙성 함락 후 성도 포위·항복. 항복 월 미상."
+  },
+  {
+    "year": 219,
+    "label": "정군산 전투, 황충이 하후연을 벰",
+    "month": 1,
+    "historyId": "h-0219-dingjun",
+    "newMonth": 1,
+    "dateNote": "건안 24년 음력 정월"
+  },
+  {
+    "year": 219,
+    "label": "여몽에게 형주를 잃고 관우 전사",
+    "month": 12,
+    "historyId": "h-0219-guanyu-death",
+    "newMonth": 12,
+    "dateNote": "건안 24년 음력 12월, 오주전 기준"
+  },
+  {
+    "year": 220,
+    "label": "조조 사망",
+    "month": 1,
+    "historyId": "h-0220-caocao-death",
+    "newMonth": 1,
+    "dateNote": "건안 25년 음력 정월"
+  },
+  {
+    "year": 220,
+    "label": "조비가 위를 세움",
+    "month": 10,
+    "historyId": "h-0220-wei",
+    "newMonth": 10,
+    "dateNote": "연강 원년 음력 10월, 황초로 개원"
+  },
+  {
+    "year": 221,
+    "label": "유비, 촉한 황제 즉위",
+    "month": 4,
+    "historyId": "h-0221-shu",
+    "newMonth": 4,
+    "dateNote": "장무 원년 음력 4월"
+  },
+  {
+    "year": 222,
+    "label": "이릉 대전, 육손이 유비를 꺾음",
+    "month": 6,
+    "historyId": "h-0222-yiling",
+    "newMonth": 6,
+    "dateNote": "장무 2년 음력 6월 기사에 이어 결전 기재"
+  },
+  {
+    "year": 223,
+    "label": "유비가 백제성에서 죽음",
+    "month": 4,
+    "historyId": "h-0223-liubei-death",
+    "newMonth": 4,
+    "dateNote": "장무 3년 음력 4월"
+  },
+  {
+    "year": 225,
+    "label": "남만 정벌, 맹획 칠종칠금",
+    "month": null,
+    "historyId": "h-0225-nanzhong",
+    "newMonth": null,
+    "dateNote": "건흥 3년 음력 3월 출발, 가을 평정. 이 항목은 평정 뒤 적용."
+  },
+  {
+    "year": 228,
+    "label": "첫 북벌, 마속이 가정을 잃음",
+    "month": null,
+    "historyId": "h-0228-jieting",
+    "newMonth": null,
+    "dateNote": "건흥 6년 봄"
+  },
+  {
+    "year": 229,
+    "label": "손권, 오 황제 즉위",
+    "month": 4,
+    "historyId": "h-0229-wu",
+    "newMonth": 4,
+    "dateNote": "황룡 원년 음력 4월"
+  },
+  {
+    "year": 234,
+    "label": "오장원에서 제갈량 사망",
+    "month": 8,
+    "historyId": "h-0234-wuzhang",
+    "newMonth": 8,
+    "dateNote": "건흥 12년 음력 8월"
+  },
+  {
+    "year": 249,
+    "label": "사마의의 고평릉 사변",
+    "month": 1,
+    "historyId": "h-0249-gaoping",
+    "newMonth": 1,
+    "dateNote": "가평 원년 음력 정월"
+  },
+  {
+    "year": 263,
+    "label": "등애·종회가 촉한을 멸함",
+    "month": 11,
+    "historyId": "h-0263-shu-surrender",
+    "newMonth": 11,
+    "dateNote": "위 경원 4년·촉한 염흥 원년 음력 11월"
+  },
+  {
+    "year": 265,
+    "label": "사마염이 진을 세움",
+    "month": 12,
+    "historyId": "h-0265-jin",
+    "newMonth": 12,
+    "dateNote": "태시 원년 음력 12월. 서력 265는 전통 연도 대응, 양력 12월을 뜻하지 않음."
+  },
+  {
+    "year": 280,
+    "label": "손호의 오 멸망, 진의 통일",
+    "month": 3,
+    "historyId": "h-0280-wu-surrender",
+    "newMonth": 3,
+    "dateNote": "태강 원년 음력 3월"
+  }
+]

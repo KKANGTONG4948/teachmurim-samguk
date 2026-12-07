@@ -1,0 +1,135 @@
+{
+  "eventViews": [
+    {
+      "eventId": "h-190-changan",
+      "mapId": "map-h190-coalition",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-194-liu-bei-xu",
+      "mapId": "h-xu-liubei",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-197-wancheng",
+      "mapId": "h-wancheng-aftermath",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-197-wancheng",
+      "mapId": "map-h197-spring",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-198-xiapi-falls",
+      "mapId": "h-xiapi-after-fall",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-199-yijing",
+      "mapId": "map-h199-yuan-north",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-0208-changban",
+      "mapId": "map-h208-after-changban",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-0215-jing-partition",
+      "mapId": "map-h215-jing",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-0229-jianye",
+      "mapId": "map-h229-realms",
+      "relation": "after"
+    },
+    {
+      "eventId": "h-0280-wu-surrender",
+      "mapId": "map-h280-unification",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-005-coalition",
+      "mapId": "map-r005-coalition",
+      "relation": "at"
+    },
+    {
+      "eventId": "r-012-tao-succession",
+      "mapId": "map-r012-xu",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-016-wancheng",
+      "mapId": "r-wancheng-aftermath",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-017-yuan-shu-emperor",
+      "mapId": "map-r017-xu",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-020-zhang-liao-chezhou",
+      "mapId": "r-xiapi-after-fall",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-020-zhang-liao-chezhou",
+      "mapId": "map-r020-xu",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-067-jing-agreement",
+      "mapId": "map-r067-jing",
+      "relation": "after"
+    },
+    {
+      "eventId": "r-098-wu",
+      "mapId": "map-r098-three-courts",
+      "relation": "after"
+    }
+  ],
+  "unpairedChapterViews": [
+    {
+      "chapter": 31,
+      "mapId": "map-r031-cangting",
+      "when": "제31회. 창정에서 패한 원소가 기주로 돌아가 병을 치료하고 다른 세 주를 다시 정비하는 시점."
+    },
+    {
+      "chapter": 119,
+      "mapId": "map-r119-post-shu",
+      "when": "제119회. 위 경원 5년·함희 원년(264년). 성도의 혼란이 수습되고 오가 강변 방어를 정비하는 시점."
+    }
+  ],
+  "examples": [
+    {
+      "scene": "建安二年 / 春 / 완성 전투 뒤 / 徐州城東",
+      "possibleYearCE": [
+        197
+      ],
+      "knownMonthOfScene": null,
+      "historyEvent": "h-197-wancheng",
+      "novelEvent": "r-016-wancheng",
+      "historyMap": "h-wancheng-aftermath",
+      "romanceMap": "r-wancheng-aftermath",
+      "currentArea": "서주",
+      "note": "정사 사건의 음력 정월은 장면 자체의 달을 확정하지 않는다."
+    },
+    {
+      "scene": "건흥 원년, 정권·장면 단서 없음",
+      "possibleYearCE": [
+        223,
+        252
+      ],
+      "note": "촉한과 오의 동명 연호. 사건·인물 또는 정권이 들어오면 후보를 좁힌다."
+    },
+    {
+      "scene": "劉備가 呂布에게 소패에 머물며 군량을 받으라고 말한 연의 대목",
+      "novelEvent": "r-013-xiaopei-guest",
+      "otherDirectionEvent": "r-015-liu-xiaopei",
+      "note": "제15회에는 곡식을 보내는 쪽이 여포로 바뀐다. 주둔지와 지원 방향은 그 시점에 맞춘다."
+    }
+  ]
+}
