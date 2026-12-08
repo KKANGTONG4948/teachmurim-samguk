@@ -536,9 +536,11 @@ function buildGeo(map) {
     addScoped(c.name, loc); addScoped(c.hanja, loc);
   }
   const locateScope = (name, scope) => Object.hasOwn(scopedNames, scope) ? scopedNames[scope].get(simp(String(name || '').trim())) || null : null;
+  /** 이름이 사전에 그대로 실려 있을 때에만 그 곳. locate와 달리 글 속에서 이름을 찾아내지 않는다(‘하비와 소패 사이’는 어느 곳도 아니다) */
+  const locateExact = name => { const s = String(name || '').trim(); return (s && (ko.get(s) || han.get(s) || han.get(simp(s)))) || null; };
   /** 한 곳을 가리키는 모든 이름(한글·한자). 로그에서 그 곳을 찾을 때 쓴다 */
   const namesOf = l => (!l ? { ko: [], han: [] } : { ko: [...ko].filter(([k, v]) => k.length >= 2 && sameLoc(v, l)).map(x => x[0]), han: [...han].filter(([k, v]) => k.length >= 2 && sameLoc(v, l)).map(x => x[0]) });
-  return { locate, locateHan, locateScope, namesOf, isName: k => ko.has(k), cityByName, areaById, regionsOf, citiesOf, areaIds: areas.map(a => a.id), intersects: (a, b) => a && b && a.areas.some(x => b.areas.includes(x)), RANK };
+  return { locate, locateHan, locateScope, locateExact, namesOf, isName: k => ko.has(k), cityByName, areaById, regionsOf, citiesOf, areaIds: areas.map(a => a.id), intersects: (a, b) => a && b && a.areas.some(x => b.areas.includes(x)), RANK };
 }
 
 /* ───────── 형세 접기 ───────── */
