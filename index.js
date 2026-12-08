@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.3';
+  const VERSION = '1.8.1-sam.4';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -72,7 +72,7 @@
   }
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
-  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '',
+  const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, SELECT_ALL: false, PROFILE: '',
     // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 작중 형세도가 읽을 글자 수, 프로필 없이 본 모델 사용 허용
     UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 24000, MAIN_OK: false, MAX_TOKENS: 0, THINK: 'light', LOG_V: 2 }, savedCfg);
   // 작중 형세도가 요약 주입 내용까지 읽도록 기본 분량을 늘렸다(예전 기본값 그대로 쓰던 경우만 한 번 올린다)
@@ -258,7 +258,7 @@
         let alt = null;
         const surf = !pending && !uncertain && pattern === re ? samSurf.get(m[0]) : null;
         if (surf) {
-          const picked = SAM.data.resolveForm(SAM.lex, m[0], surf.cands, SAMUI ? SAMUI.evidence(root, n) : null, tail, { common: surf.common });
+          const picked = SAM.data.resolveForm(SAM.lex, m[0], surf.cands, SAMUI ? SAMUI.evidence(root, n, start) : null, tail, { common: surf.common });
           if (!picked) continue;
           key = picked.key;
           if (picked.others.length) alt = { others: picked.others, why: picked.why || '' };
@@ -352,6 +352,7 @@
       if (commonRe) walk(el, commonRe, null, true);
       el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
       ensureMesButton(el);
+      hookFrames(el); // 선택지·상태 화면처럼 메시지 안에 끼워진 화면에서 고른 글도 읽을 수 있게
       if (SAMUI) { try { SAMUI.decorate(el); SAMUI.addMesButton(el); } catch (err) { console.error('[무협 용어 사전] 대사 각주 실패', err); } }
     });
     // 각주·반복 표시: 채팅 전체에서 한 번만이면 처음 메시지부터 차례로, 아니면 메시지마다 따로
@@ -1199,9 +1200,11 @@
       result.textContent = status;
     });
   }
-  // ── 아무 곳에서나 글자를 골라 뜻 보기 ──
-  // 요약 창·다른 확장 창처럼 채팅 메시지가 아닌 곳은 색칠할 수 없으니, 글자를 드래그(폰은 길게 눌러 선택)하면
-  // 선택 옆에 '俠 뜻 보기' 버튼을 띄운다. 입력칸(textarea)에 든 요약문도 지원.
+  // ── 글자를 골라 뜻 보기·문장 풀이 ──
+  // 글자를 드래그(폰은 길게 눌러 선택)하면 선택 옆에 '俠 뜻 보기' 버튼을 띄운다.
+  // 기본은 채팅 로그와 이 확장의 창(풀이 창·형세도)에서만. 설정에서 ‘채팅 밖에서도’를 켜면 원작처럼
+  // 요약 창·다른 확장 창·입력칸(textarea)에서도 뜬다.
+  const SEL_SCOPE = '#chat, #tm-panel, #tm-atlas, .tm-pop';
   const selBtn = document.createElement('button');
   selBtn.type = 'button';
   selBtn.className = 'wx-selbtn';
@@ -1212,17 +1215,20 @@
   const WORD_MAX = 20, SENT_MAX = 1500; // 20자까지는 단어 뜻, 그보다 길면 문장·문단 풀이
   const readSelection = () => {
     const a = document.activeElement;
-    if (a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search)$/i.test(a.type))) && !sheet.contains(a) && !a.closest('.wx-set')) {
+    const anywhere = CFG.SELECT_ALL === true;
+    if (anywhere && a && (a.tagName === 'TEXTAREA' || (a.tagName === 'INPUT' && /^(text|search)$/i.test(a.type))) && !sheet.contains(a) && !a.closest('.wx-set')) {
       const s0 = a.selectionStart, s1 = a.selectionEnd, v = a.value || '';
       // 입력칸에 선택된 글자가 있을 때만 입력칸 기준 (채팅 입력칸은 늘 커서만 있으므로 아래 화면 선택으로 넘어감)
       if (s0 != null && s1 > s0) return { text: v.slice(s0, s1), context: v.slice(Math.max(0, s0 - 550), s1 + 550), rect: a.getBoundingClientRect(), field: true };
     }
     const sel = window.getSelection();
-    if (!sel || sel.isCollapsed || !sel.rangeCount) return null;
+    // 이 화면에 고른 글이 없으면, 본문에 끼워진 화면(선택지·상태 화면의 iframe) 안에서 고른 글을 본다
+    if (!sel || sel.isCollapsed || !sel.rangeCount) return readFrameSelection(anywhere);
     const range = sel.getRangeAt(0);
     const node = range.commonAncestorContainer;
     const el = node.nodeType === 1 ? node : node.parentElement;
     if (!el || sheet.contains(el) || el.closest('.wx-set, .wx-selbtn')) return null;
+    if (!anywhere && !el.closest(SEL_SCOPE)) return null;
     const block = el.closest('p, li, td, blockquote, .mes_text') || el.closest('div') || el;
     const full = block.textContent || '';
     let text = sel.toString();
@@ -1240,15 +1246,80 @@
     const rects = range.getClientRects();
     // 채팅 메시지 안에서 고른 글이면 그 메시지 번호를 함께 기억한다 (추가 해설이 그 메시지의 원문 전체를 읽음)
     const mes = el.closest('#chat .mes[mesid]')?.getAttribute('mesid') ?? null;
-    return { text, context, mes, range: range.cloneRange(), rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
+    return { text, context, mes, el, range: range.cloneRange(), rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
   };
+  /* 선택지·상태 화면처럼 다른 확장이 메시지 안에 따로 끼워 넣은 화면(iframe)은 문서가 달라서, 그 안에서 고른 글은
+     이 화면의 선택으로 잡히지 않는다. 같은 출처의 iframe이면 그 문서에도 귀를 달아 고른 글을 읽는다. */
+  let frameSel = null; // 마지막으로 글을 고른 iframe
+  const dropFrameSelection = f => { try { const s = f && f.contentWindow && f.contentWindow.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); } catch {} };
+  function hookFrame(f) {
+    try {
+      const d = f.contentDocument;
+      if (!d || d._wxSel) return;
+      d._wxSel = true;
+      const on = () => {
+        frameSel = f;
+        // 끼워진 화면에서 새로 글을 골랐으면 바깥 화면에 남아 있던 선택은 푼다(둘 가운데 방금 고른 쪽을 읽는다)
+        try { const s = f.contentWindow.getSelection(); if (s && !s.isCollapsed) dropSelection(); } catch {}
+        queueSel();
+      };
+      d.addEventListener('selectionchange', on);
+      d.addEventListener('mouseup', on, true);
+      d.addEventListener('touchend', on, true);
+    } catch {} // 다른 출처의 iframe은 읽을 수 없다
+  }
+  function hookFrames(root) {
+    if (!root || !root.querySelectorAll) return;
+    root.querySelectorAll('iframe').forEach(f => {
+      if (!f._wxLoad) { f._wxLoad = true; f.addEventListener('load', () => hookFrame(f)); }
+      hookFrame(f);
+    });
+  }
+  const readFrameSelection = anywhere => {
+    const f = frameSel;
+    if (!f || !f.isConnected) return null;
+    if (!anywhere && !f.closest(SEL_SCOPE)) return null;
+    try {
+      const s = f.contentWindow.getSelection();
+      if (!s || s.isCollapsed || !s.rangeCount) return null;
+      const range = s.getRangeAt(0), node = range.commonAncestorContainer;
+      const el = node.nodeType === 1 ? node : node.parentElement;
+      if (!el) return null;
+      const block = el.closest('p, li, td, blockquote, div, section, article') || f.contentDocument.body;
+      const full = (block.textContent || '').replace(/\s+/g, ' ').trim(), text = s.toString();
+      const at = full.indexOf(text);
+      const context = at < 0 ? full.slice(0, 1200) : full.slice(Math.max(0, at - 550), at + text.length + 550);
+      // iframe 안의 좌표를 바깥 화면의 좌표로 옮긴다
+      const rects = range.getClientRects(), r = rects.length ? rects[rects.length - 1] : range.getBoundingClientRect();
+      const fr = f.getBoundingClientRect(), dx = fr.left + f.clientLeft, dy = fr.top + f.clientTop;
+      const inY = v => Math.max(fr.top, Math.min(fr.bottom, v)), inX = v => Math.max(fr.left, Math.min(fr.right, v));
+      const rect = { left: inX(r.left + dx), right: inX(r.right + dx), top: inY(r.top + dy), bottom: inY(r.bottom + dy) };
+      const mes = f.closest('#chat .mes[mesid]')?.getAttribute('mesid') ?? null;
+      // 선택지 한 칸은 ‘번호·꼬리표·글’이 형제로 나뉘어 있곤 하다. 원문 줄을 찾을 때는 그 칸 전체의 글을 쓴다
+      const up = block.parentElement, rowText = up && up !== f.contentDocument.body ? (up.textContent || '').replace(/\s+/g, ' ').trim() : '';
+      return { text, context, mes, el: f, range: null, frame: f, block: rowText && rowText.length <= 600 ? rowText : full, rect };
+    } catch { return null; }
+  };
+  /** 고른 글이 열려 있는 창(풀이 창·형세도·뜻 카드·확인창)에 가려져 있는가. 가려진 선택에는 단추를 띄우지 않는다 */
+  const coveredByOverlay = info => {
+    if (info.field || !info.el) return false;
+    const x = info.rect.right, y = info.rect.bottom;
+    return [...document.querySelectorAll('#tm-atlas.show, #tm-panel.show, #wx-sheet.show, #tm-ask')].some(o => {
+      if (o.contains(info.el)) return false;
+      const r = o.getBoundingClientRect();
+      return r.width > 0 && r.height > 0 && x >= r.left && x <= r.right && y >= r.top && y <= r.bottom;
+    });
+  };
+  /** 화면에 남은 선택(폰의 파란 손잡이)을 푼다. 풀이 창이 열린 뒤에도 남아 창을 가리는 일을 막는다 */
+  const dropSelection = () => { try { const s = window.getSelection(); if (s && s.rangeCount) s.removeAllRanges(); } catch {} };
   const placeSelBtn = () => {
     const info = CFG.ON && CFG.SELECT !== false ? readSelection() : null;
     const t = info ? info.text.trim().replace(/\s+/g, ' ') : '';
-    if (!t || t.length < 2 || t.length > SENT_MAX || !/[가-힣㐀-鿿]/.test(t)) { selBtn.hidden = true; selInfo = null; return; }
+    if (!t || t.length < 2 || t.length > SENT_MAX || !/[가-힣㐀-鿿]/.test(t) || coveredByOverlay(info)) { selBtn.hidden = true; selInfo = null; return; }
     // 채팅 메시지 안에서 골랐으면 그 자리에 대응하는 원문(대사·문단)을 함께 찾아 둔다. 낱말인지 문장인지는 글자 수가 아니라 생김새로 가른다
     let sel = null;
     if (SAMUI && info.range && info.mes != null) { try { sel = SAMUI.selectionInfo(info.range); } catch (err) { console.warn('[무협 용어 사전] 선택 범위의 원문 찾기 실패', err); } }
+    else if (SAMUI && info.frame && info.mes != null) sel = SAMUI.frameSelection(Number(info.mes), t, info.block);
     const kind = SAMUI ? SAMUI.selectionKind(t, sel) : (t.length > WORD_MAX ? 'sentence' : 'word');
     selInfo = { ...info, text: t, sel, kind };
     const sentence = kind === 'sentence';
@@ -1272,6 +1343,10 @@
   document.addEventListener('mouseup', queueSel, true);
   document.addEventListener('touchend', queueSel, true);
   window.addEventListener('scroll', () => { if (!selBtn.hidden) placeSelBtn(); }, true);
+  // 끼워진 화면에서 글을 고른 뒤 바깥을 누르면 그 선택은 끝난 것으로 본다(단추가 계속 따라다니지 않게)
+  document.addEventListener('pointerdown', e => { if (frameSel && !selBtn.contains(e.target)) { dropFrameSelection(frameSel); frameSel = null; } }, true);
+  // 끼워진 화면을 누르면 바깥 창은 초점을 잃는다. 그때 아직 귀를 달지 못한 화면(늦게 그려진 것)이 있으면 단다
+  window.addEventListener('blur', () => { try { hookFrames(document.getElementById('chat')); } catch {} });
   // 버튼을 눌러도 선택·입력칸 포커스가 풀리지 않게
   selBtn.addEventListener('mousedown', e => e.preventDefault());
   selBtn.addEventListener('click', e => {
@@ -1279,6 +1354,9 @@
     const info = selInfo;
     selBtn.hidden = true; selInfo = null;
     if (!info) return;
+    // 고른 글은 이미 읽어 두었으니 화면의 선택은 푼다(남겨 두면 폰에서 손잡이와 이 단추가 풀이 창 위에 다시 뜬다)
+    if (!info.field) dropSelection();
+    if (info.frame) { dropFrameSelection(info.frame); frameSel = null; }
     if (info.kind === 'sentence') openSentence(info.text, info.context, info.mes, info.sel);
     else lookupWord(info.text, info.sel, info.context);
   });
@@ -1372,6 +1450,15 @@
     clean.split(' ').forEach(w => { tries.push(w); let x = w; for (let i = 0; i < 2 && JOSA_TAIL.test(x); i++) { x = x.replace(JOSA_TAIL, ''); tries.push(x); } });
     const hit = tries.find(t => t.length >= 2 && ALL[t]);
     if (hit) return { k: hit, known: true, clean };
+    // 삼국지 자료집에 등록된 다른 표기(별칭·한자·간체자)로 적었으면 그 표제어를 찾는다. 모델을 부르지 않는다
+    if (SAM && CFG.SAM) {
+      for (const t of tries) {
+        if (t.length < 2) continue;
+        const ks = SAM.lex.koForms.get(t) || SAM.lex.hanIndex.get(t) || SAM.lex.hanIndex.get(SAM.data.simp(t));
+        const k = ks && ks.find(x => ALL[x]);
+        if (k) return { k, known: true, clean, via: t };
+      }
+    }
     // 사전에 없으면 조사만 뗀 말을 우선 후보로 (모델이 더 정확한 핵심어를 돌려주면 그걸 쓴다)
     // 따로 떨어진 조사('란커인' 은)는 버리고, 마지막 낱말 끝 조사를 뗀다
     const words = clean.split(' ').filter(w => !new RegExp('^(?:' + JOSA_TAIL.source.slice(1, -2) + ')$').test(w));
@@ -1388,6 +1475,7 @@
   const commonCaution = key => (COMMON.has(key) && !mine[key] && !extra[key]) ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '';
   const WHY_TEXT = {
     both: '원문에 이 표기의 후보가 여럿 나와, 이 자리의 뜻은 문맥으로 확인해야 함.',
+    order: '같은 표기가 이 대목에 여러 번 나와, 원문에 나온 순서대로 뜻을 골랐어요. 다른 뜻은 아래에서 볼 수 있어요.',
     none: '원문에서 이 말의 한자를 찾지 못해 후보를 모두 보여 줌.',
     nohan: '원문에 한자가 없어 표기만으로는 뜻을 가릴 수 없음.',
   };
@@ -1419,7 +1507,9 @@
         const at = text.indexOf(form);
         const tail = (at >= 0 ? text.slice(at + form.length) : '') + ((sel && sel.after) || '');
         // 대사 안에서 골랐으면 그 대사의 원문, 지문에서 골랐으면 그 문단 원문의 지문 부분을 먼저 본다
-        const ev = sel ? { han: sel.han, quote: sel.quote || sel.narr || '', para: sel.para, full: sel.full } : null;
+        // koQuote·koPara: 그 대사·문단의 번역문에서 이 낱말이 놓인 자리(같은 표기가 여러 번 나오면 원문의 순서와 맞춘다)
+        const shift = k => (k ? { text: k.text, at: k.at + Math.max(0, at) } : null);
+        const ev = sel ? { han: sel.han, quote: sel.quote || sel.narr || '', para: sel.para, full: sel.full, koQuote: sel.quote ? shift(sel.koQ) : null, koPara: shift(sel.koL) } : null;
         const picked = SAM.data.resolveForm(SAM.lex, form, cands, ev, tail, {});
         const key = picked ? picked.key : cands[0];
         const others = (picked ? picked.others : cands.slice(1)).filter(k => ALL[k]);
@@ -1589,7 +1679,8 @@
           <button type="button" data-t="dark"><i class="fa-solid fa-moon"></i> 다크</button>
         </div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>글자를 골라서 뜻 보기</b><small>요약 창 등 채팅 밖 글자를 고르면 ‘俠 뜻 보기’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
+          <div class="wx-row"><div><b>글자를 골라서 뜻 보기·문장 풀이</b><small>채팅 로그와 이 확장의 창(풀이 창·형세도)에서 글자를 고르면 ‘俠 뜻 보기 · 문장 풀이’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
+          <div class="wx-row"><div><b>채팅 밖에서도 버튼 띄우기</b><small>요약 창·입력칸·다른 확장 창에서 고른 글자에도 버튼을 띄워요 (원작 방식). 끄면 로그와 이 확장의 창에서만 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_selectall"><i></i></label></div>
           <div class="wx-row"><div><b>앞에 나온 용어는 옅게</b><small>앞에 이미 나온 용어는 옅은 점선으로만 (누르면 뜻이 뜸, 각주 생략)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
           <div class="wx-row wx-sub-row" id="wx_oncewin_row"><div><b>살펴볼 범위</b><small>이보다 오래전에 나왔으면 다시 진하게</small></div><select class="text_pole wx-mini" id="wx_oncewin"><option value="0">채팅 전체</option><option value="20">최근 20개</option><option value="10">최근 10개</option><option value="5">최근 5개</option></select></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
@@ -1726,6 +1817,8 @@
       q('wx_xian').checked = CFG.XIAN;
       q('wx_common').checked = CFG.COMMON;
       q('wx_select').checked = CFG.SELECT !== false;
+      q('wx_selectall').checked = CFG.SELECT_ALL === true;
+      q('wx_selectall').disabled = CFG.SELECT === false;
       q('wx_utter').checked = CFG.UTTER !== false;
       q('wx_prev').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_PREV) || 0)));
       q('wx_next').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_NEXT) || 0)));
@@ -1771,7 +1864,7 @@
       sel.value = ok ? previous : '';
       if (refresh && ok) return;
       q('wx_profmsg').textContent = ok
-        ? '분석에 쓸 저렴한 연결 프로필을 고른 뒤 연결을 눌러 주세요. 테스트는 그 프로필이 실제로 응답하는지만 확인해요.'
+        ? '분석에 쓸 연결 프로필을 고른 뒤 연결을 눌러 주세요. 테스트는 그 프로필이 실제로 응답하는지만 확인해요.'
         : '저장된 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니, 프로필을 다시 고르고 연결을 눌러 주세요.';
     };
     const profileSelect = q('wx_prof');
@@ -1826,6 +1919,15 @@
       const info = q('wx_dinfo');
       const kw = (q('wx_q').value || '').trim().toLowerCase();
       const all = { ...extra, ...D, ...mine };
+      // 삼국지 자료집에 등록된 다른 표기(별칭·한자·간체자)로 검색해도 그 표제어가 나오게 한다
+      const aliasHit = new Set();
+      if (kw && SAM) {
+        try {
+          const kz = SAM.data.simp(kw);
+          for (const [form, ks] of SAM.lex.koForms) if (form.toLowerCase().includes(kw)) ks.forEach(k => aliasHit.add(k));
+          for (const [key, hs] of SAM.lex.hanOf) for (const h of hs) if (h.includes(kw) || h.includes(kz)) { aliasHit.add(key); break; }
+        } catch {}
+      }
       let keys = Object.keys(all).filter(k => {
         const [c, h, m, note] = all[k];
         if (dictFilter === 'wuxia' && (c === '삼국지' || c === '선협')) return false;
@@ -1833,7 +1935,7 @@
         if (dictFilter === 'xian' && c !== '선협') return false;
         if (dictFilter === 'hidden' && !HIDDEN.has(k)) return false;
         if (!kw) return true;
-        return k.toLowerCase().includes(kw) || (h || '').toLowerCase().includes(kw) || c.toLowerCase().includes(kw) || (m || '').toLowerCase().includes(kw) || (note || '').toLowerCase().includes(kw);
+        return k.toLowerCase().includes(kw) || aliasHit.has(k) || (h || '').toLowerCase().includes(kw) || c.toLowerCase().includes(kw) || (m || '').toLowerCase().includes(kw) || (note || '').toLowerCase().includes(kw);
       });
       keys.sort((a, b) => a.localeCompare(b, 'ko'));
       info.textContent = kw ? `검색 결과 ${keys.length}개` : dictFilter === 'all' ? '' : `${keys.length}개`;
@@ -2023,6 +2125,7 @@
     q('wx_oncewin').onchange = e => { CFG.ONCE_WIN = Number(e.target.value) || 0; saveCfg(); redo(); };
     q('wx_once').onchange = e => { CFG.ONCE = e.target.checked; saveCfg(); sync(); redo(); };
     q('wx_select').onchange = e => { CFG.SELECT = e.target.checked; saveCfg(); sync(); if (!CFG.SELECT) selBtn.hidden = true; };
+    q('wx_selectall').onchange = e => { CFG.SELECT_ALL = e.target.checked; saveCfg(); sync(); selBtn.hidden = true; };
     q('wx_utter').onchange = e => { CFG.UTTER = e.target.checked; saveCfg(); sync(); redo(); };
     const numSetting = (id, key) => { q(id).onchange = e => { CFG[key] = Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)); saveCfg(); sync(); }; };
     numSetting('wx_prev', 'CTX_PREV');

@@ -394,8 +394,8 @@ body.wx-theme-light .tm-un{color:#a8402b}
 #tm-panel .tm-foot{margin-top:14px;padding-top:9px;border-top:1px solid #30343d;font-size:.8em;color:#9aa0aa}
 body.wx-theme-light #tm-panel{background:#fbf8f2;color:#2b2622;border-color:#d9d2c4;border-top-color:#b5473a;box-shadow:0 -10px 40px rgba(60,40,20,.2)}
 body.wx-theme-light #tm-panel .tm-uq,body.wx-theme-light #tm-panel .tm-para,body.wx-theme-light #tm-panel .tm-wait,body.wx-theme-light #tm-panel .tm-qa,body.wx-theme-light #tm-panel .tm-plan,body.wx-theme-light #tm-panel .tm-pol,body.wx-theme-light #tm-panel .tm-tcard{background:rgba(120,90,50,.07);border-color:#ddd5c6}
-body.wx-theme-light #tm-panel .tm-usub,body.wx-theme-light #tm-panel .tm-foot,body.wx-theme-light #tm-panel .tm-ver summary small,body.wx-theme-light #tm-panel .tm-lab small{color:#7a7168}
-body.wx-theme-light #tm-panel .tm-lab,body.wx-theme-light #tm-panel .tm-kv>span,body.wx-theme-light #tm-panel .tm-qa b::before{color:#9a6a12}
+body.wx-theme-light #tm-panel .tm-usub,body.wx-theme-light #tm-panel .tm-foot,body.wx-theme-light #tm-panel .tm-ver summary small,body.wx-theme-light #tm-panel .tm-lab small{color:#655c53}
+body.wx-theme-light #tm-panel .tm-lab,body.wx-theme-light #tm-panel .tm-kv>span,body.wx-theme-light #tm-panel .tm-qa b::before{color:#855a0c}
 body.wx-theme-light #tm-panel .tm-h{color:#a8402b}
 body.wx-theme-light #tm-panel .tm-qa p,body.wx-theme-light #tm-panel .tm-polm,body.wx-theme-light #tm-panel .tm-tcard small{color:#4a433c}
 body.wx-theme-light #tm-panel .tm-focus{background:rgba(180,130,30,.13);color:#5a4310}
@@ -573,8 +573,8 @@ body.wx-theme-light #wx-sheet .wx-via{color:#7a7168}
 #tm-ask .tm-askb .tm-askgo{flex:1.4;border-color:#b5473a;background:linear-gradient(135deg,#b5473a,#8f3327);color:#fff}
 #tm-ask .tm-askb .tm-askgo:disabled{opacity:.45;cursor:not-allowed}
 body.wx-theme-light #tm-ask .tm-askbox{background:#fbf8f2;color:#2b2622;border-color:#d9d2c4;border-top-color:#b5473a}
-body.wx-theme-light #tm-ask .tm-askt{color:#9a6a12}
-body.wx-theme-light #tm-ask .tm-askd,body.wx-theme-light #tm-ask .tm-asko small,body.wx-theme-light #tm-ask .tm-askchg{color:#7a7168}
+body.wx-theme-light #tm-ask .tm-askt{color:#855a0c}
+body.wx-theme-light #tm-ask .tm-askd,body.wx-theme-light #tm-ask .tm-asko small,body.wx-theme-light #tm-ask .tm-askchg{color:#655c53}
 body.wx-theme-light #tm-ask .tm-askk{color:#4a433c}
 body.wx-theme-light #tm-ask .tm-asko{border-color:#d9d2c4}
 body.wx-theme-light #tm-ask .tm-askb button{background:#efe9dd;border-color:#d3cabb;color:#2b2622}
@@ -609,18 +609,26 @@ body.wx-theme-light #tm-ask .tm-askb .tm-askgo{background:linear-gradient(135deg
 #tm-panel .tm-pret i{background:rgba(255,255,255,.08);color:#cfd2d8}
 #tm-panel .tm-from{display:block;margin-top:6px;font-size:.8em;line-height:1.5;color:#9aa0aa}
 #tm-panel .tm-stage{display:flex;gap:4px;margin-top:6px}
-#tm-panel .tm-stage span{flex:1;min-width:0;padding:5px 0;border-radius:8px;background:rgba(255,255,255,.05);color:#8d939d;font-size:.8em;font-weight:700;text-align:center}
+#tm-panel .tm-stage span{flex:1;min-width:0;padding:5px 0;border-radius:8px;background:rgba(255,255,255,.05);color:#a3a9b3;font-size:.8em;font-weight:700;text-align:center}
 #tm-panel .tm-stage span.past{background:rgba(217,164,65,.12);color:#cdb27a}
 #tm-panel .tm-stage span.on{background:#d9a441;color:#1b1e25}
 #tm-panel .tm-exp{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.05);font-size:.94em}
 #tm-panel .tm-exp b{display:block;margin-bottom:2px;font-size:.84em;color:#d9a441}
 body.wx-theme-light #tm-panel .tm-ana,body.wx-theme-light #tm-panel .tm-planchip,body.wx-theme-light #tm-panel .tm-note,body.wx-theme-light #tm-panel .tm-exp{background:rgba(120,90,50,.07);border-color:#ddd5c6}
-body.wx-theme-light #tm-panel .tm-alt,body.wx-theme-light #tm-panel .tm-none,body.wx-theme-light #tm-panel .tm-polnote,body.wx-theme-light #tm-panel .tm-from,body.wx-theme-light #tm-panel .tm-planchip small,body.wx-theme-light #tm-panel .tm-planchip i,body.wx-theme-light #tm-panel .tm-anat small{color:#7a7168}
-body.wx-theme-light #tm-panel .tm-link,body.wx-theme-light .tm-note .tm-link{color:#9a6a12}
+body.wx-theme-light #tm-panel .tm-alt,body.wx-theme-light #tm-panel .tm-none,body.wx-theme-light #tm-panel .tm-polnote,body.wx-theme-light #tm-panel .tm-from,body.wx-theme-light #tm-panel .tm-planchip small,body.wx-theme-light #tm-panel .tm-planchip i,body.wx-theme-light #tm-panel .tm-anat small{color:#655c53}
+body.wx-theme-light #tm-panel .tm-link,body.wx-theme-light .tm-note .tm-link{color:#855a0c}
 body.wx-theme-light #tm-panel .tm-ana h5{color:#a8402b}
 body.wx-theme-light #tm-panel .tm-unsure{color:#8a5a10}
 body.wx-theme-light #tm-panel .tm-planchip em,body.wx-theme-light #tm-panel .tm-anat em{background:rgba(180,130,30,.16);color:#7a5a10}
-body.wx-theme-light #tm-panel .tm-stage span{background:rgba(120,90,50,.08);color:#8a8177}
+body.wx-theme-light #tm-panel .tm-stage span{background:rgba(120,90,50,.08);color:#5e564e}
 body.wx-theme-light #tm-panel .tm-stage span.past{background:rgba(180,130,30,.16);color:#7a5a10}
 body.wx-theme-light #tm-panel .tm-stage span.on{background:#b5473a;color:#fff}
 body.wx-theme-light #tm-panel .tm-cand{border-color:#cfc6b8}
+/* 밝은 테마에서 어두운 테마용 옅은 글자색이 그대로 남아 흐리게 보이던 곳 */
+body.wx-theme-light #tm-panel .tm-note,body.wx-theme-light #tm-panel .tm-wait{color:#2b2622}
+body.wx-theme-light #tm-panel .tm-badge,body.wx-theme-light #tm-panel .tm-pret em{background:rgba(70,120,90,.16);color:#2c5a40}
+body.wx-theme-light #tm-panel .tm-pret i{background:rgba(120,90,50,.1);color:#4a433c}
+body.wx-theme-light #tm-panel .tm-redo{color:#6d645b}
+body.wx-theme-light #tm-panel .tm-redo .tm-link,body.wx-theme-light #tm-panel .tm-exp b{color:#8a5a10}
+body.wx-theme-light #tm-panel .tm-planchip.on{border-color:#b98a1e;background:rgba(180,130,30,.13)}
+body.wx-theme-light #tm-panel .tm-px:hover{background:rgba(0,0,0,.06)}

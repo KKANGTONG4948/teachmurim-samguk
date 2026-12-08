@@ -40,7 +40,8 @@ export function initSamguk(api, D, M, pack, lex) {
       const han = (body.match(HAN_RE) || []).length;
       const paras = [];
       body.replace(/[^\n]+/g, (line, at) => { if (line.trim()) paras.push({ text: line.trim(), at }); return line; });
-      c = { mes: m.msg.mes, full: body, han: han >= 8 && han > body.replace(/\s/g, '').length * 0.3, paras, quotes: D.quotesOf(body), ko: null, at: 0, al: null };
+      // 한자가 몇 자 안 되는 짧은 원문(‘曹操说：“走官道。”’)도 원문으로 본다. 한국어 글에 한자 몇 자가 병기된 것은 비율로 가린다
+      c = { mes: m.msg.mes, full: body, han: han >= 4 && han > body.replace(/\s/g, '').length * 0.3, paras, quotes: D.quotesOf(body), ko: null, at: 0, al: null };
       evCache.set(root, c);
     }
     return c;
@@ -67,7 +68,9 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     const clean = s => s.replace(/^[“"「『\s]+|[”"」』\s]+$/g, '');
     let quotes = [...qRange].filter(([, r]) => text.slice(r.a, r.b).trim().length >= 2).map(([el, r]) => ({ el, a: r.a, b: r.b, text: clean(text.slice(r.a, r.b)) }));
-    if (!quotes.length) quotes = D.quotesOf(text).filter(x => x.text.length >= 2).map(x => ({ el: null, a: x.at, b: x.end, text: x.text }));
+    // <q>로 감싸이지 않은 따옴표 대사도 함께 센다(<q>가 아예 없는 글, 앞 대사만 <q>이고 뒤 대사는 그냥 따옴표인 글)
+    const loose = D.quotesOf(text).filter(x => x.text.length >= 2 && !quotes.some(q => x.at < q.b && x.end > q.a)).map(x => ({ el: null, a: x.at, b: x.end, text: x.text }));
+    if (loose.length) quotes = [...quotes, ...loose].sort((x, y) => x.a - y.a);
     const lines = [];
     text.replace(/[^\n]+/g, (line, at) => { if (line.trim()) lines.push({ text: line.trim(), a: at, b: at + line.length }); return line; });
     c.ko = { text, nodes, quotes, lines };
@@ -123,20 +126,21 @@ export function initSamguk(api, D, M, pack, lex) {
   /** 원문 문단에서 대사(따옴표 안)를 뺀 지문 부분 */
   const narrOf = para => { let s = String(para || ''); for (const q of D.quotesOf(s).slice().sort((x, y) => y.at - x.at)) s = s.slice(0, q.at) + ' ' + s.slice(q.end); return s.replace(/[“”"「」『』]/g, ' ').trim(); };
   /** 본문 글자 하나가 놓인 대사·문단의 원문(확실할 때만)과 메시지 원문 전체. 자동 각주와 드래그가 같이 쓴다 */
-  function evidence(root, node) {
+  function evidence(root, node, at = 0) {
     const c = sceneCache(root);
     if (!c) return null;
     const out = { full: c.full, han: c.han, para: '', quote: '' };
     if (!c.han || !node) return out;
     try {
       const al = alignment(root);
-      const off = offsetOf(root, c, node, 0);
+      // at: 그 글자 노드 안에서의 자리. 한 문단(같은 글자 노드)에 같은 표기가 두 번 나와도 각각 제 대사의 원문을 본다
+      const off = offsetOf(root, c, node, at);
       if (off == null) return out;
       const ko = c.ko;
       const qi = ko.quotes.findIndex(x => off >= x.a && off < x.b);
-      if (qi >= 0 && al.q[qi] && al.q[qi].sure) out.quote = al.q[qi].orig;
+      if (qi >= 0 && al.q[qi] && al.q[qi].sure) { out.quote = al.q[qi].orig; out.koQuote = { text: ko.text.slice(ko.quotes[qi].a, ko.quotes[qi].b), at: off - ko.quotes[qi].a }; }
       const li = ko.lines.findIndex(x => off >= x.a && off <= x.b);
-      if (li >= 0 && al.l[li] && al.l[li].sure) out.para = al.l[li].orig;
+      if (li >= 0 && al.l[li] && al.l[li].sure) { out.para = al.l[li].orig; out.koPara = { text: ko.text.slice(ko.lines[li].a, ko.lines[li].b), at: off - ko.lines[li].a }; }
       // 지문(대사 밖)의 글자라면 그 문단 원문에서 대사를 뺀 지문 부분을 먼저 본다
       if (qi < 0 && out.para) out.quote = narrOf(out.para);
     } catch (e) { console.warn('[삼국지 독해] 원문 대조 실패', e); }
@@ -171,9 +175,37 @@ export function initSamguk(api, D, M, pack, lex) {
         else if (li.length && al.l[li[0]]) cands = (al.l[li[0]].sure ? al.l[li[0]].j : al.l[li[0]].cands).map(j => c.paras[j].text);
       }
       // after: 고른 글 바로 뒤의 글자 (‘관도(官道)’처럼 옆에 적힌 한자를 확인하는 데 쓴다)
+      // koQ·koL: 그 대사·문단의 번역문과 그 안에서 고른 자리(같은 표기가 여러 번 나올 때 원문의 순서와 맞춘다)
+      const one = li.length === 1 ? ko.lines[li[0]] : null;
       return { ...base, quote, para: lineOrig, seg, sure: !!seg, whole: !!kq && picked >= kq.text.replace(QCH, '').length * 0.85, inQuote, koQuote: kq ? kq.text : '', cands, after: ko.text.slice(b, b + 14).split('\n')[0],
+        koQ: kq && quote ? { text: ko.text.slice(kq.a, kq.b), at: a - kq.a } : null, koL: one && lineOrig ? { text: ko.text.slice(one.a, one.b), at: a - one.a } : null,
         partial: !!(aq && aq.kind === '2:1'), narr: !qi.length && lineOrig ? narrOf(lineOrig) : '' };
     } catch (e) { console.warn('[삼국지 독해] 선택 범위의 원문 찾기 실패', e); return null; }
+  }
+  /** 본문에 끼워 넣은 화면(선택지·상태 화면을 그리는 iframe) 안에서 고른 글. 본문이 아니므로 대사·문단 자리는 없고,
+   *  그 메시지의 선택지·상태 원문을 근거로 삼는다. 선택지 원문 줄 가운데 고른 글이 든 줄과 잘 맞는 줄을 찾고, 확실하지 않으면 후보로 남긴다.
+   *  block: 고른 글이 들어 있는 줄(칸)의 글 */
+  function frameSelection(id, text, block) {
+    try {
+      const m = (ctx().chat || [])[id];
+      if (!m || typeof m.mes !== 'string') return null;
+      const sp = D.splitMessage(m.mes);
+      const raw = [sp.choices, sp.status].filter(Boolean).join('\n');
+      const han = (raw.match(HAN_RE) || []).length >= 4;
+      const base = { id, han, full: raw, quote: '', para: '', seg: '', sure: false, whole: false, inQuote: false, koQuote: '', cands: [], after: '', frame: true };
+      const lines = sp.choices.split('\n').map(s => s.trim()).filter(s => (s.match(HAN_RE) || []).length >= 4);
+      if (!han || !lines.length) return base;
+      const ko = String(block || text || '').replace(/\s+/g, ' ').trim();
+      // 줄 머리의 꼬리표(예: [대화 對話])처럼 번역문에 글자 그대로 남는 말이 한 줄에만 있으면 그 줄이다
+      const tags = lines.map(z => (z.match(/[가-힣]{2,}/g) || []).filter(t => ko.includes(t)));
+      const tagged = tags.map((t, j) => (t.length ? j : -1)).filter(j => j >= 0);
+      const scored = lines.map((z, j) => ({ z, s: D.pairScore(lex, ko, z, 0, 0) + (tagged.length === 1 && tagged[0] === j ? 0.5 : 0) })).sort((a, b) => b.s - a.s);
+      const top = scored[0], next = scored[1];
+      // 고른 글이 그 줄의 대부분이면 통째로 고른 것으로 본다
+      const whole = String(text || '').replace(/\s+/g, '').length >= ko.replace(/\s+/g, '').length * 0.7;
+      if (top.s >= 0.55 && (!next || top.s - next.s >= 0.12)) return { ...base, para: top.z, seg: top.z, sure: true, whole, partial: !whole };
+      return { ...base, cands: scored.slice(0, 6).map(x => x.z) };
+    } catch (e) { console.warn('[삼국지 독해] 선택지 원문 찾기 실패', e); return null; }
   }
   /** 고른 글이 낱말인지 문장(짧은 대사 포함)인지. 글자 수가 아니라 생김새로 가른다 */
   function selectionKind(text, info) {
@@ -194,9 +226,46 @@ export function initSamguk(api, D, M, pack, lex) {
     s._tmText = text;
   };
   const strip = (root = document) => root.querySelectorAll('.tm-un').forEach(x => x.remove());
+  /** <q>와 이 확장이 붙인 표시를 뺀 나머지 글자(그냥 따옴표로 적힌 대사가 더 있는지 볼 때 쓴다) */
+  const looseText = el => { const c = el.cloneNode(true); c.querySelectorAll('q,' + SKIP).forEach(x => x.remove()); return c.textContent; };
   function decorate(el) {
     if (!CFG.ON || CFG.UTTER === false) { if (el.querySelector('.tm-un')) strip(el); return; }
     const qs = [...el.querySelectorAll('q')].filter(q => !q.closest(SKIP) && plainText(q).trim().length >= 2);
+    // 앞 대사는 <q>, 뒤 대사는 그냥 따옴표로 그려진 글: 둘을 글에 나온 순서대로 함께 센다
+    if (qs.length && /[“"「『]/.test(looseText(el))) {
+      const nodes = [], span = new Map();
+      let text = '', lastBlock = null;
+      const w = document.createTreeWalker(el, NodeFilter.SHOW_TEXT, { acceptNode: n => (n.parentElement && !n.parentElement.closest(SKIP) ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_REJECT) });
+      while (w.nextNode()) {
+        const n = w.currentNode, b = n.parentElement.closest(BLOCKS) || el;
+        if (lastBlock && b !== lastBlock) text += '\n';
+        lastBlock = b;
+        const q = n.parentElement.closest('q');
+        if (q && qs.includes(q)) { const r = span.get(q); if (r) r.b = text.length + n.nodeValue.length; else span.set(q, { a: text.length, b: text.length + n.nodeValue.length }); }
+        nodes.push({ n, a: text.length, b: text.length + n.nodeValue.length });
+        text += n.nodeValue;
+      }
+      const inQ = [...span.values()];
+      const loose = D.quotesOf(text).filter(x => x.text.length >= 2 && !inQ.some(r => x.at < r.b && x.end > r.a));
+      if (loose.length) {
+        const items = [...qs.filter(q => span.has(q)).map(q => ({ q, a: span.get(q).a, text: plainText(q).trim().replace(/^[“"「『]|[”"」』]$/g, '').trim() })), ...loose.map(x => ({ a: x.at, end: x.end, text: x.text }))].sort((x, y) => x.a - y.a);
+        const sig = 'm' + text.length + ':' + items.map(x => (x.q ? 'q' + x.a : x.end)).join(',');
+        const have = el.querySelectorAll('.tm-un');
+        if (el.dataset.tmUsig === sig && have.length === items.length) { have.forEach((s, i) => { s._tmText = items[i].text; }); return; }
+        have.forEach(x => x.remove());
+        el.dataset.tmUsig = sig;
+        for (let i = items.length - 1; i >= 0; i--) {
+          const it = items[i], s = mkSup();
+          setSup(s, i, it.text);
+          if (it.q) { it.q.after(s); continue; }
+          const hit = nodes.find(x => it.end > x.a && it.end <= x.b);
+          if (!hit) continue;
+          const off = it.end - hit.a;
+          if (off >= hit.n.nodeValue.length) hit.n.after(s); else hit.n.splitText(off).before(s);
+        }
+        return;
+      }
+    }
     if (qs.length) {
       const keep = new Set();
       qs.forEach((q, i) => {
@@ -249,7 +318,17 @@ export function initSamguk(api, D, M, pack, lex) {
     pBody.innerHTML = html;
     pBody.scrollTop = 0;
     panel.classList.add('show');
+    dropOutsideSelection(panel);
   };
+  /** 창이 열릴 때, 창 밖(채팅)에 남아 있는 선택을 푼다. 폰에서는 선택 손잡이가 창 위에 그려져 글을 가린다 */
+  function dropOutsideSelection(box) {
+    try {
+      const s = window.getSelection();
+      if (!s || !s.rangeCount || s.isCollapsed) return;
+      const n = s.getRangeAt(0).commonAncestorContainer;
+      if (!box.contains(n)) s.removeAllRanges();
+    } catch {}
+  }
   const closePanel = () => panel.classList.remove('show');
   panel.querySelector('.tm-px').onclick = closePanel;
 
@@ -315,19 +394,17 @@ export function initSamguk(api, D, M, pack, lex) {
   const bindLive = b => !!b && chatIdNow() === b.chatId && (ctx().chat || [])[b.id] === b.msg;
   const memo = new Map(); // 채팅|메시지|열쇠 → 결과. 응답이 왔을 때 다른 채팅에 있어도 요청한 채팅의 것으로 기억한다
   const mkey = (b, key) => b.chatId + '\u0001' + b.id + '\u0001' + key;
+  const owed = new Map(); // 응답이 왔을 때 다른 채팅에 있어서 메시지에 적지 못한 결과. 그 채팅으로 돌아오면 적는다
   function cacheGet(b, key) {
     if (!b) return null;
+    if (owed.size) flushOwed();
     const k = mkey(b, key);
     if (memo.has(k)) return memo.get(k);
     const box = b.msg.extra && b.msg.extra.tm_samguk;
     return (box && box[key]) || null;
   }
-  function cacheSet(b, key, val) {
-    if (!b) return false;
-    memo.set(mkey(b, key), val);
-    if (!bindLive(b)) return false; // 지금 열린 채팅의 메시지에는 쓰지 않는다
+  function writeBox(m, key, val) {
     try {
-      const m = b.msg;
       m.extra = m.extra || {};
       const box = m.extra.tm_samguk = m.extra.tm_samguk || {};
       const keys = Object.keys(box);
@@ -338,6 +415,44 @@ export function initSamguk(api, D, M, pack, lex) {
       return true;
     } catch (e) { console.warn('[삼국지 독해] 풀이 저장 실패', e); return false; }
   }
+  function cacheSet(b, key, val) {
+    if (!b) return false;
+    const k = mkey(b, key);
+    memo.set(k, val);
+    // 지금 열린 채팅의 메시지에는 쓰지 않는다. 요청한 채팅으로 돌아오면 그때 적는다(새로고침 뒤에 같은 요청이 또 나가지 않게)
+    if (!bindLive(b)) { owed.set(k, { b, key, val }); return false; }
+    owed.delete(k);
+    return writeBox(b.msg, key, val);
+  }
+  /** 다른 채팅에 있는 동안 받아 둔 결과를 그 채팅의 메시지에 적는다. 같은 메시지·같은 스와이프·같은 글일 때만 */
+  function flushOwed() {
+    if (!owed.size) return;
+    const id = chatIdNow(), chat = ctx().chat || [];
+    for (const [k, o] of [...owed]) {
+      if (o.b.chatId !== id) continue;
+      const m = chat[o.b.id];
+      owed.delete(k);
+      if (!m || typeof m.mes !== 'string' || m.mes !== o.b.mes || (m.swipe_id ?? 0) !== o.b.swipe) continue;
+      writeBox(m, o.key, o.val);
+    }
+  }
+  /** 같은 채팅·메시지·열쇠의 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 함께 기다린다(단추를 연달아 눌러도 요청은 한 번) */
+  const flying = new Map();
+  const fkey = (b, key) => (b ? mkey(b, key) : '\u0001' + key);
+  const flyingOf = (b, key) => flying.get(fkey(b, key)) || null;
+  function fly(b, key, conn, run) {
+    const k = fkey(b, key), job = { conn, p: null };
+    job.p = Promise.resolve().then(run);
+    const done = () => { if (flying.get(k) === job) flying.delete(k); };
+    job.p.then(done, done);
+    flying.set(k, job);
+    return job;
+  }
+  /** 이 장면의 시점·장소 표시(해설 요청에 함께 보내는 것). 저장한 해설이 어느 시점을 보고 쓴 것인지 남기는 데 쓴다 */
+  const timeTag = tf => (tf && tf.T && tf.T.year ? `${atlas ? atlas.timeLabel(tf.T) : tf.T.year + '년'}${tf.T.seat ? ' · ' + short(tf.T.seat, 40) : ''}${tf.T.anchor ? '|' + tf.T.anchor : ''}` : '');
+  /** 저장한 결과가 지금과 다른 시점을 보고 쓴 것이면 알린다(자동으로 다시 묻지는 않는다) */
+  const staleTime = (hit, now) => (hit && typeof hit.t === 'string' && hit.t !== now
+    ? `<div class="tm-note tm-stale">이 결과는 작중 시점·장소를 ‘${H(hit.t.split('|')[0] || '시점 미상')}’(으)로 읽었을 때 받은 것이에요. 지금 상태 정보는 ‘${H(now.split('|')[0] || '시점 미상')}’입니다. 바뀐 쪽으로 보려면 아래에서 다시 받으세요(모델 1회).</div>` : '');
   /** 기다리는 동안 창을 닫았거나 다른 것을 열었으면 화면은 건드리지 않는다 */
   const claim = box => { const t = {}; box._tm = t; return () => box._tm === t && box.isConnected; };
 
@@ -482,19 +597,26 @@ export function initSamguk(api, D, M, pack, lex) {
     };
     const hit = !force && cacheGet(b, key);
     if (hit) { show(hit); return; }
-    const conn = await api.ensureConn({ title: '쉬운 풀이', what: '고른 대목만 보내 쉬운 한국어로 다시 씁니다.' });
-    if (!conn.ok) return;
-    const mine = claim(box);
+    // 같은 풀이 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 기다린다
+    let job = flyingOf(b, key);
+    if (!job) {
+      const c = await api.ensureConn({ title: '쉬운 풀이', what: '고른 대목만 보내 쉬운 한국어로 다시 씁니다.' });
+      if (!c.ok) return;
+      job = flyingOf(b, key) || fly(b, key, c, async () => {
+        const r = await callModel(SYS_READ, paraPrompt(src), 4000, c, 'low');
+        // 문장 중간에서 끊긴 답은 온전한 풀이로 저장하지 않는다
+        const cut = !r.done && !endsClean(r.text);
+        if (!cut) cacheSet(b, key, r.text);
+        return { text: r.text, cut };
+      });
+    }
+    const conn = job.conn, mine = claim(box);
     box.innerHTML = `<div class="tm-wait">쉬운 말로 풀어 쓰는 중… <small>${H(connName(conn))}</small></div>`;
     try {
-      const r = await callModel(SYS_READ, paraPrompt(src), 4000, conn, 'low');
-      // 문장 중간에서 끊긴 답은 온전한 풀이로 저장하지 않는다
-      if (!r.done && !endsClean(r.text)) {
-        if (mine()) { box.innerHTML = paraHtml(r.text + ' …'); cutBox(box, conn, redo, '풀이가 문장 중간에서 끊겼어요. 위는 받은 데까지입니다.'); }
-        return;
-      }
-      cacheSet(b, key, r.text);
-      if (mine()) show(r.text);
+      const r = await job.p;
+      if (!mine()) return;
+      if (r.cut) { box.innerHTML = paraHtml(r.text + ' …'); cutBox(box, conn, redo, '풀이가 문장 중간에서 끊겼어요. 위는 받은 데까지입니다.'); }
+      else show(r.text);
     } catch (err) { if (mine()) failBox(box, err, conn, redo); }
   }
 
@@ -558,28 +680,41 @@ export function initSamguk(api, D, M, pack, lex) {
     if (!b || !parts.some(p => p.body.trim())) { box.innerHTML = '<div class="tm-err">이 메시지의 원문을 찾지 못했어요.</div>'; return; }
     const key = 's:' + D.hash53([b.swipe, target.name || '', target.quote || '', target.ko || '', target.orig || '', pol ? pol.id : '', sceneSig(parts)].join('\u0001'));
     const range = readRange(parts);
-    const draw = (d, conn) => {
-      box.innerHTML = analysisHtml(d, { policy: pol, ...range, conn }) + '<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-redo="1">다시 분석</button></div>';
-      box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, { ...opt, force: true });
+    const tf = timeFor(id), tnow = timeTag(tf);
+    const again = () => analyzePlan(target, box, { ...opt, force: true });
+    const draw = (d, conn, note = '') => {
+      box.innerHTML = analysisHtml(d, { policy: pol, ...range, conn }) + note + '<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-redo="1">다시 분석</button></div>';
+      box.querySelector('[data-redo]').onclick = again;
     };
     const hit = !opt.force && cacheGet(b, key);
-    if (hit) { draw(hit.d, hit.conn); return; }
-    const conn = await api.ensureConn({
-      title: '책략 분석', always: !pol && !opt.force,
-      headline: pol ? '' : '이 방안은 내장 자료에 없습니다.',
-      question: name => (pol ? `${name}(으)로 이 장면에서의 의미를 분석할까요?` : `${name}(으)로 분석할까요?`),
-      what: '이 메시지의 원문과 고른 방안을 보내 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.',
-      go: '분석',
-    });
-    if (!conn.ok) {
-      box.innerHTML = '<div class="tm-note">분석을 취소했어요. 모델을 부르지 않았습니다. <button type="button" class="tm-link" data-redo="1">다시 묻기</button></div>';
-      box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, opt);
-      return;
+    if (hit) { draw(hit.d, hit.conn, staleTime(hit, tnow)); return; }
+    // 같은 분석 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 기다린다
+    let job = flyingOf(b, key);
+    if (!job) {
+      const c = await api.ensureConn({
+        title: '책략 분석', always: !pol && !opt.force,
+        headline: pol ? '' : '이 방안은 내장 자료에 없습니다.',
+        question: name => (pol ? `${name}(으)로 이 장면에서의 의미를 분석할까요?` : `${name}(으)로 분석할까요?`),
+        what: '이 메시지의 원문과 고른 방안을 보내 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.',
+        go: '분석',
+      });
+      if (!c.ok) {
+        box.innerHTML = '<div class="tm-note">분석을 취소했어요. 모델을 부르지 않았습니다. <button type="button" class="tm-link" data-redo="1">다시 묻기</button></div>';
+        box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, opt);
+        return;
+      }
+      job = flyingOf(b, key) || fly(b, key, c, () => ask(c));
     }
-    const mine = claim(box);
+    const conn = job.conn, mine = claim(box);
     box.innerHTML = `<div class="tm-wait">방안을 분석하는 중… <small>${H(connName(conn))}</small></div>`;
     try {
-      const tf = timeFor(id);
+      const r = await job.p;
+      if (!mine()) return;
+      draw(r.d, r.label);
+      if (r.cut) cutBox(box, conn, again, '분석이 중간에 끊겼어요. 위는 받은 데까지입니다(뒤쪽 항목이 빠졌을 수 있어요).');
+    } catch (err) { if (mine()) failBox(box, err, conn, again); }
+    /** 모델에 한 번 묻고 결과를 요청한 채팅·메시지에 저장한다 → { d, label, cut } */
+    async function ask(conn) {
       const body = parts.map(p => p.body).join('\n');
       const terms = termDigest([target.orig || '', target.quote || '', body], 10, 90);
       const sit = situation(tf.T);
@@ -609,28 +744,28 @@ export function initSamguk(api, D, M, pack, lex) {
         '8. 독자가 방안을 이해하도록 돕는 글이다. 주인공에게 무엇을 하라고 권하지 않는다. 한국어, 쉬운 말, 반말 서술체(~다).';
       const r = await callModel(SYS_READ, prompt, 8000, conn, 'low');
       const j = readJson(r.text), label = connName(conn);
-      const again = () => analyzePlan(target, box, { ...opt, force: true });
       if (!j.d) {
         // JSON이 아예 아니다: 마침 표시까지 온 글이면 그 글을 보여 주고, 아니면 끊긴 것으로 본다
         if (!r.done) throw cutError();
         const d = { plans: [], none: r.text };
-        cacheSet(b, key, { d, conn: label });
-        if (mine()) draw(d, label);
-      } else if (!j.whole) {
-        // 중간에 끊긴 분석: 받은 데까지만 보여 주고 저장하지 않는다
-        if (mine()) { draw(j.d, label); cutBox(box, conn, again, '분석이 중간에 끊겼어요. 위는 받은 데까지입니다(뒤쪽 항목이 빠졌을 수 있어요).'); }
-      } else {
-        cacheSet(b, key, { d: j.d, conn: label });
-        if (mine()) draw(j.d, label);
+        cacheSet(b, key, { d, conn: label, t: tnow });
+        return { d, label };
       }
-    } catch (err) { if (mine()) failBox(box, err, conn, () => analyzePlan(target, box, { ...opt, force: true })); }
+      // 중간에 끊긴 분석: 받은 데까지만 보여 주고 저장하지 않는다
+      if (!j.whole) return { d: j.d, label, cut: true };
+      cacheSet(b, key, { d: j.d, conn: label, t: tnow });
+      return { d: j.d, label };
+    }
   }
   /** [책략 분석] — 고른 대목에 직접 나온 내장 자료를 먼저 연다(모델 호출 없음). 없으면 한 번 확인한 뒤 모델로 분석한다 */
   function showPlans(box) {
     if (!cur) return;
     const local = topicPolicies([cur.orig, cur.ko].join('\n'));
     if (local.length) {
-      box.innerHTML = '<div class="tm-lab">이 대목에 나온 정책·책략 <small>· 내장 자료에서 바로 엶 (모델 호출 없음)</small></div>' + local.map(p => policyHtml(p, true)).join('') +
+      // 글에 그 정책의 이름·용어가 나왔다는 것만으로 연다. 이름만 같은 다른 것(예: ‘둔전’이라는 이름의 장부)일 수 있음을 밝힌다
+      const word = p => { const t = [cur.orig, cur.ko].join('\n'); return (p.keywords || []).find(k => k && t.includes(k)) || p.title; };
+      box.innerHTML = '<div class="tm-lab">이 대목에 나온 말과 이름이 같은 정책·책략 <small>· 내장 자료에서 바로 엶 (모델 호출 없음)</small></div>' +
+        `<div class="tm-none">글에 ‘${H(local.map(word).join('’ · ‘'))}’(이)라는 말이 나와 연 자료예요. 이 장면에서 그 말이 같은 정책을 가리키는지는 내장 자료만으로는 가리지 못합니다. 아니라면 아래 ‘이 대목의 방안 분석’을 쓰세요.</div>` + local.map(p => policyHtml(p, true)).join('') +
         '<div class="tm-note">이 대목에 내장 자료에 없는 다른 방안(인물이 그 자리에서 낸 제안 등)도 들어 있다면 따로 분석할 수 있어요.<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-act="plan-free">이 대목의 방안 분석 (모델 1회)</button></div></div><div class="tm-out" data-out="planfree"></div>';
       return;
     }
@@ -673,7 +808,9 @@ export function initSamguk(api, D, M, pack, lex) {
     const pol = topicPolicies(body + '\n' + src.ko);
     const meta = { ...readRange(parts), policies: pol, conn: '' };
     const redo = '<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-act="recomm">다시 해설</button></div>';
-    const draw = (d, conn) => { src.plans = arr(d.plans).filter(x => x && (x.name || x.gist)); box.innerHTML = commentaryHtml(d, { ...meta, conn }) + redo; };
+    const tf = timeFor(id), tnow = timeTag(tf);
+    const again = () => commentary(src, box, true);
+    const draw = (d, conn, note = '') => { src.plans = arr(d.plans).filter(x => x && (x.name || x.gist)); box.innerHTML = commentaryHtml(d, { ...meta, conn }) + note + redo; };
     const hit = !force && cacheGet(b, key);
     if (hit) {
       let d = hit.d || hit;
@@ -687,14 +824,25 @@ export function initSamguk(api, D, M, pack, lex) {
         }
         if (/^\s*[{`]|\*\s{3,}|->|\bWait\b/.test(d.x)) d = null;
       }
-      if (d) { draw(d, hit.conn || '저장된 해설'); return; }
+      if (d) { draw(d, hit.conn || '저장된 해설', staleTime(hit, tnow)); return; }
     }
-    const conn = await api.ensureConn({ title: '추가 해설', what: `이 메시지의 원문 전체${meta.prev || meta.next ? `와 앞 ${meta.prev}개 · 뒤 ${meta.next}개 메시지` : ''}를 보내 인물별 해설과 질문·답을 받습니다.` });
-    if (!conn.ok) return;
-    const mine = claim(box);
+    // 같은 해설 요청이 이미 가고 있으면(단추를 연달아 누름) 새로 보내지 않고 그 답을 기다린다
+    let job = flyingOf(b, key);
+    if (!job) {
+      const c = await api.ensureConn({ title: '추가 해설', what: `이 메시지의 원문 전체${meta.prev || meta.next ? `와 앞 ${meta.prev}개 · 뒤 ${meta.next}개 메시지` : ''}를 보내 인물별 해설과 질문·답을 받습니다.` });
+      if (!c.ok) return;
+      job = flyingOf(b, key) || fly(b, key, c, () => ask(c));
+    }
+    const conn = job.conn, mine = claim(box);
     box.innerHTML = `<div class="tm-wait">메시지 원문 전체를 읽고 해설하는 중… <small>${H(connName(conn))}</small></div>`;
     try {
-      const tf = timeFor(id);
+      const r = await job.p;
+      if (!mine()) return;
+      draw(r.d, r.label);
+      if (r.cut) cutBox(box, conn, again, '해설이 중간에 끊겼어요. 위는 받은 데까지입니다(뒤쪽 인물·질문·책략 목록이 빠졌을 수 있어요).');
+    } catch (err) { if (mine()) failBox(box, err, conn, again); }
+    /** 모델에 한 번 묻고 결과를 요청한 채팅·메시지에 저장한다 → { d, label, cut } */
+    async function ask(conn) {
       const terms = termDigest([body, src.ko], 12, 90);
       const sit = situation(tf.T);
       const prompt = '[장면 원문]\n' + sceneText(parts) +
@@ -717,36 +865,38 @@ export function initSamguk(api, D, M, pack, lex) {
         '8. 한국어, 쉬운 말, 반말 서술체(~다).';
       const r = await callModel(SYS_READ, prompt, 10000, conn, 'low');
       const j = readJson(r.text), label = connName(conn);
-      const again = () => commentary(src, box, true);
       if (!j.d) {
         // JSON이 아예 아니다: 마침 표시까지 온 글이면 그 글을 해설로 보여 주고, 아니면 끊긴 것으로 본다(생각만 적다 끝난 답 포함)
         if (!r.done || /[{}]/.test(r.text.slice(0, 40))) throw cutError();
         const d = { x: r.text };
-        cacheSet(b, key, { d, conn: label });
-        if (mine()) draw(d, label);
-      } else if (!j.whole) {
-        // 중간에 끊긴 해설: 받은 데까지만 보여 주고 저장하지 않는다
-        if (mine()) { draw(j.d, label); cutBox(box, conn, again, '해설이 중간에 끊겼어요. 위는 받은 데까지입니다(뒤쪽 인물·질문·책략 목록이 빠졌을 수 있어요).'); }
-      } else {
-        cacheSet(b, key, { d: j.d, conn: label });
-        if (mine()) draw(j.d, label);
+        cacheSet(b, key, { d, conn: label, t: tnow });
+        return { d, label };
       }
-    } catch (err) { if (mine()) failBox(box, err, conn, () => commentary(src, box, true)); }
+      // 중간에 끊긴 해설: 받은 데까지만 보여 주고 저장하지 않는다
+      if (!j.whole) return { d: j.d, label, cut: true };
+      cacheSet(b, key, { d: j.d, conn: label, t: tnow });
+      return { d: j.d, label };
+    }
   }
 
   /* ───────── 대목 창 (대사 각주 · 드래그한 대목) ───────── */
   let cur = null; // { id, title, ko, orig, part, cands[], who, keys[], fromOrig:Set, plans[] }
   function guessSpeaker(c, q) {
     if (!atlas || !c || !q) return '';
-    const before = c.full.slice(Math.max(0, q.at - 48), q.at).split('\n').pop();
-    let best = '', at = -1;
-    for (const p of atlas.people) for (const n of [p.hanja, ...(p.aliases || [])]) {
-      if (!n || !/[㐀-鿿]/.test(n)) continue;
-      const i = before.lastIndexOf(n);
-      if (i > at) { at = i; best = p.name; }
+    // 원문이 간체든 번체든 같은 이름으로 찾도록 둘 다 간체로 바꿔 견준다(글자 수는 그대로다)
+    const before = D.simp(c.full.slice(Math.max(0, q.at - 48), q.at).split('\n').pop());
+    const hits = [];
+    for (const p of atlas.people) for (const raw of [p.hanja, ...(p.aliases || [])]) {
+      if (!raw || !/[㐀-鿿]/.test(raw)) continue;
+      const n = D.simp(raw);
+      for (let i = before.indexOf(n); i >= 0; i = before.indexOf(n, i + 1)) hits.push({ at: i, len: n.length, name: p.name });
     }
-    return best;
+    // 대사에 가장 가까운 이름을 고르되, ‘曹操对刘备说’의 刘备처럼 듣는 사람 표지(对·向·问 등) 바로 뒤에 온 이름은 말한 이로 보지 않는다
+    hits.sort((x, y) => y.at - x.at || y.len - x.len);
+    const sp = hits.find(h => !LISTENER.test(before.slice(0, h.at)));
+    return sp ? sp.name : '';
   }
+  const LISTENER = /(?:[对對向朝冲衝跟问問谓謂]|告诉|告訴|看着|看著|望着|望著|指着|指著|盯着|盯著)\s*$/;
   function termChips(keys, fromOrig) {
     return keys.map(k => { const r = api.term(k); return r ? `<button type="button" class="tm-term${fromOrig.has(k) ? ' tm-fromorig' : ''}" data-k="${H(k)}" style="--c:${api.catColor(r[0])}">${H(k)}${r[1] ? ` <small>${H(r[1])}</small>` : ''}</button>` : ''; }).join('');
   }
@@ -999,13 +1149,17 @@ export function initSamguk(api, D, M, pack, lex) {
    *  · 예전 메시지 시점: 그 메시지까지의 대화만 (뒤 메시지와, 뒤 사건이 섞일 수 있는 요약 주입은 넣지 않는다)
    *  → { point, upto, fresh[], sig, n, text, basis, segs:[{label, sq}] } segs는 근거 구절이 어디에 있는지 되짚을 때 쓴다 */
   let inputCache = null;
+  /** 메시지 from~upto의 내용(스와이프 포함)이 그대로인지 가리는 서명 */
+  const rangeSig = (chat, from, upto) => D.hash53(chat.slice(Math.max(0, from), upto + 1).map(m => (m && typeof m.mes === 'string' ? (m.swipe_id ?? 0) + ':' + m.mes : '')).join('\u0001'));
   function logInput() {
     const budget = clamp(CFG.LOG_CHARS || 24000, 4000, 80000);
     const c = ctx(), chat = c.chat || [];
     const sigOf = i => { const m = chat[i]; return m ? D.hash53(i + ':' + (m.swipe_id ?? 0) + ':' + m.mes) : '0'; };
     const last = lastOk();
     const cn = S.latest ? contextNow() : null;
-    const ckey = [chatIdNow(), pointKey(), chat.length, sigOf(S.latest ? last : S.mesId), cn ? cn.e.seq : 0, budget].join('|');
+    // 앞쪽 메시지를 고치거나 스와이프를 바꿔도 읽을 글을 새로 모으게, 최근 메시지들의 내용도 열쇠에 넣는다
+    const upTo = S.latest ? last : S.mesId;
+    const ckey = [chatIdNow(), pointKey(), chat.length, sigOf(upTo), rangeSig(chat, Math.max(0, upTo - 60), upTo), cn ? cn.e.seq : 0, budget].join('|');
     if (inputCache && inputCache.key === ckey) return inputCache.val;
     const val = buildInput(budget, c, chat, sigOf, last, cn);
     inputCache = { key: ckey, val };
@@ -1019,14 +1173,14 @@ export function initSamguk(api, D, M, pack, lex) {
     const seg = (label, text) => { segs.push({ label, sq: squash(text) }); return text; };
     if (!S.latest) {
       const rows = [];
-      let used = 0;
+      let used = 0, first = S.mesId;
       for (let i = Math.min(S.mesId, chat.length - 1); i >= 0; i--) {
         if (!okMsg(chat[i])) continue;
         const r = clip(rowOf(i, i === S.mesId), Math.floor(budget * 0.6));
         if (rows.length && used + r.length > budget) break;
-        rows.unshift(seg('대화 #' + i, r)); used += r.length;
+        rows.unshift(seg('대화 #' + i, r)); used += r.length; first = i;
       }
-      return { point: 'm' + S.mesId, upto: S.mesId, fresh: [], sig: sigOf(S.mesId), n: rows.length, segs, memo: 0,
+      return { point: 'm' + S.mesId, upto: S.mesId, fresh: [], sig: sigOf(S.mesId), n: rows.length, segs, memo: 0, from: first, ms: rangeSig(chat, first, S.mesId),
         text: '[메시지 #' + S.mesId + '까지의 대화 — 이 뒤의 메시지는 싣지 않았다. 아래로 갈수록 최근]\n' + rows.join('\n\n'),
         basis: `메시지 #${S.mesId}까지의 대화 ${rows.length}개만 읽음 (그 뒤 메시지와 요약 주입 내용은 넣지 않음)` };
     }
@@ -1108,7 +1262,7 @@ export function initSamguk(api, D, M, pack, lex) {
     const src = !cn ? '확장이 주입한 글과 화면의 대화에서 직접 모음' : cn.kind === 'real' ? '마지막 RP 요청에 실제로 들어간 맥락에서 고름' : 'RP 모델이 지금 받는 맥락(보내지 않고 조립만 해 본 요청문)에서 고름';
     const firstId = logRows.length ? logRows[0].i : last;
     const basis = `${src} — 줄거리 기억 ${memoCount}대목${memo.length ? `(${memo.map(m => m.label).join(', ')})` : ''} · 대화 ${logRows.length + (lastRow ? 1 : 0)}개(#${firstId}~#${last})` + (fresh.length ? ` · 요청 뒤 새 답변 ${fresh.length}개 포함` : '');
-    return { point: 'now', upto: last, fresh, sig: sigOf(last), n: chat.length, text, basis, segs, hasCtx: !!cn, memo: memoCount };
+    return { point: 'now', upto: last, fresh, sig: sigOf(last), n: chat.length, text, basis, segs, hasCtx: !!cn, memo: memoCount, from: firstId, ms: rangeSig(chat, firstId, last) };
   }
 
   /* 읽은 결과는 요청을 시작한 채팅·시점에만 붙인다 */
@@ -1127,7 +1281,12 @@ export function initSamguk(api, D, M, pack, lex) {
         return e;
       }
       const saved = md && md.tm_samguk && md.tm_samguk.log && md.tm_samguk.log[point];
-      if (okEntry(saved)) { logMem.set(k, saved); return saved; }
+      if (okEntry(saved)) {
+        // 예전 판이 저장한 결과는 지금의 판정 기준(성 하나를 주 전체로 키우지 않기, 부하의 근무지를 주군의 영토로 보지 않기)으로 다시 가린다. 모델은 부르지 않는다
+        if (saved.data.jv !== JUDGE_V) { try { judgeLog(saved.data); } catch (e) { console.warn('[삼국지 형세도] 저장된 결과 다시 가리기 실패', e); } }
+        logMem.set(k, saved);
+        return saved;
+      }
     } catch {}
     return logMem.get(k) || null;
   }
@@ -1184,28 +1343,78 @@ export function initSamguk(api, D, M, pack, lex) {
       const lord = raw == null || UNKNOWN_RE.test(raw) ? null : NONE_RE.test(raw) ? '' : koName(raw);
       people.push(mark({ name, lord: lord === name ? '' : lord, rel: String(p.rel || p.role || '').trim(), where: cleanNm(p.where), state: String(p.state || '').trim(), why: short(String(p.why || p.note || '').trim(), 90), sure: p.sure, quote: p.quote || p.evidence }));
     }
-    // 근거 구절이 그 곳의 이름(한글·한자·간체)을 담고 있는가
-    const names = (q, l) => { const n = geo.namesOf(l), s = String(q || ''), z = D.simp(s); return n.ko.some(k => s.includes(k)) || n.han.some(h => s.includes(h) || z.includes(D.simp(h))); };
     for (const a of arr(d.areas)) {
-      let placeName = cleanNm(a && (a.place || a.area));
-      let loc = locOf(placeName);
+      const placeName = cleanNm(a && (a.place || a.area));
+      const loc = locOf(placeName);
       if (!loc) continue;
-      // 성 하나에 머무는 것을 주 전체의 실세로 키워 적는 일이 있다. 근거 구절이 거점 성만 말하고 주 이름은 말하지 않으면 그 성의 일로 낮춘다
-      if (loc.lv === 'area' && loc.areas.length === 1) {
-        const seat = locOf(a.ruler_at), q = a.quote || a.evidence;
-        if (seat && seat.lv !== 'area' && seat.areas[0] === loc.areas[0] && !names(q, loc) && names(q, seat)) { loc = seat; placeName = cleanNm(a.ruler_at); }
-      }
       const ruler = cleanNm(a.ruler), officer = cleanNm(a.officer);
       places.push(mark({ place: placeName, loc: { lv: loc.lv, areas: loc.areas.slice(), city: loc.city || '', region: loc.region || '' },
-        ruler: NONE_RE.test(ruler) || UNKNOWN_RE.test(ruler) ? '' : koName(ruler), rulerAt: cleanNm(a.ruler_at),
+        ruler: NONE_RE.test(ruler) || UNKNOWN_RE.test(ruler) ? '' : koName(ruler), rulerAt: cleanNm(a.ruler_at), basis: String(a.basis || '').trim(),
         officer: NONE_RE.test(officer) || UNKNOWN_RE.test(officer) ? '' : koName(officer), title: String(a.title || '').trim(),
         coop: arr(a.coop).map(x => ({ who: koName(nameOf(x)), withWhom: koName(x && (x.with || x.whom)), what: String((x && x.what) || '').trim() })).filter(x => x.who),
         support: arr(a.support).map(x => ({ who: cleanNm(x && x.who), whom: koName(x && x.whom), what: String((x && x.what) || '').trim() })).filter(x => x.who && x.whom),
         note: short(String(a.note || '').trim(), 120), sure: a.sure, quote: a.quote || a.evidence }));
     }
     const hereLoc = locOf(d.here);
-    return { time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) };
+    return judgeLog({ time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) });
   }
+  /* 근거 구절이 그 주장을 실제로 받치는지 다시 가린다. 모델을 부르지 않으므로 예전에 저장해 둔 결과에도 똑같이 적용한다.
+     ① 성 하나의 일을 주 전체로 키워 적은 줄은 그 성의 일로 낮춘다.
+     ② 부하 장수가 그 성에서 근무·주둔한다는 구절만으로 주군을 그 땅의 실세로 적은 줄은 지도에 반영하지 않는다.
+     ③ 부하의 위치를 말하는 구절을 주군 본인의 위치 근거로 돌려 쓴 것도 반영하지 않는다. */
+  const JUDGE_V = 2;
+  // 땅의 주인이 바뀌었거나 누가 다스린다는 뜻이 담긴 말. 지휘·수비·주둔(指挥·守·屯)은 여기에 넣지 않는다
+  const TAKE_RE = /占|佔|据|據|夺|奪|克|陷|献|獻|让|讓|归|歸|属|屬|易主|入主|接管|拿下|攻下|打下|落入|治|牧|割|到手|易帜|易幟|收复|收復|平定|吞并|吞併|兼并|兼併|取|得了|점령|차지|함락|장악|탈취|빼앗|접수|넘겨|넘어[갔가]|바쳤|바치|귀속|다스|통치|지배|손에 넣|수중|평정|병합|주인|took|seiz|captur|control|rule[sd]?\b|govern|occup/i;
+  const POSS_RE = /^(?:的|之|麾下|帐下|帳下|部下|手下|旗下|军|軍|의|\s*휘하|\s*밑|'s)/;
+  let personRec = null;
+  /** 한 사람을 가리키는 표기들(한글·한자·간체·자·별칭). 두 글자 이상만 */
+  const personForms = n => {
+    if (!personRec) { personRec = new Map(); (atlas.people || []).forEach(p => personRec.set(p.name, p)); }
+    const out = new Set([n]);
+    (lex.formsByKey.get(n) || []).forEach(f => out.add(f));
+    (lex.hanOf.get(n) || []).forEach(h => out.add(h));
+    const p = personRec.get(n);
+    if (p) [p.hanja, ...(p.aliases || [])].forEach(h => { if (h) { out.add(h); if (HAS_HAN.test(h)) out.add(D.simp(h)); } });
+    return [...out].filter(f => f && f.length >= 2);
+  };
+  /** 구절에서 그 사람이 처음 나오는 자리 → { at, form } | null */
+  const mention = (q, n) => { let best = null; for (const f of personForms(n)) { const i = q.indexOf(f); if (i >= 0 && (!best || i < best.at)) best = { at: i, form: f }; } return best; };
+  function judgeLog(data) {
+    const geo = atlas.geo;
+    const locOf = s => { s = cleanNm(s); if (!s) return null; if (geo.areaById.has(s)) return { lv: 'area', areas: [s] }; return geo.locate(s) || (HAS_HAN.test(s) ? geo.locateHan(s) : null); };
+    // 근거 구절이 그 곳의 이름(한글·한자·간체)을 담고 있는가
+    const names = (q, l) => { const n = geo.namesOf(l), s = String(q || ''), z = D.simp(s); return n.ko.some(k => s.includes(k)) || n.han.some(h => s.includes(h) || z.includes(D.simp(h))); };
+    const lordOf = new Map(data.people.filter(p => p.lord).map(p => [p.name, p.lord]));
+    // 구절에 나오는 사람 가운데 n의 부하(이 답에서 n을 주군으로 적은 사람)이면서 가장 먼저 나오는 사람
+    const subIn = (q, n) => data.people.filter(p => p.name !== n && lordOf.get(p.name) === n).map(p => ({ name: p.name, m: mention(q, p.name) })).filter(x => x.m).sort((x, y) => x.m.at - y.m.at)[0] || null;
+    for (const r of data.places) {
+      if (r.rulerGuess) continue;
+      if (r.ruler && r.loc.lv === 'area' && r.loc.areas.length === 1) {
+        const seat = locOf(r.rulerAt);
+        if (seat && seat.lv !== 'area' && seat.areas[0] === r.loc.areas[0] && !names(r.quote, r.loc) && names(r.quote, seat)) { r.loc = { lv: seat.lv, areas: seat.areas.slice(), city: seat.city || '', region: seat.region || '' }; r.place = cleanNm(r.rulerAt); }
+      }
+      if (!r.ruler) continue;
+      const q = String(r.quote || '');
+      let why = '';
+      if (/간접|추정|indirect/i.test(r.basis || '')) why = '부하의 주둔이나 군대의 위치에서 미루어 본 것이라 지도에는 반영하지 않음';
+      else if (q && !TAKE_RE.test(q)) {
+        const me = mention(q, r.ruler), sub = subIn(q, r.ruler);
+        if (sub && (!me || sub.m.at < me.at)) why = `근거 구절은 ${sub.name}의 근무·주둔을 말할 뿐, ${r.ruler}${iga(r.ruler)} 이곳을 차지했다거나 다스린다는 말이 아님`;
+      }
+      if (why) { r.rulerGuess = r.ruler; r.guessWhy = why; r.ruler = ''; r.rulerAt = ''; }
+    }
+    for (const p of data.people) {
+      if (!p.where || p.whereGuess || !p.quote) continue;
+      const q = String(p.quote);
+      if (TAKE_RE.test(q)) continue;
+      const me = mention(q, p.name), sub = subIn(q, p.name);
+      if (!sub) continue;
+      if (!me || (sub.m.at < me.at && POSS_RE.test(q.slice(me.at + me.form.length)))) { p.whereGuess = p.where; p.guessWhy = `근거 구절은 ${sub.name}의 위치를 말함`; p.where = ''; }
+    }
+    data.jv = JUDGE_V;
+    return data;
+  }
+  const iga = s => { const c = String(s).charCodeAt(String(s).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '이' : '가'; };
 
   /** 작중 형세: 작중 시점의 정사 형세를 바탕으로, 맥락에서 확실히 확인된 작중 상황(소속·실세·관리·협력·생사)을 덮어쓴다.
    *  언급이 없는 지역·인물은 정사 그대로다. entry가 없으면(아직 읽지 않음) 정사 형세만 보여 준다. */
@@ -1292,6 +1501,8 @@ export function initSamguk(api, D, M, pack, lex) {
     const rowsByArea = new Map();
     for (const r of d.places) {
       if (!r.ok) continue;
+      // 실세 주장을 반영하지 않기로 한 줄(부하의 근무지만 말하는 구절 등)에 다른 내용이 없으면 지도·카드에 올리지 않는다
+      if (!r.ruler && !r.officer && !r.coop.length && !r.support.length) continue;
       const areasOf = r.loc.lv === 'area' ? r.loc.areas : [r.loc.areas[0]];
       r.changed = false;
       for (const a of areasOf) {
@@ -1458,7 +1669,12 @@ export function initSamguk(api, D, M, pack, lex) {
     const why = x => (x.quote && !x.at ? '근거 구절을 보낸 글에서 찾지 못함' : '불확실하다고 표시됨');
     const unsure = [
       ...d.people.filter(p => !p.ok && (p.lord != null || /사망|전사|처형|자결|죽/.test(p.state))).map(p => `${p.name}: ${p.lord ? p.lord + ' 휘하' : p.lord === '' ? '따르는 주군 없음' : p.where ? p.where + '에 있음' : p.state} — ${why(p)}`),
-      ...d.places.filter(r => !r.ok && (r.ruler || r.officer)).map(r => `${r.place}: ${r.ruler ? '실세 ' + r.ruler : '관리 ' + r.officer} — ${why(r)}`)];
+      ...d.places.filter(r => !r.ok && (r.ruler || r.officer)).map(r => `${r.place}: ${r.ruler ? '실세 ' + r.ruler : '관리 ' + r.officer} — ${why(r)}`),
+      // 근거 구절이 그 주장의 주어를 받치지 못해 지도에 올리지 않은 것
+      // (같은 곳·같은 실세가 다른 근거로 이미 확인됐으면 다시 적지 않는다)
+      ...d.places.filter(r => r.rulerGuess && !d.places.some(o => o !== r && o.ok && o.place === r.place && o.ruler === r.rulerGuess))
+        .map(r => `${r.place}: 실세 ${r.rulerGuess} — ${r.guessWhy}`),
+      ...d.people.filter(p => p.whereGuess).map(p => `${p.name}: ${p.whereGuess}에 있음 — ${p.guessWhy}`)];
     return {
       log: true, pending: !entry, base, track: 'history', T,
       label: base ? base.label : (d.time || '시점 미상'),
@@ -1518,21 +1734,24 @@ export function initSamguk(api, D, M, pack, lex) {
         '1. [읽을 글]에 직접 적힌 것만 쓴다. [정사 형세]에만 있고 글에 나오지 않는 사람·지역은 쓰지 않는다. 정사나 연의에서 원래 어땠는지로 빈칸을 채우지 않는다. 규칙·설정 설명이나 예시로 든 문장은 사건으로 보지 않는다.\n' +
         '2. 이야기는 정사와 다르게 흘러갈 수 있다. 장수가 주군을 바꿨거나(귀순·항복·배반·독립), 성의 주인이 바뀌었거나, 정사에서 죽은 사람이 살아 있거나 그 반대면 반드시 적는다. 정사와 같더라도 글에 직접 나온 소속·실세는 적는다.\n' +
         '3. people.lord는 그 사람이 지금 실제로 따르는 주군이다. 받아들여진 귀순·임명·출사만 소속으로 본다. 다음은 소속이 아니다: 군량이나 물자를 대 주는 것(areas.support에 적는다), 조언 한마디, 귀순할 생각·권유·소문·선택지, 거절된 제안, 아직 성사되지 않은 약속, 잠시 머무는 손님. 주군 없이 스스로 선 사람은 lord를 빈 문자열로, 소속을 알 수 없으면 lord를 null로 둔다.\n' +
-        '4. areas.ruler는 그 땅을 실제로 장악한 우두머리, officer는 관직(자사·목·태수 등)으로 그 땅을 맡은 사람이다. 실세만 바뀌고 관직 명의는 남았으면 둘을 따로 적는다. 손님으로 머무는 사람, 군량만 대는 사람은 ruler가 아니다. place는 글이 뒷받침하는 가장 작은 단위로 적는다: 군대가 성 하나(예: 소패)에 주둔한 것이면 place를 그 성 이름으로 쓰고, 그 성이 속한 주 전체(예: 예주)로 넓혀 쓰지 않는다. 주 이름은 그 주를 다스린다고 글에 나올 때만 쓴다.\n' +
-        '5. quote에는 [읽을 글]에 있는 구절을 글자 그대로 옮긴다(8~40자. 번역하거나 고치지 않는다. 글이 중국어·영어면 그 언어 그대로). 근거를 댈 수 없으면 그 항목을 쓰지 않는다. 글이 엇갈리거나 추측이 섞이면 sure를 false로 두거나 unclear에 적는다.\n' +
+        '4. areas.ruler는 그 땅을 실제로 장악한 우두머리, officer는 관직(자사·목·태수 등)으로 그 땅을 맡은 사람이다. 실세만 바뀌고 관직 명의는 남았으면 둘을 따로 적는다. 손님으로 머무는 사람, 군량만 대는 사람은 ruler가 아니다. place는 글이 뒷받침하는 가장 작은 단위로 적는다: 군대가 성 하나(예: 소패)에 주둔한 것이면 place를 그 성 이름으로 쓰고, 그 성이 속한 주 전체(예: 예주)로 넓혀 쓰지 않는다. 주 이름은 그 주를 다스린다고 글에 나올 때만 쓴다. ' +
+        'ruler는 글이 그 사람이 그 땅을 차지했다·다스린다·넘겨받았다고 직접 말할 때만 적고, 그때 basis를 "직접"으로 둔다. 부하 장수가 어느 성에서 근무·수비·지휘한다는 문장(예: "장료가 하비에서 유비의 기병을 지휘한다")은 그 장수의 people.where에만 적는다. 그런 문장만으로 그 성의 ruler를 그 장수의 주군으로 적지 않는다. 그래도 적어야겠으면 basis를 "간접"으로 둔다. ruler_at은 ruler 본인이 그 성에 있다고 글에 나올 때만 적는다.\n' +
+        '5. quote에는 [읽을 글]에 있는 구절을 글자 그대로 옮긴다(8~40자. 번역하거나 고치지 않는다. 글이 중국어·영어면 그 언어 그대로). 근거를 댈 수 없으면 그 항목을 쓰지 않는다. 글이 엇갈리거나 추측이 섞이면 sure를 false로 두거나 unclear에 적는다. quote는 그 항목의 사람·땅을 직접 말하는 구절이어야 한다. 한 사람의 위치나 소속을 말하는 구절을 다른 사람의 위치·지배의 근거로 돌려 쓰지 않는다(부하가 어느 성에 있다는 구절은 주군이 그 성에 있다는 근거가 아니다).\n' +
         '6. 이름은 한국어 한자음으로 적는다(张辽 → 장료, 曹昂 → 조앙, 徐州 → 서주, 小沛 → 소패). 자(字)·별명·가명으로 불리면 본명으로 적는다. place는 다음 지역 이름이거나 그 안의 성 이름이다: ' + areaList +
         '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지). 어느 세력에도 속하지 않은 평민·가족은 lord를 null로 둔다. 같은 이름으로 두 사람을 적지 않는다.' +
         '\n8. moved에는 [가장 최근 답변]에서 새로 벌어진 형세의 변화만 적는다: 소속이 바뀜(귀순·이탈), 성이나 땅의 주인이 바뀜, 죽음·생환, 군대의 거점 이동. 누가 누구를 만났다, 무엇을 조사했다 같은 장면 내용은 적지 않는다. 그런 변화가 없으면 빈 배열로 둔다.' +
         '\nJSON만 출력:\n{"time":"작중 시점(예: 건안 2년 3월)","here":"주인공이 지금 있는 지역",' +
         '"people":[{"name":"인물","lord":"지금 따르는 주군(스스로 섰으면 빈 문자열, 모르면 null)","rel":"휘하 장수|책사|관리|가족|객장|포로|독립 등","where":"지금 있는 성·지역(글에 있을 때만)","state":"생존|사망|행방불명(글에 있을 때만)","why":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
-        '"areas":[{"place":"지역 또는 성","ruler":"실제로 장악한 우두머리","ruler_at":"거점 성(있으면)","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
+        '"areas":[{"place":"지역 또는 성","ruler":"실제로 장악한 우두머리","basis":"직접|간접","ruler_at":"ruler 본인이 있는 거점 성(글에 있을 때만)","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
         '"moved":["가장 최근 답변에서 새로 벌어진 소속·지배·생사·거점의 변화. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
       const r = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 확인하는 분석가다. 글에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 10000, conn, 'medium');
       const j = readJson(r.text);
       if (!j.d || !j.whole) throw (j.d || !r.done ? cutError() : new Error('응답 형식 오류'));
       if (!Array.isArray(j.d.people) && !Array.isArray(j.d.areas)) throw new Error('응답 형식 오류');
       // 요청을 시작한 채팅·시점의 것으로만 기억한다. 그 사이 다른 채팅으로 옮겼다면 화면에는 그리지 않는다
-      logPut(chatId, point, { v: LOG_V, data: normalizeLog(j.d, input.segs), sig: input.sig, basis: input.basis, conn: connName(conn), n: input.n, upto: input.upto, fresh: input.fresh.length, chars: input.text.length });
+      // from·ms: 읽은 메시지 범위와 그 내용의 서명(읽은 뒤 앞쪽 메시지가 바뀌었는지 가린다). tl: 읽을 때의 작중 시점
+      logPut(chatId, point, { v: LOG_V, data: normalizeLog(j.d, input.segs), sig: input.sig, basis: input.basis, conn: connName(conn), n: input.n, upto: input.upto, fresh: input.fresh.length, chars: input.text.length,
+        from: input.from, ms: input.ms, tl: T.year ? atlas.timeLabel(T) : '' });
     } catch (err) { if (chatIdNow() === chatId) S.logErr = { err, conn, key: logKey(chatId, point) }; }
     finally {
       if (S.logBusy === token) { S.logBusy = null; S.logPhase = ''; }
@@ -1672,11 +1891,20 @@ export function initSamguk(api, D, M, pack, lex) {
       h += `<div class="empty">형세를 만들지 못했어요.<br><small>${H(err)}</small></div>`;
     } else if (!areaMeta) {
       const stale = isLog && entry && input && entry.sig !== input.sig;
+      // 마지막 메시지는 그대로인데 읽은 범위의 앞쪽 메시지가 바뀌었거나, 읽을 때와 다른 시점을 보고 있는 경우. 자동으로 다시 읽지는 않고 알리기만 한다
+      const edited = isLog && !!entry && !stale && !!entry.ms && entry.from != null && rangeSig(ctx().chat || [], entry.from, entry.upto) !== entry.ms;
+      const tNow = T.year && atlas ? atlas.timeLabel(T) : '';
+      const shifted = isLog && !!entry && !stale && !!entry.tl && !!tNow && entry.tl !== tNow;
       if (isLog && !entry) {
         h += `<div class="stale base"><b>아직 작중 맥락을 읽지 않았어요.</b> 지금 보이는 것은 같은 시점의 정사 형세입니다. 단추를 누르면 ${S.latest ? '지금 RP 모델이 받는 맥락(요약 확장이 넣은 줄거리 기억 · 최근 대화 · 방금 나온 답변)을' : `메시지 #${S.mesId}까지의 대화를`} 분석 모델이 한 번 읽고, 정사와 달라진 곳만 바꿔 그립니다.` +
           (input ? `<small>읽을 분량: 약 ${input.text.length.toLocaleString()}자 · ${H(connName())}</small>` : '') + errHtml + runBtn('작중 맥락 읽기 (모델 1회 호출)', false) + '</div>';
       } else if (stale) {
         h += `<div class="stale"><b>이 그림은 예전에 읽은 것입니다.</b> 그 뒤 ${S.latest ? '새 답변이 왔거나 마지막 메시지가 바뀌었어요' : '이 메시지의 내용이 바뀌었어요'}. 다시 읽으면 지금 내용으로 고쳐 그립니다.${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', false)}</div>`;
+      } else if (edited || shifted) {
+        h += `<div class="stale"><b>${edited ? '읽은 뒤에 앞쪽 메시지가 바뀌었어요.' : '읽을 때와 보는 시점이 달라요.'}</b>` +
+          (edited ? ` 이 그림은 메시지 #${entry.from}~#${entry.upto}의 예전 내용을 읽은 것입니다.` : '') +
+          (shifted ? ` 작중 기록은 시점을 ‘${H(entry.tl)}’(으)로 읽었을 때 받은 것이고, 지금 바탕은 ‘${H(tNow)}’의 정사 형세입니다.` : '') +
+          ` 다시 읽으면 지금 내용으로 고쳐 그립니다.${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', false)}</div>`;
       }
       h += `<div class="map">${M.renderOverview(map, view.ov, { k: W / map.overview.w, ts: 1, idp: 'tmov' })}</div><div class="hint">지역을 누르면 그 지역의 상세 지도가 열립니다</div>`;
       const used = new Set();
@@ -1702,7 +1930,7 @@ export function initSamguk(api, D, M, pack, lex) {
         }
         h += `<div class="basis">바탕: 같은 시점의 정사 형세${view.lastPast ? ` (마지막으로 반영한 사건: ${H(view.lastPast.name)})` : ''}. 작중 맥락에 나오지 않는 지역·인물은 정사 그대로입니다.` +
           (entry ? `<br>읽은 것: ${H(entry.basis)} · 약 ${(entry.chars || 0).toLocaleString()}자 · ${H(entry.conn)}` : '') +
-          (entry && !stale ? errHtml + runBtn('다시 읽기 (모델 1회 호출)', true) : '') + '</div>';
+          (entry && !stale && !edited && !shifted ? errHtml + runBtn('다시 읽기 (모델 1회 호출)', true) : '') + '</div>';
       }
     } else {
       const mapH = Math.round(W * 0.8), vw = M.areaView(map, S.area, W / mapH, 0.21);
@@ -1756,6 +1984,7 @@ export function initSamguk(api, D, M, pack, lex) {
       // 휴대폰의 ‘뒤로’ 단추로 닫을 수 있게 한다
       if (!S.pushed) { try { history.pushState({ tmAtlas: true }, ''); S.pushed = true; } catch {} }
       renderAtlas();
+      dropOutsideSelection(at);
     } catch (e) {
       console.error('[삼국지 형세도] 열기 실패', e);
       api.notify('error', '형세도를 여는 중 오류가 났어요: ' + String((e && e.message) || e).slice(0, 160));
@@ -1832,7 +2061,7 @@ export function initSamguk(api, D, M, pack, lex) {
     else if (bar) bar.append(b);
     else { const box = mes.querySelector('.extraMesButtons'); if (box) box.prepend(b); }
   }
-  /** 메뉴 등록: 채팅 입력칸 왼쪽 햄버거(☰) 메뉴 맨 위 + 마술봉 메뉴. 메뉴가 아직 없으면 생길 때까지 기다린다 */
+  /** 메뉴 등록: 채팅 입력칸 왼쪽 햄버거(☰) 메뉴 맨 위. 메뉴가 아직 없으면 생길 때까지 기다린다 (마술봉 메뉴에는 넣지 않는다) */
   function addMenuEntry() {
     if (!atlas) return true;
     const jq = window.jQuery || window.$;
@@ -1847,17 +2076,7 @@ export function initSamguk(api, D, M, pack, lex) {
       a.addEventListener('click', () => { openAtlas(null); try { if (jq) jq('#options').fadeOut(150); } catch {} });
       opt.insertBefore(a, opt.firstChild);
     }
-    const menu = document.getElementById('extensionsMenu');
-    if (menu && !document.getElementById('tm_atlas_menu')) {
-      const d = document.createElement('div');
-      d.id = 'tm_atlas_menu';
-      d.className = 'list-group-item flex-container flexGap5 interactable';
-      d.tabIndex = 0;
-      d.innerHTML = '<div class="fa-solid fa-map extensionsMenuExtensionButton"></div><span>삼국지 형세도</span>';
-      d.addEventListener('click', () => openAtlas(null));
-      menu.append(d);
-    }
-    return !!opt && !!menu;
+    return !!opt;
   }
   if (!addMenuEntry()) {
     try {
@@ -1892,11 +2111,15 @@ export function initSamguk(api, D, M, pack, lex) {
   // 채팅을 옮기면 열려 있던 창을 닫고 내용을 비운다. 아직 오지 않은 응답은 요청한 채팅의 것으로만 기억된다
   try {
     const { eventSource, eventTypes } = ctx();
-    if (eventTypes.CHAT_CHANGED) eventSource.on(eventTypes.CHAT_CHANGED, () => { closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas(); S.logBusy = null; S.logPhase = ''; S.logErr = null; rpOpen = false; inputCache = null; });
+    if (eventTypes.CHAT_CHANGED) eventSource.on(eventTypes.CHAT_CHANGED, () => {
+      closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas(); S.logBusy = null; S.logPhase = ''; S.logErr = null; rpOpen = false; inputCache = null;
+      // 다른 채팅에 있는 동안 받아 둔 풀이·해설이 있으면, 그 채팅으로 돌아온 지금 메시지에 적어 둔다
+      setTimeout(() => { try { flushOwed(); } catch (e) { console.warn('[삼국지 독해] 풀이 저장 실패', e); } }, 0);
+    });
   } catch {}
 
   return {
-    atlas, decorate, strip, evidence, selectionInfo, selectionKind, openAtlas, closeAtlas, openPassage, openCommentary, addMesButton, closePanel, timeFor, connName, topicPolicies,
+    atlas, decorate, strip, evidence, selectionInfo, frameSelection, selectionKind, openAtlas, closeAtlas, openPassage, openCommentary, addMesButton, closePanel, timeFor, connName, topicPolicies,
     paraCached: (id, ko, orig) => cacheGet(bindOf(Number(id)), paraKey(ko, orig)),
     _S: S, _t: { logInput, logGet, logView, alignment, sceneCache, bindOf, cacheGet, prompts, memo, logMem },
   };

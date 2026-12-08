@@ -81,7 +81,23 @@ export function scanHan(lex, text, limit = 24) {
   return out;
 }
 
-/** 한국어 표기 하나의 뜻을 고른다. ev: {para, full, han} — 원문 문단·메시지 전체·원문에 한자가 있는지 */
+/** 같은 표기가 한 대목에 여러 번 나오고 원문에도 후보 한자가 같은 수만큼 나오면, 나온 순서대로 짝짓는다.
+ *  ko: { text: 그 대사(또는 문단)의 번역문, at: 그 안에서 지금 보는 표기의 자리 } → 후보 열쇠 | null */
+function pickByOrder(lex, form, m, text, ko) {
+  if (!ko || !ko.text || ko.at == null) return null;
+  const kpos = [];
+  for (let i = ko.text.indexOf(form); i >= 0; i = ko.text.indexOf(form, i + form.length)) kpos.push(i);
+  if (kpos.length < 2) return null;
+  let nth = kpos.findIndex(p => ko.at >= p - 1 && ko.at < p + form.length);
+  if (nth < 0) nth = kpos.findIndex(p => p >= ko.at - 2);
+  if (nth < 0) return null;
+  const zpos = [];
+  for (const k of m) for (const h of lex.hanOf.get(k) || []) for (let i = text.indexOf(h); i >= 0; i = text.indexOf(h, i + h.length)) if (!zpos.some(x => x.at === i)) zpos.push({ at: i, key: k });
+  zpos.sort((a, b) => a.at - b.at);
+  return zpos.length === kpos.length ? zpos[nth].key : null;
+}
+/** 한국어 표기 하나의 뜻을 고른다. ev: {quote, para, full, han, koQuote, koPara} — 그 대사·문단·메시지 전체의 원문, 원문에 한자가 있는지,
+ *  그리고 그 대사·문단의 번역문에서 이 표기가 놓인 자리(같은 표기가 여러 번 나올 때 순서로 가리는 데 쓴다) */
 export function resolveForm(lex, form, cands, ev, tail, flags = {}) {
   if (!cands || !cands.length) return null;
   const hit = text => !text ? [] : cands.filter(k => { const hs = lex.hanOf.get(k); if (hs) for (const h of hs) if (text.includes(h)) return true; return false; });
@@ -93,10 +109,16 @@ export function resolveForm(lex, form, cands, ev, tail, flags = {}) {
   const exact = cands.includes(form) ? form : null;
   if (ev && ev.han) {
     // 고른 자리에 가까운 원문부터 본다: 그 대사 → 그 문단 → 메시지 전체
-    let m = [], via = '';
-    for (const [name, text] of [['quote', ev.quote], ['para', ev.para], ['full', ev.full]]) { if (!text) continue; m = hit(text); if (m.length) { via = name; break; } }
+    let m = [], via = '', src = '', ko = null;
+    for (const [name, text, k] of [['quote', ev.quote, ev.koQuote], ['para', ev.para, ev.koPara], ['full', ev.full, null]]) { if (!text) continue; m = hit(text); if (m.length) { via = name; src = text; ko = k || null; break; } }
     if (m.length === 1) return { key: m[0], others: [], sure: true, via };
-    if (m.length > 1) { const key = exact && m.includes(exact) ? exact : m[0]; return { key, others: m.filter(k => k !== key), sure: false, why: 'both', via }; }
+    if (m.length > 1) {
+      // 한 대목에 官渡·官道처럼 후보가 둘 다 나온다: 번역문에서 몇 번째 ‘관도’인지와 원문의 순서를 맞춰 고른다
+      const byOrder = pickByOrder(lex, form, m, src, ko);
+      if (byOrder) return { key: byOrder, others: m.filter(k => k !== byOrder), sure: false, why: 'order', via };
+      const key = exact && m.includes(exact) ? exact : m[0];
+      return { key, others: m.filter(k => k !== key), sure: false, why: 'both', via };
+    }
     if (flags.common) return null;
     if (exact) return { key: exact, others: cands.filter(k => k !== exact), sure: false, why: 'none' };
     if (cands.length === 1) return form.length >= 3 ? { key: cands[0], others: [], sure: false, why: 'none' } : null;
