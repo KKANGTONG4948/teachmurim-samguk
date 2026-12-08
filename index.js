@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.6';
+  const VERSION = '1.8.1-sam.7';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -672,8 +672,14 @@
     } catch { return ''; }
   };
   // 실제로 요청이 나갈 연결의 이름 (확인창·실패 안내·결과 아래에 그대로 보여 준다)
+  // 프로필에 저장된 실제 모델 ID (프로필 이름과 다를 수 있어 함께 보여 준다)
+  const profileModel = id => { const p = profiles().find(x => x.id === id); return p ? String(p.model || '').trim() : ''; };
+  // 정밀 프로필(책략 분석·작중 형세도용). 따로 정한 적이 없으면 기본 프로필을 그대로 쓴다
+  // 업데이트한 사용자는 지금 쓰던 프로필을 정밀 칸의 처음 값으로 받는다. 그 뒤로는 두 칸을 따로 정한다
+  if (CFG.PROFILE_HI === undefined || CFG.PROFILE_HI === null) CFG.PROFILE_HI = CFG.PROFILE || '';
+  const hiProfile = () => CFG.PROFILE_HI || '';
   const connLabel = (id = CFG.PROFILE) => (id
-    ? `연결 프로필 ‘${profileName(id) || '찾을 수 없음'}’`
+    ? `연결 프로필 ‘${profileName(id) || '찾을 수 없음'}’${profileModel(id) ? ` (모델 ${profileModel(id)})` : ''}`
     : `본 RP 모델${mainModelName() ? ` (${mainModelName()})` : ''}`);
   let lastAsk = null; // 마지막 요청이 쓴 연결과 최대 토큰 (실패 안내에 씀)
   async function ask(sys, prompt, options = {}) {
@@ -896,8 +902,10 @@
   let askOpen = null;
   function ensureConn(opts = {}) {
     const list = profiles();
-    const saved = CFG.PROFILE && list.some(p => p.id === CFG.PROFILE) ? CFG.PROFILE : '';
-    const missing = !!CFG.PROFILE && !saved;
+    // tier 'hi': 정밀 프로필을 쓰는 요청(책략 분석·작중 형세도)
+    const hi = opts.tier === 'hi', want = hi ? hiProfile() : CFG.PROFILE;
+    const saved = want && list.some(p => p.id === want) ? want : '';
+    const missing = !!want && !saved;
     // fixed: 설정 화면의 연결·테스트처럼 보낼 연결이 이미 정해진 요청 (고르는 칸 없이 확인만 받는다)
     const fixed = opts.fixed !== undefined;
     const needPick = !fixed && (missing || (!saved && !CFG.MAIN_OK));
@@ -908,7 +916,7 @@
       box.id = 'tm-ask';
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
-      const options = [{ id: '', name: connLabel('') }, ...list.map(p => ({ id: p.id, name: `연결 프로필 ‘${p.name || p.id}’` }))];
+      const options = [{ id: '', name: connLabel('') }, ...list.map(p => ({ id: p.id, name: connLabel(p.id) }))];
       let pick = fixed ? opts.fixed : needPick ? (options.length === 1 ? '' : null) : saved;
       const ask0 = name => (opts.question ? opts.question(name) : `${name}(으)로 요청할까요?`);
       box.innerHTML = '<div class="tm-askbox">' +
@@ -929,7 +937,7 @@
         const o = options.find(x => x.id === pick);
         qEl.textContent = o ? ask0(o.name) : '어느 연결로 보낼지 골라 주세요.';
         go.disabled = !o;
-        keep.nextElementSibling.textContent = pick ? '앞으로 이 프로필을 분석용으로 쓰기 (다시 묻지 않음)' : '앞으로 묻지 않고 본 RP 모델 쓰기';
+        keep.nextElementSibling.textContent = pick ? `앞으로 이 프로필을 ${hi ? '정밀' : '기본'} 프로필로 저장` : '앞으로 본 RP 모델을 쓰는 것으로 저장';
       };
       const done = res => {
         if (askOpen !== done) return;
@@ -948,7 +956,8 @@
         if (e.target.closest('.tm-askchg')) { listEl.hidden = false; e.target.closest('.tm-askchg').remove(); return; }
         if (e.target.closest('.tm-askgo') && pick != null) {
           if (!listEl.hidden && keep.checked) {
-            if (pick) CFG.PROFILE = pick; else { CFG.PROFILE = ''; CFG.MAIN_OK = true; }
+            if (hi) CFG.PROFILE_HI = pick || ''; else CFG.PROFILE = pick || '';
+            if (!pick) CFG.MAIN_OK = true;
             saveCfg(); onMaxTokens(); onProfileSaved();
           }
           done({ ok: true, profile: pick });
@@ -1649,7 +1658,7 @@
     try {
       SAMUI = SAM.ui.initSamguk({
         VERSION, ctx, CFG, saveCfg, H, notify, ask, parse, loose: looseJson, failReason, profiles, catColor,
-        connLabel, failInfo, setMaxTokens, ensureConn,
+        connLabel, failInfo, setMaxTokens, ensureConn, hiProfile,
         lookupWord: (text, sel) => lookupWord(text, sel, ''),
         term: k => ALL[k],
       }, SAM.data, SAM.draw, SAM.pack, SAM.lex);
@@ -1681,6 +1690,12 @@
     } else if (!(CFG.PROFILE ? profiles().some(p => p.id === CFG.PROFILE) : CFG.MAIN_OK)) {
       if (!scanWarned) { scanWarned = true; notify('info', '새 용어 자동 분석을 건너뛰었어요. 분석에 쓸 연결이 정해지지 않았습니다 (설정 › 모델에서 프로필을 고르거나 ‘프로필 없이 본 모델 사용 허용’을 켜 주세요).'); }
       return '';
+    } else {
+      // 자동 분석도 실제로 보내기 전에 확인을 받는다. 취소하면 아무것도 보내지 않는다
+      conn = await ensureConn({ title: '새 용어 자동 분석', what: `새로 온 메시지 #${id}의 글(최대 3,000자)을 보내 사전에 없는 용어를 찾습니다. 요청은 한 번이에요. 매번 묻는 것이 번거로우면 설정 › 모델에서 ‘새 용어 자동 분석’을 꺼 주세요.` });
+      if (!conn.ok) return '';
+      if (busy) { queuedId = id; return ''; }
+      if (ctx().chat[id] !== msg) return '';
     }
     busy = true;
     let status = '';
@@ -1824,12 +1839,21 @@
       <section class="wx-pane" id="wx_tab_model" data-pane="model">
         <div class="wx-lab">사전·풀이·해설·형세도가 쓸 모델</div>
         <div class="wx-card wx-pad">
+          <small class="wx-msg"><b>기본 프로필</b> — 쉬운 풀이·추가 해설·사전 풀이·용어 찾기</small>
           <select class="text_pole" id="wx_prof"></select>
           <div class="wx-btns">
             <button type="button" class="wx-btn wx-primary" id="wx_connect"><i class="fa-solid fa-plug"></i> 연결</button>
             <button type="button" class="wx-btn" id="wx_test"><i class="fa-solid fa-vial"></i> 테스트</button>
           </div>
           <small class="wx-msg" id="wx_profmsg" role="status"></small>
+        </div>
+        <div class="wx-card wx-pad">
+          <small class="wx-msg"><b>정밀 프로필</b> — 개별 책략 분석·작중 로그 형세도</small>
+          <select class="text_pole" id="wx_prof_hi"></select>
+          <div class="wx-btns">
+            <button type="button" class="wx-btn" id="wx_test_hi"><i class="fa-solid fa-vial"></i> 테스트</button>
+          </div>
+          <small class="wx-msg" id="wx_profmsg_hi" role="status"></small>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-shield-halved"></i> 연결 프로필을 고르면 <b>그 프로필로만</b> 요청해요. 프로필이 실패하거나 없어져도 다른 모델(본 모델)로 대신 보내지 않고, 실패했다고 알려 줍니다.</p>
         <div class="wx-lab">응답 길이</div>
@@ -1941,6 +1965,31 @@
         ? '분석에 쓸 연결 프로필을 고른 뒤 연결을 눌러 주세요. 테스트는 그 프로필이 실제로 응답하는지만 확인해요.'
         : '저장된 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니, 프로필을 다시 고르고 연결을 눌러 주세요.';
     };
+    // 정밀 프로필: 고르면 바로 저장한다(모델은 부르지 않는다). 테스트는 눌렀을 때만, 확인을 받고 보낸다
+    const hiSel = q('wx_prof_hi'), hiMsg = q('wx_profmsg_hi');
+    const fillHi = () => {
+      const ps = profiles(), cur = hiProfile() || '';
+      hiSel.textContent = '';
+      [{ id: '', name: '프로필 없음 — 현재 채팅 연결(본 모델) 사용' }, ...ps.map(p => ({ id: p.id, name: (p.name || p.id) + (p.model ? ` (${p.model})` : '') }))].forEach(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.name; hiSel.append(e); });
+      const ok = !cur || ps.some(p => p.id === cur);
+      hiSel.value = ok ? cur : '';
+      hiMsg.textContent = ok ? `지금 정밀 프로필: ${connLabel(cur)}. 따로 고르지 않으면 기본 프로필과 같아요.` : '저장된 정밀 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니 다시 골라 주세요.';
+    };
+    fillHi();
+    hiSel.onfocus = () => { const v = hiSel.value; fillHi(); if ([...hiSel.options].some(o => o.value === v)) hiSel.value = v; };
+    hiSel.onchange = () => { CFG.PROFILE_HI = hiSel.value; saveCfg(); hiMsg.textContent = `정밀 프로필로 저장했습니다: ${connLabel(hiSel.value)}. 모델은 부르지 않았어요.`; hiMsg.dataset.state = 'ok'; };
+    q('wx_test_hi').onclick = async () => {
+      const profile = hiSel.value, label = hiSel.selectedOptions[0].textContent;
+      const okGo = await ensureConn({ fixed: profile, title: '정밀 프로필 테스트', what: '‘OK라고 답하라’는 짧은 글만 보내 응답이 오는지 확인합니다. 채팅 내용은 보내지 않아요. 요청은 한 번이에요.', go: '확인' });
+      if (!okGo.ok) { hiMsg.textContent = '취소했어요. 모델을 부르지 않았습니다.'; hiMsg.dataset.state = ''; return; }
+      hiMsg.textContent = `${label} 응답 확인 중…`; hiMsg.dataset.state = 'busy';
+      try {
+        const reply = await ask('You are responding to a connection check.', 'Reply with OK.', { profile, maxTokens: 2000, strict: true });
+        const good = typeof reply === 'string' && !!reply.trim();
+        hiMsg.textContent = good ? `${label} 테스트 성공 · 모델 응답을 받았습니다.` : `${label} 확인 실패 · 모델의 응답이 비어 있습니다.`;
+        hiMsg.dataset.state = good ? 'ok' : 'err';
+      } catch (err) { const f = failInfo(err); hiMsg.textContent = `${label} 응답 실패 · ${f.text}${f.raw ? ' — ' + f.raw.slice(0, 200) : ''}`; hiMsg.dataset.state = 'err'; }
+    };
     const profileSelect = q('wx_prof');
     const connectBtn = q('wx_connect');
     const testBtn = q('wx_test');
@@ -1970,6 +2019,7 @@
         if (saveSelection) {
           CFG.PROFILE = profile;
           saveCfg();
+          fillHi();
         }
         profileMsg.textContent = saveSelection
           ? `${label} 연결 성공 · 사전 사용 모델로 저장했습니다.`

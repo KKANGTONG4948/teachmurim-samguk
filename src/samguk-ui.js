@@ -436,7 +436,28 @@ export function initSamguk(api, D, M, pack, lex) {
   const bindGone = (b, box) => { if (!b || bindLive(b)) return false; if (box && box.isConnected) box.innerHTML = '<div class="tm-note">기다리는 사이 이 메시지의 글이 바뀌어, 받은 답을 여기에 붙이지 않았어요. 필요하면 다시 눌러 주세요.</div>'; return true; };
   const memo = new Map(); // 채팅|메시지|열쇠 → 결과. 응답이 왔을 때 다른 채팅에 있어도 요청한 채팅의 것으로 기억한다
   const mkey = (b, key) => b.chatId + '\u0001' + b.id + '\u0001' + key;
-  const owed = new Map(); // 응답이 왔을 때 다른 채팅에 있어서 메시지에 적지 못한 결과. 그 채팅으로 돌아오면 적는다
+  // 응답이 왔을 때 다른 채팅에 있어서 메시지에 적지 못한 결과. 그 채팅으로 돌아오면 적는다.
+  // 그 전에 새로고침해도 잃지 않게 이 브라우저에 함께 적어 둔다(채팅·메시지 번호·스와이프·글의 서명으로만 찾는다)
+  const OWED_KEY = 'tm_samguk_owed';
+  const owed = new Map();
+  try { for (const o of JSON.parse(localStorage.getItem(OWED_KEY) || '[]')) if (o && o.chatId && o.key) owed.set(o.chatId + '\u0001' + o.id + '\u0001' + o.key, o); } catch {}
+  const saveOwed = () => { try { localStorage.setItem(OWED_KEY, JSON.stringify([...owed.values()].slice(-20))); } catch { try { localStorage.removeItem(OWED_KEY); } catch {} } };
+  // 같은 브라우저의 다른 탭과 결과를 나눈다(같은 요청을 두 탭이 함께 승인해도 한 번만 보낸다)
+  const TAB = Math.random().toString(36).slice(2);
+  let chan = null;
+  try { chan = new BroadcastChannel('tm_samguk'); } catch {}
+  const waiters = new Map(); // 열쇠 → [{ ok, no }]
+  if (chan) chan.onmessage = e => {
+    const m = e.data || {};
+    if (m.type === 'set' && m.k) {
+      memo.set(m.k, m.val);
+      // 이 탭에도 같은 메시지가 열려 있으면 화면의 메시지에 적어 둔다(저장은 답을 받은 탭이 한다)
+      try { const msg = chatIdNow() === m.chatId ? (ctx().chat || [])[m.id] : null; if (msg && (msg.swipe_id ?? 0) === m.swipe && D.hash53(msg.mes) === m.h) { msg.extra = msg.extra || {}; (msg.extra.tm_samguk = msg.extra.tm_samguk || {})[m.key] = m.val; } } catch {}
+    } else if ((m.type === 'done' || m.type === 'fail') && m.k) {
+      const list = waiters.get(m.k) || []; waiters.delete(m.k);
+      list.forEach(w => (m.type === 'done' ? w.ok(m.res) : w.no(new Error(m.msg || '다른 탭의 요청이 실패했습니다'))));
+    }
+  };
   function cacheGet(b, key) {
     if (!b) return null;
     if (owed.size) flushOwed();
@@ -461,32 +482,63 @@ export function initSamguk(api, D, M, pack, lex) {
     if (!b) return false;
     const k = mkey(b, key);
     memo.set(k, val);
+    try { if (chan) chan.postMessage({ type: 'set', k, key, val, chatId: b.chatId, id: b.id, swipe: b.swipe, h: D.hash53(b.mes) }); } catch {}
     // 지금 열린 채팅의 메시지에는 쓰지 않는다. 요청한 채팅으로 돌아오면 그때 적는다(새로고침 뒤에 같은 요청이 또 나가지 않게)
-    if (!bindLive(b)) { owed.set(k, { b, key, val }); if (owed.size > 60) owed.delete(owed.keys().next().value); return false; }
-    owed.delete(k);
+    if (!bindLive(b)) { owed.set(k, { chatId: b.chatId, id: b.id, swipe: b.swipe, h: D.hash53(b.mes), key, val }); if (owed.size > 60) owed.delete(owed.keys().next().value); saveOwed(); return false; }
+    if (owed.delete(k)) saveOwed();
     return writeBox(b.msg, key, val);
   }
   /** 다른 채팅에 있는 동안 받아 둔 결과를 그 채팅의 메시지에 적는다. 같은 메시지·같은 스와이프·같은 글일 때만 */
   function flushOwed() {
     if (!owed.size) return;
     const id = chatIdNow(), chat = ctx().chat || [];
+    let changed = false;
     for (const [k, o] of [...owed]) {
-      if (o.b.chatId !== id) continue;
-      const m = chat[o.b.id];
-      if (!m || typeof m.mes !== 'string') { owed.delete(k); continue; }
+      if (o.chatId !== id) continue;
+      const m = chat[o.id];
+      if (!m || typeof m.mes !== 'string') { if (chat.length) { owed.delete(k); changed = true; } continue; }
       // 스와이프·수정으로 글이 달라져 있으면 그대로 둔다. 같은 스와이프로 돌아오면 그때 적는다
-      if (m.mes !== o.b.mes || (m.swipe_id ?? 0) !== o.b.swipe) continue;
-      owed.delete(k);
+      if (D.hash53(m.mes) !== o.h || (m.swipe_id ?? 0) !== o.swipe) continue;
+      owed.delete(k); changed = true;
+      memo.set(k, o.val);
       writeBox(m, o.key, o.val);
     }
+    if (changed) saveOwed();
   }
-  /** 같은 채팅·메시지·열쇠의 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 함께 기다린다(단추를 연달아 눌러도 요청은 한 번) */
+  /** 같은 채팅·메시지·열쇠의 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 함께 기다린다(단추를 연달아 눌러도 요청은 한 번).
+   *  다른 탭이 같은 요청을 먼저 보냈으면 그 탭의 답을 기다린다 */
   const flying = new Map();
   const fkey = (b, key) => (b ? mkey(b, key) : '\u0001' + key);
   const flyingOf = (b, key) => flying.get(fkey(b, key)) || null;
+  const LOCK = 'tm_samguk_lock:', LOCK_MS = 180000;
+  const lockOf = k => { try { const o = JSON.parse(localStorage.getItem(LOCK + D.hash53(k)) || 'null'); return o && Date.now() - o.t < LOCK_MS ? o : null; } catch { return null; } };
   function fly(b, key, conn, run) {
-    const k = fkey(b, key), job = { conn, p: null };
-    job.p = Promise.resolve().then(run);
+    const k = fkey(b, key), job = { conn, p: null }, lk = LOCK + D.hash53(k);
+    const own = async () => {
+      try {
+        const res = await run();
+        try { if (chan) chan.postMessage({ type: 'done', k, res }); } catch {}
+        return res;
+      } catch (err) { try { if (chan) chan.postMessage({ type: 'fail', k, msg: String((err && err.message) || err) }); } catch {} throw err; }
+      finally { try { const o = lockOf(k); if (!o || o.tab === TAB) localStorage.removeItem(lk); } catch {} }
+    };
+    job.p = (async () => {
+      if (!chan || !b) return run();
+      let other = lockOf(k);
+      if (!other || other.tab === TAB) {
+        try { localStorage.setItem(lk, JSON.stringify({ tab: TAB, t: Date.now() })); } catch { return run(); }
+        // 두 탭이 거의 동시에 승인한 경우: 잠깐 뒤 다시 읽어, 나중에 적은 탭이 보내고 다른 탭은 기다린다
+        await new Promise(r => setTimeout(r, 40 + Math.random() * 80));
+        other = lockOf(k);
+        if (!other || other.tab === TAB) return own();
+      }
+      return new Promise((ok, no) => {
+        const w = { ok: v => { clearTimeout(t); ok(v); }, no: e => { clearTimeout(t); no(e); } };
+        (waiters.get(k) || waiters.set(k, []).get(k)).push(w);
+        // 그 탭이 닫혔거나 답이 오지 않으면 이 탭에서 보낸다
+        const t = setTimeout(() => { const l = waiters.get(k) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); try { localStorage.removeItem(lk); } catch {} own().then(ok, no); }, LOCK_MS);
+      });
+    })();
     const done = () => { if (flying.get(k) === job) flying.delete(k); };
     job.p.then(done, done);
     flying.set(k, job);
@@ -497,6 +549,14 @@ export function initSamguk(api, D, M, pack, lex) {
   /** 저장한 결과가 지금과 다른 시점을 보고 쓴 것이면 알린다(자동으로 다시 묻지는 않는다) */
   const staleTime = (hit, now) => (hit && typeof hit.t === 'string' && hit.t !== now
     ? `<div class="tm-note tm-stale">이 결과는 작중 시점·장소를 ‘${H(hit.t.split('|')[0] || '시점 미상')}’(으)로 읽었을 때 받은 것이에요. 지금 상태 정보는 ‘${H(now.split('|')[0] || '시점 미상')}’입니다. 바뀐 쪽으로 보려면 아래에서 다시 받으세요(모델 1회).</div>` : '');
+  /** 확인창에 적는 실제 전송 범위: ‘앞 2개 + 현재 1개 + 뒤 1개, 총 4개 메시지’ */
+  const rangeText = r => { const a = (r && r.prev) || 0, n = (r && r.next) || 0; return a || n ? `${a ? `앞 ${a}개 + ` : ''}현재 1개${n ? ` + 뒤 ${n}개` : ''}, 총 ${a + n + 1}개 메시지` : '현재 메시지 1개'; };
+  /** 저장한 결과를 받은 연결이 지금 쓰도록 정한 프로필과 다르면 알린다(자동으로 다시 묻지는 않는다) */
+  const staleConn = (hit, hi) => {
+    const was = hit && typeof hit.conn === 'string' ? hit.conn : '';
+    const now = api.connLabel(hi && api.hiProfile ? api.hiProfile() : CFG.PROFILE), nm = t => String(t).split(' (모델')[0];
+    return was && /프로필|모델/.test(was) && nm(was) !== nm(now) ? `<div class="tm-note tm-stale">이 결과는 ${H(nm(was))}(으)로 받은 것이에요. 지금 정해 둔 ${hi ? '정밀' : '기본'} 프로필은 ${H(nm(now))}입니다. 지금 프로필의 답으로 보려면 아래에서 다시 받으세요(모델 1회).</div>` : '';
+  };
   /** 기다리는 동안 창을 닫았거나 다른 것을 열었으면 화면은 건드리지 않는다 */
   const claim = box => { const t = {}; box._tm = t; return () => box._tm === t && box.isConnected; };
 
@@ -699,10 +759,38 @@ export function initSamguk(api, D, M, pack, lex) {
     // 모델이 ‘자료’에서 왔다고 적어도 그대로 믿지 않는다. 이 요청에 내장 자료를 실제로 붙였고, 그 전례의 이름·출전이 그 자료와 이어질 때만 자료집 기록으로 표시한다
     const pol = meta.policy || null;
     const packText = pol ? [pol.title, pol.reader_meaning, ...arr(pol.versions).flatMap(v => [v.setting, v.outcome, ...arr(v.proposers), ...arr(v.decision_makers), ...arr(v.implementers), ...arr(v.sources).map(x => x && x.title)])].filter(Boolean).join(' ') : '';
-    // 이름에 같은 낱말이 들었다는 것만으로는 치지 않는다. 출전(책 이름)이 붙인 자료의 출전과 이어져야 한다
-    const packSrc = pol ? arr(pol.versions).flatMap(v => arr(v.sources).map(x => x && x.title)).filter(Boolean).join(' ') : '';
+    // ‘자료집의 기록’은 붙인 내장 자료의 같은 사건·같은 권/편/회를 가리킬 때만 표시한다.
+    // 책 이름만 같거나(관자 제1편 목민), 출전만 빌려 온 다른 사건(이름·수치가 자료에 없음)은 모델의 기억으로 본다
     const wordsOf = t => String(t || '').match(/[가-힣]{2,}|[㐀-鿿]{2,}/g) || [];
-    const fromPack = x => !!pol && /자료/.test(x.from || '') && wordsOf(x.source).some(w => packSrc.includes(w)) && wordsOf(x.title).some(w => packText.includes(w));
+    const packSrcs = pol ? arr(pol.versions).flatMap(v => arr(v.sources)).filter(x => x && x.title).map(x => {
+      let path = ''; try { path = decodeURIComponent(String(x.url || '').split('/wiki/')[1] || ''); } catch {}
+      const ko = String(x.title).split(/\s+/), hz = path.split('/');
+      const strip = t => String(t || '').replace(/第?\s*[0-9０-９一二三四五六七八九十百]+\s*[篇卷回章]|卷\s*[0-9]+|제?\s*\d+\s*[편권회장]|권\s*\d+|[篇편]$/g, '').trim();
+      const num = (String(x.title).match(/\d+/) || path.match(/\d+/) || [''])[0];
+      return { bookKo: ko[0], bookHan: D.simp(hz[0] || ''), chKo: strip(ko.slice(1).join(' ')).replace(/\s+/g, ''), chHan: D.simp(strip(hz.slice(1).join(''))), num };
+    }) : [];
+    const srcMatch = text => {
+      const t = String(text || '').replace(/\s+/g, ''), z = D.simp(t);
+      return packSrcs.some(p => {
+        if (!((p.bookKo && t.includes(p.bookKo)) || (p.bookHan && z.includes(p.bookHan)))) return false;
+        if (!p.chKo && !p.chHan && !p.num) return true;
+        const nums = (t.match(/\d+/g) || []).map(Number);
+        // 편·권 번호를 적었는데 자료와 다르면 다른 대목이다
+        if (p.num && nums.length && !nums.includes(Number(p.num))) return false;
+        return (p.chKo && t.includes(p.chKo)) || (p.chHan && z.includes(p.chHan)) || (p.num && nums.includes(Number(p.num)));
+      });
+    };
+    const stem = w => (/[가-힣]/.test(w) && w.length > 2 ? w.replace(/(?:에서|으로|에게|과의|와의|[은는이가을를의와과도로에])$/, '') : w);
+    const inPack = w => packText.includes(w) || packText.includes(stem(w)) || D.simp(packText).includes(D.simp(w));
+    const fromPack = x => {
+      if (!pol || !/자료/.test(x.from || '') || !srcMatch(x.source)) return false;
+      const tw = wordsOf(x.title);
+      if (!tw.length || tw.filter(inPack).length < Math.max(1, Math.ceil(tw.length * 0.6))) return false;
+      // 자료에 없는 수치(병력·연도·금액)가 들어 있으면 검증된 기록으로 표시하지 않는다
+      const body = Object.entries(x).filter(([k]) => k !== 'source' && k !== 'from').map(([, v]) => (typeof v === 'string' ? v : '')).join(' ');
+      const packAll = packText + ' ' + JSON.stringify(pol);
+      return !(body.match(/\d{2,}/g) || []).some(n => !packAll.includes(n));
+    };
     let h = '';
     plans.forEach(pl => {
       const st = stageOf(pl.stage), at = STAGES.indexOf(st);
@@ -744,17 +832,18 @@ export function initSamguk(api, D, M, pack, lex) {
       box.querySelector('[data-redo]').onclick = again;
     };
     const hit = !opt.force && cacheGet(b, key);
-    if (hit) { draw(hit.d, hit.conn, staleTime(hit, tnow)); return; }
+    if (hit) { draw(hit.d, hit.conn, staleTime(hit, tnow) + staleConn(hit, true)); return; }
     // 같은 분석 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 기다린다
     let job = flyingOf(b, key);
     if (!job) {
       const c = await api.ensureConn({
-        title: '책략 분석',
+        title: '책략 분석', tier: 'hi',
         headline: pol ? '' : '이 방안은 내장 자료에 없습니다.',
         question: name => (pol ? `${name}(으)로 이 장면에서의 의미를 분석할까요?` : `${name}(으)로 분석할까요?`),
-        what: '이 메시지의 원문과 고른 방안을 보내 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.',
+        what: `${rangeText(range)}의 원문과 고른 방안을 보냅니다.${pol ? ` 내장 자료 ‘${pol.title}’의 기록도 함께 보냅니다.` : ''} 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.`,
         go: '분석',
       });
+      if (!c.ok && box.querySelector('.tm-ana, [data-redo]')) { cancelled(box, again, true); return; }
       if (!c.ok) {
         box.innerHTML = '<div class="tm-note">분석을 취소했어요. 모델을 부르지 않았습니다. <button type="button" class="tm-link" data-redo="1">다시 묻기</button></div>';
         box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, opt);
@@ -883,12 +972,12 @@ export function initSamguk(api, D, M, pack, lex) {
         }
         if (/^\s*[{`]|\*\s{3,}|->|\bWait\b/.test(d.x)) d = null;
       }
-      if (d) { draw(d, hit.conn || '저장된 해설', staleTime(hit, tnow)); return; }
+      if (d) { draw(d, hit.conn || '저장된 해설', staleTime(hit, tnow) + staleConn(hit, false)); return; }
     }
     // 같은 해설 요청이 이미 가고 있으면(단추를 연달아 누름) 새로 보내지 않고 그 답을 기다린다
     let job = flyingOf(b, key);
     if (!job) {
-      const c = await api.ensureConn({ title: '추가 해설', what: `이 메시지의 원문 전체${meta.prev || meta.next ? `와 앞 ${meta.prev}개 · 뒤 ${meta.next}개 메시지` : ''}를 보내 인물별 해설과 질문·답을 받습니다. 요청은 한 번이에요.` });
+      const c = await api.ensureConn({ title: '추가 해설', what: `${rangeText(meta)}의 원문 전체를 보내 인물별 해설과 질문·답을 받습니다. 요청은 한 번이에요.` });
       if (!c.ok) { cancelled(box, again, !!box.querySelector('[data-redo]')); return; }
       job = flyingOf(b, key) || fly(b, key, c, () => ask(c));
     }
@@ -1925,7 +2014,7 @@ export function initSamguk(api, D, M, pack, lex) {
       const input = logInput();
       point = input.point;
       phase('ask');
-      conn = await api.ensureConn({ title: '작중 형세도', what: `${input.basis} — 약 ${input.text.length.toLocaleString()}자를 보내 작중에서 정사와 달라진 점을 확인합니다. 요청은 한 번이에요.` });
+      conn = await api.ensureConn({ title: '작중 형세도', tier: 'hi', what: `${input.basis} — 약 ${input.text.length.toLocaleString()}자를 보내 작중에서 정사와 달라진 점을 확인합니다. 요청은 한 번이에요.` });
       if (!conn.ok) { try { toastr.info('취소했어요. 모델을 부르지 않았습니다.'); } catch {} return; }
       if (chatIdNow() !== chatId) return;
       phase('call');
@@ -2115,7 +2204,7 @@ export function initSamguk(api, D, M, pack, lex) {
       const memoed = isLog && !!entry && !stale && !!input && entry.mh != null && input.mh != null && entry.msrc === input.msrc && entry.mh !== input.mh;
       if (isLog && !entry) {
         h += `<div class="stale base"><b>아직 작중 맥락을 읽지 않았어요.</b> 지금 보이는 것은 같은 시점의 정사 형세입니다. 단추를 누르면 ${S.latest ? '지금 RP 모델이 받는 맥락(요약 확장이 넣은 줄거리 기억 · 최근 대화 · 방금 나온 답변)을' : `메시지 #${S.mesId}까지의 대화를`} 분석 모델이 한 번 읽고, 정사와 달라진 곳만 바꿔 그립니다.` +
-          (input ? `<small>읽을 분량: 약 ${input.text.length.toLocaleString()}자 · ${H(connName())}</small>` : '') + errHtml + runBtn('작중 맥락 읽기 (모델 1회 호출)', false) + '</div>';
+          (input ? `<small>읽을 분량: 약 ${input.text.length.toLocaleString()}자 · ${H(api.connLabel(api.hiProfile ? api.hiProfile() : CFG.PROFILE))}</small>` : '') + errHtml + runBtn('작중 맥락 읽기 (모델 1회 호출)', false) + '</div>';
       } else if (stale) {
         h += `<div class="stale"><b>이 그림은 예전에 읽은 것입니다.</b> 그 뒤 ${S.latest ? '새 답변이 왔거나 마지막 메시지가 바뀌었어요' : '이 메시지의 내용이 바뀌었어요'}. 다시 읽으면 지금 내용으로 고쳐 그립니다.${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', false)}</div>`;
       } else if (edited || shifted || anchored || memoed) {
