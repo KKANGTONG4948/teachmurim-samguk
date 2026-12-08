@@ -447,6 +447,7 @@ export function initSamguk(api, D, M, pack, lex) {
   let chan = null;
   try { chan = new BroadcastChannel('tm_samguk'); } catch {}
   const waiters = new Map(); // 열쇠 → [{ ok, no }]
+  const recent = new Map(); // 다른 탭이 방금 끝낸 요청의 답(열쇠를 다투는 짧은 사이에 도착한 답을 놓치지 않게 잠깐 둔다)
   if (chan) chan.onmessage = e => {
     const m = e.data || {};
     if (m.type === 'set' && m.k) {
@@ -457,6 +458,7 @@ export function initSamguk(api, D, M, pack, lex) {
       const list = waiters.get(m.k) || []; waiters.delete(m.k);
       list.forEach(w => w.self && w.self());
     } else if ((m.type === 'done' || m.type === 'fail') && m.k) {
+      if (m.type === 'done') { const r = { res: m.res }; recent.set(m.k, r); setTimeout(() => { if (recent.get(m.k) === r) recent.delete(m.k); }, 10000); }
       const list = waiters.get(m.k) || []; waiters.delete(m.k);
       list.forEach(w => (m.type === 'done' ? w.ok(m.res) : w.no(new Error(m.msg || '다른 탭의 요청이 실패했습니다'))));
     }
@@ -513,24 +515,29 @@ export function initSamguk(api, D, M, pack, lex) {
   const flying = new Map();
   const fkey = (b, key) => (b ? mkey(b, key) : '\u0001' + key);
   const flyingOf = (b, key) => flying.get(fkey(b, key)) || null;
-  const LOCK = 'tm_samguk_lock:', LOCK_MS = 180000;
+  // LOCK_MS: 열쇠가 살아 있다고 보는 시간. BEAT_MS: 보내는 탭이 열쇠 시각을 새로 적는 간격이자, 기다리는 탭이 열쇠를 다시 살피는 간격
+  const LOCK = 'tm_samguk_lock:', LOCK_MS = 180000, BEAT_MS = 30000;
   const mine = new Set(); // 이 탭이 보내고 있는 요청의 열쇠
-  // 이 탭을 닫거나 새로고침하면, 이 탭의 답을 기다리던 다른 탭이 곧바로 직접 보내게 한다
-  window.addEventListener('pagehide', () => { for (const kk of mine) { try { localStorage.removeItem(LOCK + D.hash53(kk)); if (chan) chan.postMessage({ type: 'gone', k: kk }); } catch {} } });
   const lockOf = k => { try { const o = JSON.parse(localStorage.getItem(LOCK + D.hash53(k)) || 'null'); return o && Date.now() - o.t < LOCK_MS ? o : null; } catch { return null; } };
+  // 이 탭을 닫거나 새로고침하면, 이 탭의 답을 기다리던 다른 탭이 곧바로 직접 보내게 한다.
+  // 그 사이 다른 탭이 잡은 열쇠는 건드리지 않는다(두 탭이 거의 동시에 승인해 이 탭이 물러나는 중일 때)
+  window.addEventListener('pagehide', () => { for (const kk of mine) { try { const o = lockOf(kk); if (o && o.tab !== TAB) continue; localStorage.removeItem(LOCK + D.hash53(kk)); if (chan) chan.postMessage({ type: 'gone', k: kk }); } catch {} } });
   function fly(b, key, conn, run) {
     // 탭끼리 나누는 열쇠에는 연결 프로필도 넣는다(다른 프로필로 승인한 요청은 따로 보낸다)
     const k = fkey(b, key), kk = k + '\u0001' + ((conn && conn.profile) || ''), job = { conn, p: null }, lk = LOCK + D.hash53(kk);
     const own = async () => {
+      // 보내는 동안 열쇠 시각을 새로 적는다. 답이 3분 넘게 걸려도, 이 탭이 살아 있는 한 기다리는 탭이 따로 보내지 않는다
+      const beat = setInterval(() => { try { const o = lockOf(kk); if (!o || o.tab === TAB) localStorage.setItem(lk, JSON.stringify({ tab: TAB, t: Date.now() })); } catch {} }, BEAT_MS);
       try {
         const res = await run();
         try { if (chan) chan.postMessage({ type: 'done', k: kk, res }); } catch {}
         return res;
       } catch (err) { try { if (chan) chan.postMessage({ type: 'fail', k: kk, msg: String((err && err.message) || err) }); } catch {} throw err; }
-      finally { mine.delete(kk); try { const o = lockOf(kk); if (!o || o.tab === TAB) localStorage.removeItem(lk); } catch {} }
+      finally { clearInterval(beat); mine.delete(kk); try { const o = lockOf(kk); if (!o || o.tab === TAB) localStorage.removeItem(lk); } catch {} }
     };
     job.p = (async () => {
       if (!chan || !b) return run();
+      let waited = false;
       for (;;) {
         let other = lockOf(kk);
         if (!other || other.tab === TAB) {
@@ -538,16 +545,23 @@ export function initSamguk(api, D, M, pack, lex) {
           // 두 탭이 거의 동시에 승인한 경우: 잠깐 뒤 다시 읽어, 나중에 적은 탭이 보내고 다른 탭은 기다린다
           await new Promise(r => setTimeout(r, 40 + Math.random() * 80));
           other = lockOf(kk);
-          if (!other || other.tab === TAB) return own();
+          if (!other || other.tab === TAB) {
+            // 기다리다 넘겨받으려는 사이에 그 탭의 답이 도착했으면 다시 보내지 않고 그 답을 쓴다
+            const r = waited ? recent.get(kk) : null;
+            if (r) { mine.delete(kk); try { localStorage.removeItem(lk); } catch {} return r.res; }
+            return own();
+          }
           mine.delete(kk);
         }
-        // 다른 탭의 답을 기다린다. 그 탭이 닫혔거나(gone) 3분 동안 답이 없으면 위로 돌아가 열쇠를 다시 다툰다.
+        // 다른 탭의 답을 기다린다. 그 탭이 닫혔다고 알리거나(gone) 30초가 지나면 위로 돌아가 열쇠를 다시 살핀다.
+        // 그 탭이 살아서 열쇠 시각을 새로 적고 있으면 계속 기다리고, 3분 넘게 소식이 없으면 이 탭이 열쇠를 잡고 보낸다.
         // 넘겨받는 탭도 열쇠를 잡고 보내므로 요청은 한 번만 나가고, 기다리던 탭이 여럿이어도 한 탭만 보낸다
+        waited = true;
         const got = await new Promise((ok, no) => {
           let t = 0;
           const w = { ok: v => { clearTimeout(t); ok({ v }); }, no: e => { clearTimeout(t); no(e); }, self: () => { clearTimeout(t); ok(null); } };
           (waiters.get(kk) || waiters.set(kk, []).get(kk)).push(w);
-          t = setTimeout(() => { const l = waiters.get(kk) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); ok(null); }, LOCK_MS);
+          t = setTimeout(() => { const l = waiters.get(kk) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); ok(null); }, BEAT_MS);
         });
         if (got) return got.v;
       }
@@ -791,16 +805,24 @@ export function initSamguk(api, D, M, pack, lex) {
     // 第七十二篇 · 卷一百二十九 · 第三十回처럼 한자 숫자로 적은 권·편·회 번호
     const hanNum = s => { const v = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }; let n = 0, cur = 0; for (const ch of s) { if (ch in v) cur = v[ch]; else if (ch === '十') { n += (cur || 1) * 10; cur = 0; } else if (ch === '百') { n += (cur || 1) * 100; cur = 0; } } return n + cur; };
     const srcMatch = text => {
-      const t = String(text || '').replace(/[\s『』《》〈〉「」·・]+/g, ''), z = D.simp(t);
+      const raw = String(text || ''), t = raw.replace(/[\s『』《》〈〉「」·・]+/g, ''), z = D.simp(t);
+      // 출전이 연의를 가리키는가: ‘연의’·演義라고 적었거나 회(回)로 센다(정사는 권·卷, 연의는 회·回).
+      // 우리말로는 소설도 ‘삼국지’라 부르므로 ‘삼국지 제1회’는 연의의 회차다. ‘자연의’ 같은 말의 ‘연의’는 치지 않는다.
+      // 회차는 띄어쓰기를 지우기 전의 글에서 찾는다(‘권14 회남’의 회는 회차가 아니다)
+      const hoe = /\d회|제\s*\d+\s*회|제[일이삼사오육칠팔구십백]+\s*회|[0-9零〇一二两兩三四五六七八九十百]回/.test(raw);
+      const yanT = hoe || /(?:삼국지?|통속|[\s『《「〈(（,·]|^)연의/.test(raw) || /演[義义]/.test(z);
+      // 三國志演義·三國志通俗演義도 三國演義와 같은 책으로 읽는다
+      const yn = s => s.replace(/志(?:通俗)?演(?=[義义])/g, '演'), zn = yn(z), tn = yn(t);
       return packSrcs.some(p => {
-        // 『삼국지』 자료에 『삼국지연의』 출전을 대지 않는다
-        const koHit = p.bookKo && t.includes(p.bookKo) && !t.includes(p.bookKo + '연의');
-        // 한자로 적은 연의(三國志演義·三国志演义·三國志通俗演義)도 같다. 자료 자체가 연의일 때만 연의 출전을 받는다
-        const yanyi = /演[義义]/.test(z) && !/演[義义]/.test(p.bookHan + (p.bookS || ''));
+        const yanP = /연의/.test(p.bookKo || '') || /演[義义]/.test((p.bookHan || '') + (p.bookS || ''));
+        // 연의 출전은 연의 자료에만, 정사·고전 출전은 그 책의 자료에만 댄다(『삼국지』 자료에 연의 회차를 대지 않는다)
+        if (yanT !== yanP) return false;
+        // 연의 자료: 삼국지연의·삼국연의·삼국지통속연의·(회차로 적은) 삼국지를 같은 책으로 읽는다
+        const base = String(p.bookKo || '').replace(/연의$/, ''), hb = yanP ? String(p.bookHan || '').replace(/演[義义]$/, '') : '';
+        const koHit = !!p.bookKo && (t.includes(p.bookKo) || (yanP && !!base && (t.includes(base) || t.includes(base.replace(/지$/, '') + '연의'))));
         // hanS: 자료에 적어 둔 간체 표기(史记 货殖列传). 모델이 간체로 출전을 적는 경우
-        // 자료가 연의이면 三國志演義·三國志通俗演義도 三國演義와 같은 책으로 읽는다
-        const yn = s => s.replace(/志(?:通俗)?演(?=[義义])/g, '演'), zn = yn(z), tn = yn(t);
-        if (!(koHit || (!yanyi && ((p.bookHan && (z.includes(p.bookHan) || zn.includes(p.bookHan))) || (p.bookS && (t.includes(p.bookS) || tn.includes(p.bookS))))))) return false;
+        const hanHit = (p.bookHan && (z.includes(p.bookHan) || zn.includes(p.bookHan))) || (p.bookS && (t.includes(p.bookS) || tn.includes(p.bookS))) || (!!hb && hoe && z.includes(hb + '志'));
+        if (!(koHit || hanHit)) return false;
         if (!p.chKo && !p.chHan && !p.num) return true;
         const nums = [...(t.match(/\d+/g) || []).map(Number), ...(z.match(/[第卷][零〇一二两兩三四五六七八九十百]+/g) || []).map(m => hanNum(m.slice(1)))];
         // 편·권 번호를 적었는데 자료와 다르면 다른 대목이다
