@@ -1399,7 +1399,9 @@ export function initSamguk(api, D, M, pack, lex) {
           const keep = out.blocks.flatMap(x => x.officers).find(o => cleanNm(o.name) === r.officer);
           if (keep) { keep.okLog = true; if (r.title && !keep.title) keep.title = r.title; }
           else {
-            const samePost = o => !!r.title && !!o.title && (o.title.includes(r.title) || r.title.includes(o.title.split(' · ')[0]));
+            // ‘사군(使君)’은 자사·주목을 부르는 말이라 같은 자리로 본다
+            const gov = t => /사군|使君|자사|주목|[주州]\s*목|牧|刺史/.test(t) || /목$/.test(t.split(/[ (·]/)[0]);
+            const samePost = o => !!r.title && !!o.title && (o.title.includes(r.title) || r.title.includes(o.title.split(' · ')[0]) || (gov(r.title) && gov(o.title)));
             b.officers = [{ ...person(r.officer), title: r.title || '', coop: coopFor(r.officer), ...tag, chg: b.officers.some(samePost) }, ...b.officers.filter(o => !samePost(o))];
           }
         }
