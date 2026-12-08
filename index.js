@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.1';
+  const VERSION = '1.8.1-sam.2';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -74,7 +74,7 @@
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
   const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '',
     // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 작중 형세도가 읽을 글자 수, 프로필 없이 본 모델 사용 허용
-    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 14000, MAIN_OK: false }, savedCfg);
+    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 14000, MAIN_OK: false, MAX_TOKENS: 0 }, savedCfg);
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -383,6 +383,8 @@
     if (altb) { const k = altb.dataset.k; if (ALL[k]) show(k, ALL[k], '', false); return; }
     const more = e.target.closest('.wx-more');
     if (more) { hideSheet(); if (SAMUI) SAMUI.openCommentary(more.dataset.mes, more.dataset.text || ''); return; }
+    if (e.target.closest('.wx-assent')) { const p = wordPick; if (p) openSentence(p.text, p.context, p.sel ? p.sel.id : null, p.sel); return; }
+    if (e.target.closest('.wx-askword')) { askWord(); return; }
     const ctxb = e.target.closest('.wx-ctxbtn');
     if (ctxb) { reexplain(ctxb.dataset.k); return; }
     const edit = e.target.closest('.wx-editbtn');
@@ -501,7 +503,8 @@
   window.addEventListener('resize', hideSoon);
   document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) hideSoon(); }, true);
   const yearHtml = (k, link) => {
-    const y = timelineOn() && TL_YEAR.get(k);
+    // 연표는 삼국지 사건이므로 삼국지 분류의 말에만 붙인다 (큰길을 뜻하는 ‘관도 官道’에 관도 대전이 붙지 않게)
+    const y = timelineOn() && (!ALL[k] || ALL[k][0] === '삼국지') && TL_YEAR.get(k);
     return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년${y[3] ? ' ' + y[3] + '월' : ''}</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
   };
   const editIcon = k => `<button type="button" class="wx-hidebtn wx-ctxbtn" data-k="${H(k)}" title="이 문맥으로 다시 풀이" aria-label="이 문맥으로 다시 풀이"><i class="fa-solid fa-rotate"></i></button>` +
@@ -531,6 +534,8 @@
   const reexplain = async k => {
     const around = contextFor(k);
     if (!around) { try { toastr.info('문맥을 찾지 못했어요. 본문에서 그 말을 골라 다시 눌러 주세요.'); } catch {} return; }
+    const conn = await ensureConn({ title: '이 문맥으로 다시 풀이', what: `‘${k}’와 앞뒤 글(최대 1,200자)을 보내 이 자리의 뜻을 다시 풉니다. 요청은 한 번이에요.` });
+    if (!conn.ok) return;
     const old = ALL[k];
     showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">이 문맥으로 다시 풀이</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문장을 읽는 중…</div>`, 'lookup');
     sheet.style.setProperty('--wx-cat', catColor(old?.[0]));
@@ -540,7 +545,7 @@
       const prompt = '문맥: ' + around + '\n\n해설할 말: ' + k +
         (old ? '\n지금 저장된 풀이: ' + old[2] + '\n이 문맥에서는 뜻이 다를 수 있다. 저장된 풀이에 끌려가지 말고 문맥(지명·인물·일반어 여부)을 보고 판단해라.' : '') +
         '\n\nJSON만: {"c":"분류","m":"이 문맥에서의 뜻 1~2문장","n":"각주(선택)"}';
-      const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
+      const data = await askJson(prompt, '{', '}', { maxTokens: 4000, profile: conn.profile });
       const m = dictionaryText(data.m);
       if (!m) throw new Error('응답 형식 오류');
       if (!sheet.contains(result)) return;
@@ -558,7 +563,7 @@
       sheet.style.setProperty('--wx-cat', catColor(row[0]));
       lastCtxRow = { k, row };
     } catch (err) {
-      if (sheet.contains(result)) { result.textContent = '해석 실패 · ' + failReason(err); result.classList.add('wx-err'); }
+      if (sheet.contains(result)) { result.textContent = '해석 실패 · ' + failReason(err); result.classList.add('wx-err'); tokRow(result, err, () => reexplain(k)); }
     }
   };
   let lastCtxRow = null;
@@ -634,8 +639,38 @@
       return (st && st.connectionManager && st.connectionManager.profiles) || [];
     } catch { return []; }
   };
+  // 응답 최대 토큰: 설정에 값을 적으면 모든 요청에 그 값을 그대로 쓰고, 비워 두면(0) 기능마다 정한 기본값을 쓴다
+  const TOK_MIN = 64, TOK_MAX = 200000;
+  const tokenCap = dflt => {
+    const v = Math.round(Number(CFG.MAX_TOKENS) || 0);
+    return v > 0 ? Math.max(TOK_MIN, Math.min(TOK_MAX, v)) : (dflt || 2000);
+  };
+  let onMaxTokens = () => {};
+  let onProfileSaved = () => {};
+  const setMaxTokens = v => {
+    const n = Math.round(Number(v) || 0);
+    CFG.MAX_TOKENS = n > 0 ? Math.max(TOK_MIN, Math.min(TOK_MAX, n)) : 0;
+    saveCfg();
+    onMaxTokens();
+  };
+  const profileName = id => { const p = profiles().find(x => x.id === id); return p ? (p.name || p.id) : ''; };
+  const mainModelName = () => {
+    try {
+      const c = ctx();
+      const m = c.mainApi === 'openai' && typeof c.getChatCompletionModel === 'function' ? c.getChatCompletionModel() : '';
+      const s = String(m || c.onlineStatus || '').trim();
+      return /^(no_connection|valid|connected)$/i.test(s) ? '' : s;
+    } catch { return ''; }
+  };
+  // 실제로 요청이 나갈 연결의 이름 (확인창·실패 안내·결과 아래에 그대로 보여 준다)
+  const connLabel = (id = CFG.PROFILE) => (id
+    ? `연결 프로필 ‘${profileName(id) || '찾을 수 없음'}’`
+    : `본 RP 모델${mainModelName() ? ` (${mainModelName()})` : ''}`);
+  let lastAsk = null; // 마지막 요청이 쓴 연결과 최대 토큰 (실패 안내에 씀)
   async function ask(sys, prompt, options = {}) {
-    const { profile = CFG.PROFILE, maxTokens = 2000, strict = false } = options;
+    const { profile = CFG.PROFILE, strict = false } = options;
+    const maxTokens = tokenCap(options.maxTokens);
+    lastAsk = { profile, maxTokens };
     const c = ctx();
     const svc = c.ConnectionManagerRequestService;
     if (profile) {
@@ -644,7 +679,7 @@
           { role: 'system', content: sys },
           { role: 'user', content: prompt }
         ], maxTokens);
-        return (r && r.content) || '';
+        return typeof r === 'string' ? r : ((r && r.content) || '');
       }
       // 프로필을 골랐으면 그 프로필로만 보낸다. 프로필이 없어졌거나 실패해도 본 모델(다른 유료 모델)로 넘기지 않는다.
       throw new Error('선택한 연결 프로필을 사용할 수 없습니다 (설정 › 모델에서 프로필을 다시 골라 주세요).');
@@ -788,14 +823,130 @@
     return /[가-힣]/.test(plain) && !/<think|[{}]/i.test(plain) ? { x: plain.replace(/\*\*/g, ''), t: [] } : null;
   };
   // 실패 원인을 사용자에게 짧게 알려 준다
-  const failReason = err => {
-    const m = String(err?.message || err || '');
-    if (/빈 응답|No message generated/i.test(m)) return '모델 응답이 비었습니다 (최대 토큰·추론 모델 설정 확인)';
-    if (/형식/.test(m)) return '모델 응답이 JSON 형식이 아닙니다';
-    if (/abort|cancel/i.test(m)) return '생성이 중단되었습니다';
-    if (/선택한 연결 프로필/.test(m)) return m;
-    return '모델 연결 오류 (API 연결·프로필 확인)' + (CFG.PROFILE ? ' · 선택한 프로필로만 요청했고 다른 모델로 넘기지 않았습니다' : '');
+  // 연결 프로필 요청이 실패하면 실리태번은 진짜 원인을 err.cause 안에 넣어 준다 → 끝까지 따라가서 서버가 한 말을 꺼낸다
+  const errChain = err => {
+    const out = [], seen = new Set();
+    const push = s => { s = String(s ?? '').trim(); if (s && s !== '[object Object]' && !out.includes(s)) out.push(s); };
+    let e = err;
+    for (let i = 0; i < 6 && e != null && !seen.has(e); i++) {
+      seen.add(e);
+      if (typeof e !== 'object') { push(e); break; }
+      push(e.message);
+      if (e.error) push(typeof e.error === 'object' ? (e.error.message || e.error.code || '') : e.error);
+      if (typeof e.statusText === 'string' && e.status) push(e.status + ' ' + e.statusText);
+      e = e.cause;
+    }
+    return out;
   };
+  /** 실패를 사람이 읽을 말로: { text 한 줄 원인, raw 서버가 돌려준 말, limit 최대 토큰 칸에 미리 적어 줄 값, hint 어떻게 고칠지 } */
+  const failInfo = err => {
+    const chain = errChain(err);
+    const all = chain.join(' · ');
+    const raw = chain.filter(s => !/^(API request failed|빈 응답|응답 형식 오류)$/i.test(s)).join(' · ');
+    const cur = Math.round(Number(CFG.MAX_TOKENS) || 0) || (lastAsk && lastAsk.maxTokens) || 0;
+    const up = Math.min(TOK_MAX, Math.max(8192, cur * 2));
+    const out = (text, limit = 0, hint = '') => ({ text, raw, limit, hint });
+    if (/abort|cancel/i.test(all)) return out('생성이 중단되었습니다');
+    if (/선택한 연결 프로필/.test(all)) return { text: chain.find(s => /선택한 연결 프로필/.test(s)), raw: '', limit: 0, hint: '' };
+    if (/context (?:length|window)|prompt is too long|input (?:is )?too long|too many (?:input )?tokens|exceeds? the (?:maximum )?context/i.test(all))
+      return out('보낸 글과 응답 한도의 합이 이 모델이 받을 수 있는 길이를 넘었습니다', cur ? Math.max(1024, Math.round(cur / 2)) : 0, '최대 토큰을 낮추거나, 설정에서 읽을 분량(앞뒤 메시지 수·형세도가 읽을 분량)을 줄여 다시 시도하세요.');
+    if (/max[_ ]?(?:output[_ ]?|completion[_ ]?)?tokens|maxOutputTokens/i.test(all) && /too (?:large|high|big)|maximum|at most|exceed|valid range|must be|supports?|less than|<=|>|invalid/i.test(all)) {
+      const nums = (all.match(/\d[\d,]{2,}/g) || []).map(s => Number(s.replace(/,/g, ''))).filter(n => n >= 256 && (!cur || n < cur));
+      const lim = nums.length ? Math.max(...nums) : 0;
+      return out('요청한 최대 토큰이 이 모델의 한도를 넘었습니다', lim || (cur ? Math.round(cur / 2) : 0), lim ? `이 모델이 받는 한도는 ${lim.toLocaleString()}으로 보여요. 그 값 이하로 낮춰 다시 시도하세요.` : '값을 낮춰 다시 시도하세요.');
+    }
+    if (/candidate text empty|empty (?:response|content|message)|no candidates?|no message generated|빈 응답|finish_?reason\W+(?:length|max_tokens)|MAX_TOKENS|truncat/i.test(all))
+      return out('모델 응답이 비었거나 중간에 끊겼습니다', up, '생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가요. 한도가 작으면 생각만 하다 끝나 빈 응답이 옵니다. 값을 올려 다시 시도하세요.');
+    if (/형식/.test(all)) return out('모델 응답이 JSON 형식이 아닙니다 (응답이 중간에 끊겼을 수 있음)', up, '응답이 길어서 잘렸다면 최대 토큰을 올려 다시 시도하세요.');
+    if (/\b401\b|\b403\b|unauthori[sz]ed|api[ _-]?key|permission denied|forbidden/i.test(all)) return out('API 키·권한 오류입니다 (연결 프로필의 키 확인)');
+    if (/\b429\b|rate limit|quota|resource[_ ]exhausted|too many requests/i.test(all)) return out('요청 한도를 넘었습니다 (잠시 뒤 다시 시도하거나 다른 프로필 사용)');
+    if (/\b5\d\d\b|overloaded|unavailable|bad gateway|timeout|timed out/i.test(all)) return out('모델 서버가 응답하지 못했습니다 (잠시 뒤 다시 시도)');
+    return out('모델 연결 오류 (API 연결·프로필 확인)', 0, raw ? '서버가 돌려준 내용은 위와 같아요. 최대 토큰 때문이라면 값을 바꿔 다시 시도할 수 있어요.' : '');
+  };
+  const failReason = err => {
+    const f = failInfo(err);
+    const raw = f.raw && f.raw !== f.text ? ' — ' + (f.raw.length > 160 ? f.raw.slice(0, 160) + '…' : f.raw) : '';
+    return f.text + raw + (lastAsk && lastAsk.profile ? ' · 선택한 프로필로만 요청했고 다른 모델로 넘기지 않았습니다' : '');
+  };
+  // 실패 문구 아래에 최대 토큰을 바로 바꿔 다시 시도하는 칸을 붙인다 (자동으로 다시 보내지는 않는다)
+  const tokRow = (after, err, retry) => {
+    const f = failInfo(err);
+    const row = document.createElement('div');
+    row.className = 'wx-tok';
+    row.innerHTML = `<label>응답 최대 토큰 <input type="number" class="text_pole" inputmode="numeric" min="${TOK_MIN}" max="${TOK_MAX}" placeholder="자동" value="${f.limit || CFG.MAX_TOKENS || ''}"></label>` +
+      '<button type="button" class="wx-sbtn">저장하고 다시 시도</button>' + (f.hint ? `<small>${H(f.hint)}</small>` : '');
+    row.querySelector('button').onclick = () => { setMaxTokens(parseInt(row.querySelector('input').value, 10)); retry(); };
+    after.after(row);
+  };
+
+  // ── 모델을 부르기 전 확인: 실제로 어느 연결로 나가는지 보여 주고, 정해지지 않았으면 그 자리에서 고르게 한다 ──
+  // opts: { title, headline, question(name) → 묻는 말, what(무엇을 보내는지), go(버튼 글자), always(연결이 정해져 있어도 한 번 묻기) }
+  // → { ok, profile } (profile ''는 본 RP 모델)
+  let askOpen = null;
+  function ensureConn(opts = {}) {
+    const list = profiles();
+    const saved = CFG.PROFILE && list.some(p => p.id === CFG.PROFILE) ? CFG.PROFILE : '';
+    const missing = !!CFG.PROFILE && !saved;
+    const needPick = missing || (!saved && !CFG.MAIN_OK);
+    if (!needPick && !opts.always) return Promise.resolve({ ok: true, profile: saved });
+    if (askOpen) askOpen({ ok: false });
+    return new Promise(resolve => {
+      const box = document.createElement('div');
+      box.id = 'tm-ask';
+      box.setAttribute('role', 'dialog');
+      box.setAttribute('aria-modal', 'true');
+      const options = [{ id: '', name: connLabel('') }, ...list.map(p => ({ id: p.id, name: `연결 프로필 ‘${p.name || p.id}’` }))];
+      let pick = needPick ? (options.length === 1 ? '' : null) : saved;
+      const ask0 = name => (opts.question ? opts.question(name) : `${name}(으)로 요청할까요?`);
+      box.innerHTML = '<div class="tm-askbox">' +
+        `<b class="tm-askt">${H(opts.title || '모델 요청')}</b>` +
+        (opts.headline ? `<p class="tm-askh">${H(opts.headline)}</p>` : '') +
+        (missing ? '<p class="tm-askw">저장해 둔 분석용 프로필을 찾을 수 없습니다. 다른 모델로 몰래 넘기지 않으니 아래에서 다시 골라 주세요.</p>' : '') +
+        '<p class="tm-askq"></p>' +
+        (opts.what ? `<p class="tm-askd">${H(opts.what)}</p>` : '') +
+        `<div class="tm-askl"${needPick ? '' : ' hidden'}>` + options.map((o, i) =>
+          `<label class="tm-asko"><input type="radio" name="tm_ask_conn" value="${i}"${pick === o.id ? ' checked' : ''}><span>${H(o.name)}${o.id ? '' : '<small>지금 채팅에 쓰는 모델 그대로 — 비용이 클 수 있어요</small>'}</span></label>`).join('') +
+        '<label class="tm-askk"><input type="checkbox" class="tm-askkeep"><span></span></label></div>' +
+        (needPick ? '' : '<button type="button" class="tm-askchg">다른 연결로 보내기</button>') +
+        `<div class="tm-askb"><button type="button" class="tm-askno">취소</button><button type="button" class="tm-askgo">${H(opts.go || '요청')}</button></div></div>`;
+      const qEl = box.querySelector('.tm-askq'), go = box.querySelector('.tm-askgo'), keep = box.querySelector('.tm-askkeep');
+      const listEl = box.querySelector('.tm-askl');
+      const paint = () => {
+        const o = options.find(x => x.id === pick);
+        qEl.textContent = o ? ask0(o.name) : '어느 연결로 보낼지 골라 주세요.';
+        go.disabled = !o;
+        keep.nextElementSibling.textContent = pick ? '앞으로 이 프로필을 분석용으로 쓰기 (다시 묻지 않음)' : '앞으로 묻지 않고 본 RP 모델 쓰기';
+      };
+      const done = res => {
+        if (askOpen !== done) return;
+        askOpen = null;
+        document.removeEventListener('keydown', onKey, true);
+        box.remove();
+        resolve(res);
+      };
+      const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done({ ok: false }); } };
+      box.addEventListener('change', e => {
+        if (e.target.name === 'tm_ask_conn') { pick = options[Number(e.target.value)].id; paint(); }
+      });
+      box.addEventListener('click', e => {
+        e.stopPropagation();
+        if (e.target === box || e.target.closest('.tm-askno')) { done({ ok: false }); return; }
+        if (e.target.closest('.tm-askchg')) { listEl.hidden = false; e.target.closest('.tm-askchg').remove(); return; }
+        if (e.target.closest('.tm-askgo') && pick != null) {
+          if (!listEl.hidden && keep.checked) {
+            if (pick) CFG.PROFILE = pick; else { CFG.PROFILE = ''; CFG.MAIN_OK = true; }
+            saveCfg(); onMaxTokens(); onProfileSaved();
+          }
+          done({ ok: true, profile: pick });
+        }
+      });
+      askOpen = done;
+      document.addEventListener('keydown', onKey, true);
+      document.body.append(box);
+      paint();
+      (go.disabled ? box.querySelector('input[type=radio]') : go)?.focus();
+    });
+  }
   const askJson = async (prompt, open, close, options) => {
     const reply = await ask(SYS, prompt, options);
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('빈 응답');
@@ -1009,12 +1160,14 @@
       const text = copy.textContent;
       const at = text.indexOf(k);
       const around = at < 0 ? text.slice(-1200) : text.slice(Math.max(0, at - 550), at + k.length + 550);
+      const conn = await ensureConn({ title: '직접 검색', what: `‘${k}’와 이 메시지의 앞뒤 글(최대 1,200자)을 보내 뜻을 풉니다. 요청은 한 번이에요.` });
+      if (!conn.ok) { result.textContent = '취소했어요. 모델을 부르지 않았습니다.'; return; }
       submit.disabled = true;
-      result.textContent = k + ' 해석 중…';
+      result.textContent = k + ' 해석 중… (' + connLabel(conn.profile) + ')';
       try {
         const prompt = '문맥: ' + around + '\n\n사용자가 고른 말: ' + core.clean +
           '\n\n고른 말에 조사나 다른 말이 붙어 있으면 핵심 용어만 떼어 풀이해라.\nJSON만: ' + CORE_ASK;
-        const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
+        const data = await askJson(prompt, '{', '}', { maxTokens: 4000, profile: conn.profile });
         if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
         k = pickCore(data, k, core.clean);
         addExtra(k, data);
@@ -1073,14 +1226,18 @@
     const rects = range.getClientRects();
     // 채팅 메시지 안에서 고른 글이면 그 메시지 번호를 함께 기억한다 (추가 해설이 그 메시지의 원문 전체를 읽음)
     const mes = el.closest('#chat .mes[mesid]')?.getAttribute('mesid') ?? null;
-    return { text, context, mes, rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
+    return { text, context, mes, range: range.cloneRange(), rect: rects.length ? rects[rects.length - 1] : range.getBoundingClientRect() };
   };
   const placeSelBtn = () => {
     const info = CFG.ON && CFG.SELECT !== false ? readSelection() : null;
     const t = info ? info.text.trim().replace(/\s+/g, ' ') : '';
     if (!t || t.length < 2 || t.length > SENT_MAX || !/[가-힣㐀-鿿]/.test(t)) { selBtn.hidden = true; selInfo = null; return; }
-    selInfo = { ...info, text: t };
-    const sentence = t.length > WORD_MAX;
+    // 채팅 메시지 안에서 골랐으면 그 자리에 대응하는 원문(대사·문단)을 함께 찾아 둔다. 낱말인지 문장인지는 글자 수가 아니라 생김새로 가른다
+    let sel = null;
+    if (SAMUI && info.range && info.mes != null) { try { sel = SAMUI.selectionInfo(info.range); } catch (err) { console.warn('[무협 용어 사전] 선택 범위의 원문 찾기 실패', err); } }
+    const kind = SAMUI ? SAMUI.selectionKind(t, sel) : (t.length > WORD_MAX ? 'sentence' : 'word');
+    selInfo = { ...info, text: t, sel, kind };
+    const sentence = kind === 'sentence';
     if (selBtn.dataset.kind !== (sentence ? 's' : 'w')) {
       selBtn.dataset.kind = sentence ? 's' : 'w';
       selBtn.innerHTML = '<b>俠</b> ' + (sentence ? (t.length > 120 ? '문단 풀이' : '문장 풀이') : '뜻 보기');
@@ -1108,14 +1265,22 @@
     const info = selInfo;
     selBtn.hidden = true; selInfo = null;
     if (!info) return;
-    if (info.text.length > WORD_MAX) explainSentence(info.text, info.context, info.mes);
-    else explainSelection(info.text, info.context);
+    if (info.kind === 'sentence') openSentence(info.text, info.context, info.mes, info.sel);
+    else lookupWord(info.text, info.sel, info.context);
   });
+  // 문장(짧은 대사 포함): 채팅 메시지 안이면 대목 창(쉬운 풀이 → 추가 해설 → 책략 분석)으로, 그 밖의 글이면 고른 글만 푼다
+  const openSentence = (text, context, mes, sel) => {
+    hideSheet();
+    if (SAMUI && sel && sel.id != null && SAMUI.openPassage(sel.id, text, 'para', sel)) return;
+    explainSentence(text, context, mes);
+  };
   // 문장·문단 풀이: 쉬운 말로 풀어 주고, 글 속 어려운 말은 골라서 단어장에 넣을 수 있게
   // 기본 풀이는 고른 대목만 모델에 보낸다. 장면 전체를 읽는 풀이는 결과 아래의 ‘추가 해설’ 버튼으로 따로 부른다.
   async function explainSentence(raw, context, mes = null) {
     const text = String(raw || '').trim();
     const para = text.length > 120;
+    const conn = await ensureConn({ title: para ? '문단 풀이' : '문장 풀이', what: '고른 글만 보내 쉬운 한국어로 다시 씁니다. 요청은 한 번이에요.' });
+    if (!conn.ok) return;
     termContext = String(context || ''); termMessage = null;
     showSheet(`<div class="wx-head"><span class="wx-term">${para ? '문단 풀이' : '문장 풀이'}</span></div>` +
       `<div class="wx-sq" title="눌러서 펼치기">${H(text)}</div><div class="wx-lookup-result" role="status">모델이 쉬운 말로 풀어 쓰는 중…</div>`, 'lookup');
@@ -1136,7 +1301,7 @@
         (para ? '문단이면 흐름을 빠뜨리지 않고 3~6문장으로.' : '한 문장이면 1~2문장으로.') + ' 풀이(x)는 읽기 쉬운 평서문(~다)으로 쓴다.' +
         '\n그리고 글 속 무협·삼국지·선협 용어나 어려운 말을 최대 6개 뽑아라(글에 나온 표기 그대로, 쉬운 일상어 제외).' +
         '\nJSON만: {"x":"쉬운 풀이","t":[{"k":"글에 나온 그대로","c":"분류","m":"짧은 뜻"}]}';
-      const data = await askJson(prompt, '{', '}', { maxTokens: 6000, text: true });
+      const data = await askJson(prompt, '{', '}', { maxTokens: 6000, text: true, profile: conn.profile });
       const x = typeof data?.x === 'string' ? data.x.trim() : '';
       if (!x) throw new Error('응답 형식 오류');
       if (!sheet.contains(result)) return;
@@ -1177,7 +1342,10 @@
         };
       }
     } catch (err) {
-      if (sheet.contains(result)) { result.textContent = '풀이 실패 · ' + failReason(err); result.classList.add('wx-err'); }
+      if (sheet.contains(result)) {
+        result.textContent = '풀이 실패 · ' + failReason(err); result.classList.add('wx-err');
+        tokRow(result, err, () => explainSentence(raw, context, mes));
+      }
     }
   }
 
@@ -1203,25 +1371,88 @@
     return c.length >= 2 && c.length <= 20 && clean.replace(/\s+/g, '').includes(c) ? c : guess;
   };
   const CORE_ASK = '{"k":"고른 말에서 조사·따옴표를 뺀 핵심 용어(원문 표기 그대로)","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}';
-  async function explainSelection(raw, context) {
-    termContext = String(context || '');
-    termMessage = null;
-    const core = coreTerm(raw);
+  const commonCaution = key => (COMMON.has(key) && !mine[key] && !extra[key]) ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '';
+  const WHY_TEXT = {
+    both: '원문에 이 표기의 후보가 여럿 나와, 이 자리의 뜻은 문맥으로 확인해야 함.',
+    none: '원문에서 이 말의 한자를 찾지 못해 후보를 모두 보여 줌.',
+    nohan: '원문에 한자가 없어 표기만으로는 뜻을 가릴 수 없음.',
+  };
+  const VIA_TEXT = { paren: '옆에 함께 적힌 한자로 뜻을 골랐어요.', quote: '이 대사의 원문에서 한자를 확인했어요.', narr: '이 문단 원문의 지문에서 한자를 확인했어요.', para: '이 문단의 원문에서 한자를 확인했어요.', full: '이 메시지의 원문에서 한자를 확인했어요.' };
+  const altsHtml = alts => (alts.length ? '<div class="wx-alts"><b>같은 표기의 다른 말</b>' + alts.map(k => `<button type="button" class="wx-altbtn" data-k="${H(k)}">${H(k)}${ALL[k][1] ? ' ' + H(ALL[k][1]) : ''}<small>${H(ALL[k][2])}</small></button>`).join('') + '</div>' : '');
+  let wordPick = null; // 지금 뜻 보기 창이 다루는 드래그 선택 (문장으로 바꿔 보기·모델로 뜻 찾기에 씀)
+  const sentenceBtn = () => (wordPick && wordPick.sel && wordPick.sel.id != null && cleanPick(wordPick.text).split(' ').length >= 2
+    ? '<button type="button" class="wx-sbtn wx-assent"><i class="fa-solid fa-align-left"></i> 이 대목을 문장으로 풀기</button>' : '');
+  /** 드래그로 고른 낱말의 뜻. 본문을 눌렀을 때와 같은 방법으로 가린다: 옆에 적힌 한자 → 그 대사의 원문 → 그 문단의 원문 → 메시지 원문 */
+  function lookupWord(raw, sel = null, context = '') {
+    const text = String(raw || '').trim();
+    termContext = String(context || text);
+    termMessage = sel && sel.id != null ? document.querySelector(`#chat .mes[mesid="${Number(sel.id)}"] .mes_text`) : null;
+    wordPick = { text, sel, context: termContext };
+    const core = coreTerm(text);
+    if (SAM && CFG.SAM) {
+      const tries = [core.clean, core.clean.replace(/\s+/g, '')];
+      core.clean.split(' ').forEach(w => { tries.push(w); let x = w; for (let i = 0; i < 2 && JOSA_TAIL.test(x); i++) { x = x.replace(JOSA_TAIL, ''); tries.push(x); } });
+      for (const form of tries) {
+        if (form.length < 2 || (src0(form) && src0(form) !== D[form])) continue; // 내 용어·학습 용어로 직접 넣은 말은 그 뜻을 따른다
+        const cands = (SAM.lex.koForms.get(form) || []).filter(k => ALL[k]);
+        if (!cands.length) continue;
+        // 후보가 하나뿐이고 일상어와 겹치지도 않는 표기는 가릴 것이 없다
+        if (cands.length === 1 && cands[0] === form && !COMMON.has(form) && !lookupOnly.has(form)) {
+          show(form, ALL[form], '', true);
+          sheet.insertAdjacentHTML('beforeend', sentenceBtn());
+          return;
+        }
+        const at = text.indexOf(form);
+        const tail = (at >= 0 ? text.slice(at + form.length) : '') + ((sel && sel.after) || '');
+        // 대사 안에서 골랐으면 그 대사의 원문, 지문에서 골랐으면 그 문단 원문의 지문 부분을 먼저 본다
+        const ev = sel ? { han: sel.han, quote: sel.quote || sel.narr || '', para: sel.para, full: sel.full } : null;
+        const picked = SAM.data.resolveForm(SAM.lex, form, cands, ev, tail, {});
+        const key = picked ? picked.key : cands[0];
+        const others = (picked ? picked.others : cands.slice(1)).filter(k => ALL[k]);
+        const why = picked ? (picked.why || '') : 'none';
+        let via = picked && picked.sure ? (picked.via || (/^\s*[(（\[]\s*[㐀-鿿]{1,8}\s*[)）\]]/.test(tail) ? 'paren' : '')) : (picked && picked.via) || '';
+        if (via === 'quote' && sel && !sel.quote) via = 'narr';
+        show(key, ALL[key], WHY_TEXT[why] || commonCaution(key), true);
+        sheet.insertAdjacentHTML('beforeend', (via && VIA_TEXT[via] && !WHY_TEXT[why] ? `<div class="wx-via"><i class="fa-solid fa-language"></i> ${VIA_TEXT[via]}</div>` : '') + altsHtml(others) + sentenceBtn());
+        return;
+      }
+    }
+    if (core.known) {
+      show(core.k, ALL[core.k], commonCaution(core.k));
+      sheet.insertAdjacentHTML('beforeend', sentenceBtn());
+      return;
+    }
+    // 사전에 없는 말: 바로 모델을 부르지 않는다. 원할 때 눌러서 찾는다
+    const k = core.k;
+    showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div>` +
+      `<div class="wx-lookup-result" role="status">내장 사전과 단어장에 없는 말이에요. 뜻이 궁금하면 아래 버튼으로 찾을 수 있어요.</div>` +
+      `<button type="button" class="wx-sbtn wx-askword"><i class="fa-solid fa-wand-magic-sparkles"></i> 모델로 뜻 찾기</button>` +
+      `<div class="wx-via">누르면 ${H(connLabel(CFG.PROFILE && profiles().some(p => p.id === CFG.PROFILE) ? CFG.PROFILE : ''))}에 이 말과 앞뒤 글(최대 1,300자)을 보내요.${!CFG.PROFILE && !CFG.MAIN_OK ? ' 보내기 전에 어느 연결을 쓸지 한 번 물어봅니다.' : ''}</div>` +
+      `<button type="button" class="wx-sbtn wx-editbtn wx-editwide" data-k="${H(k)}"><i class="fa-solid fa-pen-to-square"></i> 뜻을 직접 적어서 저장</button>` + sentenceBtn(), 'lookup');
+    sheet.style.setProperty('--wx-cat', '#b5473a');
+    sheet.dataset.term = '';
+  }
+  const src0 = k => (Object.hasOwn(mine, k) ? mine[k] : Object.hasOwn(extra, k) ? extra[k] : D[k]);
+  // 사전에 없는 낱말을 모델로 찾는다 (‘모델로 뜻 찾기’를 눌렀을 때만)
+  async function askWord() {
+    const pick = wordPick;
+    if (!pick) return;
+    const core = coreTerm(pick.text);
     let k = core.k;
-    const caution = key => (COMMON.has(key) && !mine[key] && !extra[key]) ? '일반 단어와 같은 표기라 문맥에 따라 이 뜻이 아닐 수 있음.' : '';
-    if (core.known) { show(k, ALL[k], caution(k)); return; }
-    showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문맥을 읽고 풀이하는 중…</div>`, 'lookup');
+    const conn = await ensureConn({ title: '낱말 뜻 찾기', what: `‘${k}’와 앞뒤 글(최대 1,300자)을 보내 뜻을 풉니다. 요청은 한 번이에요.` });
+    if (!conn.ok) return;
+    showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문맥을 읽고 풀이하는 중… (${H(connLabel(conn.profile))})</div>`, 'lookup');
     sheet.style.setProperty('--wx-cat', '#b5473a');
     sheet.dataset.term = '';
     const result = sheet.querySelector('.wx-lookup-result');
     try {
-      const prompt = '문맥: ' + String(context || '').slice(0, 1300) + '\n\n사용자가 고른 말: ' + core.clean +
+      const prompt = '문맥: ' + String(pick.context || '').slice(0, 1300) + '\n\n사용자가 고른 말: ' + core.clean +
         '\n\n고른 말에 조사나 다른 말이 붙어 있으면 핵심 용어만 떼어 풀이해라.\nJSON만: ' + CORE_ASK;
-      const data = await askJson(prompt, '{', '}', { maxTokens: 4000 });
+      const data = await askJson(prompt, '{', '}', { maxTokens: 4000, profile: conn.profile });
       if (!dictionaryText(data.m)) throw new Error('응답 형식 오류');
       if (!sheet.contains(result)) return; // 기다리는 사이 다른 창을 열었음
       k = pickCore(data, k, core.clean);
-      if (ALL[k]) { show(k, ALL[k], caution(k), true); return; }
+      if (ALL[k]) { show(k, ALL[k], commonCaution(k), true); return; }
       if (k.length >= 2 && k.length <= 20) { addExtra(k, data); rebuild(); run(); }
       show(k, ALL[k] || [CATS.includes(data.c) ? data.c : '강호', '', dictionaryText(data.m), dictionaryText(data.n)], '', !!ALL[k]);
       if (ALL[k]) sheet.insertAdjacentHTML('beforeend', '<div class="wx-saved"><i class="fa-solid fa-check"></i> 단어장(학습 용어)에 넣고 본문에 표시했어요</div>');
@@ -1230,6 +1461,7 @@
         result.textContent = '해석 실패 · ' + failReason(err);
         result.classList.add('wx-err');
         result.insertAdjacentHTML('afterend', `<button type="button" class="wx-sbtn wx-editbtn wx-editwide" data-k="${H(k)}"><i class="fa-solid fa-pen-to-square"></i> 뜻을 직접 적어서 저장</button>`);
+        tokRow(result, err, () => { wordPick = pick; askWord(); });
       }
     }
   }
@@ -1239,6 +1471,8 @@
     try {
       SAMUI = SAM.ui.initSamguk({
         VERSION, ctx, CFG, saveCfg, H, notify, ask, parse, failReason, profiles, catColor,
+        connLabel, failInfo, setMaxTokens, ensureConn,
+        lookupWord: (text, sel) => lookupWord(text, sel, ''),
         term: k => ALL[k],
       }, SAM.data, SAM.draw, SAM.pack, SAM.lex);
     } catch (err) { console.error('[무협 용어 사전] 삼국지 독해·형세도 시작 실패', err); SAMUI = null; }
@@ -1249,6 +1483,7 @@
   // 2) 새 답변이 오면 사전에 없는 용어를 모델이 찾아 자동 등록 (켜진 사전만 분석)
   let busy = false;
   let queuedId = null;
+  let scanWarned = false;
   // manual=true: 메시지 메뉴의 [새 용어 찾기]에서 직접 실행 (자동 분석 설정과 무관). 결과 문구를 돌려준다.
   async function scan(id, manual = false) {
     if (!CFG.ON) return '사전이 꺼져 있습니다.';
@@ -1258,6 +1493,17 @@
     if (busy) { if (!manual) queuedId = id; return '다른 메시지를 분석 중입니다. 잠시 후 다시 눌러 주세요.'; }
     const msg = ctx().chat[id];
     if (!msg || typeof msg.mes !== 'string' || (msg.is_user && !manual)) return '메시지를 찾을 수 없습니다.';
+    // 어느 연결로 보낼지 정해져 있지 않으면: 직접 누른 분석은 먼저 묻고, 자동 분석은 부르지 않고 건너뛴다
+    let conn = { ok: true, profile: CFG.PROFILE };
+    if (manual) {
+      conn = await ensureConn({ title: '새 용어 찾기', what: '이 메시지의 글(최대 3,000자)을 보내 사전에 없는 용어를 찾습니다. 요청은 한 번이에요.' });
+      if (!conn.ok) return '취소했어요. 모델을 부르지 않았습니다.';
+      if (busy) return '다른 메시지를 분석 중입니다. 잠시 후 다시 눌러 주세요.';
+      if (ctx().chat[id] !== msg) return '메시지가 바뀌어 분석하지 않았습니다.';
+    } else if (!(CFG.PROFILE ? profiles().some(p => p.id === CFG.PROFILE) : CFG.MAIN_OK)) {
+      if (!scanWarned) { scanWarned = true; notify('info', '새 용어 자동 분석을 건너뛰었어요. 분석에 쓸 연결이 정해지지 않았습니다 (설정 › 모델에서 프로필을 고르거나 ‘프로필 없이 본 모델 사용 허용’을 켜 주세요).'); }
+      return '';
+    }
     busy = true;
     let status = '';
     try {
@@ -1268,7 +1514,7 @@
         CFG.SAM && '삼국지의 본명·자·별칭·관직·계책·지명',
         CFG.XIAN && '선협의 경지·영기·술법·법보·단약·종문'
       ].filter(Boolean).join(', ');
-      const arr = await askJson(`다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`, '[', ']', { maxTokens: 6000 });
+      const arr = await askJson(`다음 글에서 ${target} 중 어려운 표현을 최대 12개 골라라. 삼국지가 분석 대상이면 인물의 자와 별칭, 옛 지명을 우선한다. 쉬운 일상어는 제외.\n\n${text}\n\nJSON 배열만: [{"k":"글에 나온 그대로","c":"분류","m":"뜻 1~2문장","n":"각주(선택)"}] 없으면 []`, '[', ']', { maxTokens: 6000, profile: conn.profile });
       if (!Array.isArray(arr)) throw new Error('응답 형식 오류');
       if (ctx().chat[id] !== msg || msg.mes !== original) return '메시지가 바뀌어 분석 결과를 버렸습니다.';
       const terms = new Map();
@@ -1392,7 +1638,7 @@
           <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>꺼 두면, 분석용 프로필을 고르지 않은 상태에서 쉬운 풀이·추가 해설·작중 형세도를 부를 때마다 먼저 물어봐요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
         </div>
         <button type="button" class="wx-btn wx-primary" id="wx_atlas" style="margin-top:10px"><i class="fa-solid fa-map"></i> 형세도 열기</button>
-        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도는 메시지 메뉴(…)의 <b class="wx-hanzi">圖</b> 버튼이나 마법봉 메뉴의 <b>삼국지 형세도</b>로도 열 수 있어요. 정사·연의 지도와 용어 풀이는 동봉한 자료에서 바로 열리고, 모델은 쉬운 풀이·추가 해설·작중 형세도를 누를 때만 불러요.</p>
+        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도는 메시지 연필(✎) 바로 옆의 <b class="wx-hanzi">圖</b> 버튼, 왼쪽 아래 ☰ 메뉴와 마법봉 메뉴의 <b>삼국지 형세도</b>, 입력창의 <b>/samguk</b>으로도 열 수 있어요. 정사·연의 지도와 용어 풀이는 동봉한 자료에서 바로 열리고, 모델은 쉬운 풀이·추가 해설·작중 형세도를 누를 때만 불러요.</p>
         <p class="wx-credit">원작 확장: <b>teachmurim</b> v1.8.1 by <b>Myo</b> (github.com/lolopresent/teachmurim)<br>삼국지 사전·사건·지역 자료: 삼국지 확장 자료집 v2.0.0<br>지도: 이 확장을 위해 새로 그린 개략도 (기존 지도 그림을 옮겨 쓰지 않음)</p>
       </section>
 
@@ -1407,6 +1653,10 @@
           <small class="wx-msg" id="wx_profmsg" role="status"></small>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-shield-halved"></i> 연결 프로필을 고르면 <b>그 프로필로만</b> 요청해요. 프로필이 실패하거나 없어져도 다른 모델(본 모델)로 대신 보내지 않고, 실패했다고 알려 줍니다.</p>
+        <div class="wx-lab">응답 길이</div>
+        <div class="wx-card">
+          <div class="wx-row"><div><b>응답 최대 토큰</b><small>비워 두면 기능마다 정해 둔 값(풀이 3천 · 해설·형세도 8천 안팎)을 써요. 숫자를 적으면 모든 요청에 그 값을 그대로 보냅니다. 생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가서, 값이 작으면 빈 응답이 올 수 있어요. 반대로 모델이 받는 한도보다 크면 요청이 거절됩니다.</small></div><input type="number" class="text_pole wx-num wx-numwide" id="wx_maxtok" min="64" max="200000" step="1" inputmode="numeric" placeholder="자동"></div>
+        </div>
         <div class="wx-lab">자동 분석</div>
         <div class="wx-card">
           <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
@@ -1466,6 +1716,7 @@
       q('wx_next').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_NEXT) || 0)));
       q('wx_logchars').value = ['8000', '14000', '24000', '40000'].includes(String(CFG.LOG_CHARS)) ? String(CFG.LOG_CHARS) : '14000';
       q('wx_mainok').checked = !!CFG.MAIN_OK;
+      q('wx_maxtok').value = Number(CFG.MAX_TOKENS) > 0 ? String(CFG.MAX_TOKENS) : '';
       q('wx_once').checked = !!CFG.ONCE;
       q('wx_oncewin').value = String(CFG.ONCE_WIN ?? 0);
       q('wx_oncewin_row').hidden = !CFG.ONCE;
@@ -1522,11 +1773,12 @@
       profileMsg.textContent = `${label} 응답 확인 중…`;
       profileMsg.dataset.state = 'busy';
       try {
+        // 실제 요청과 같은 최대 토큰으로 확인한다 (생각하는 모델은 한도가 작으면 답 없이 끝남)
         const reply = await ask('You are responding to a connection check.', 'Reply with OK.', {
-          profile, maxTokens: 128, strict: true
+          profile, maxTokens: 2000, strict: true
         });
         if (typeof reply !== 'string' || !reply.trim()) {
-          profileMsg.textContent = `${label} 확인 실패 · 모델의 응답이 비어 있습니다.`;
+          profileMsg.textContent = `${label} 확인 실패 · 모델의 응답이 비어 있습니다. 아래 ‘응답 최대 토큰’을 올려 다시 눌러 보세요 (이번 요청: ${lastAsk ? lastAsk.maxTokens.toLocaleString() : '?'}).`;
           profileMsg.dataset.state = 'err';
           return;
         }
@@ -1538,8 +1790,9 @@
           ? `${label} 연결 성공 · 사전 사용 모델로 저장했습니다.`
           : `${label} 테스트 성공 · 모델 응답을 받았습니다.`;
         profileMsg.dataset.state = 'ok';
-      } catch {
-        profileMsg.textContent = `${label} 응답 실패 · SillyTavern의 API 연결과 프로필 설정을 확인해 주세요.`;
+      } catch (err) {
+        const f = failInfo(err);
+        profileMsg.textContent = `${label} 응답 실패 · ${f.text}${f.raw ? ' — ' + f.raw.slice(0, 200) : ''}${f.hint ? ' ' + f.hint : ''}`;
         profileMsg.dataset.state = 'err';
       } finally {
         profileSelect.disabled = connectBtn.disabled = testBtn.disabled = false;
@@ -1760,6 +2013,10 @@
     numSetting('wx_next', 'CTX_NEXT');
     q('wx_logchars').onchange = e => { CFG.LOG_CHARS = Number(e.target.value) || 14000; saveCfg(); };
     q('wx_mainok').onchange = e => { CFG.MAIN_OK = e.target.checked; saveCfg(); };
+    q('wx_maxtok').onchange = e => { setMaxTokens(parseInt(e.target.value, 10)); };
+    // 풀이 창·확인창에서 바꾼 값(최대 토큰·분석용 프로필)을 설정 화면에도 반영. 최대 토큰만 바꿨을 때는 고르던 프로필을 건드리지 않는다
+    onMaxTokens = () => sync();
+    onProfileSaved = () => fillProf();
     q('wx_atlas').onclick = () => { if (SAMUI) SAMUI.openAtlas(null); else notify('warning', '형세도 기능을 불러오지 못했습니다.'); };
     q('wx_style').onclick = e => {
       const b = e.target.closest('[data-s]');
@@ -1835,10 +2092,12 @@
       const msg = q('wx_msg');
       const sbtn = q('wx_search');
       if (k.length < 2) { msg.textContent = '검색할 용어를 2글자 이상 입력해 주세요.'; return; }
+      const conn = await ensureConn({ title: '모델로 채우기', what: `‘${k}’ 한 낱말만 보내 뜻을 받아 옵니다. 요청은 한 번이에요.` });
+      if (!conn.ok) { msg.textContent = '취소했어요. 모델을 부르지 않았습니다.'; return; }
       sbtn.disabled = true;
-      msg.textContent = `"${k}" 모델에서 검색 중…`;
+      msg.textContent = `"${k}" 모델에서 검색 중… (${connLabel(conn.profile)})`;
       try {
-        const o = await askJson(`해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`, '{', '}', { maxTokens: 4000 });
+        const o = await askJson(`해설할 용어: "${k}"\n\n무협·삼국지·선협(또는 관련 창작물) 문맥에서의 뜻을 짧고 쉽게 설명해라.\nJSON만 출력: {"c":"분류","m":"뜻 1~2문장","n":"짧은 보충 각주(없으면 빈칸)"}`, '{', '}', { maxTokens: 4000, profile: conn.profile });
         if (!o || !o.m) throw new Error('응답 형식 오류');
         const meaning = dictionaryText(o.m);
         if (!meaning) throw new Error('응답 형식 오류');

@@ -59,7 +59,9 @@ export function buildLexicon(pack) {
   for (const g of list(pack.glossary, 'entries')) if (g && g.popupKey) byKey.set(g.popupKey, g);
   let maxHan = 2;
   for (const k of hanIndex.keys()) if (k.length > maxHan) maxHan = k.length;
-  return { koForms, hanOf, hanIndex, byKey, maxHan: Math.min(maxHan, 10) };
+  const formsByKey = new Map();
+  for (const [form, keys] of koForms) keys.forEach(k => (formsByKey.get(k) || formsByKey.set(k, []).get(k)).push(form));
+  return { koForms, hanOf, hanIndex, byKey, formsByKey, maxHan: Math.min(maxHan, 10) };
 }
 
 /** 원문(중국어)에서 사전 한자 표기를 찾는다. 긴 표기 우선. → [{form, keys}] */
@@ -90,10 +92,11 @@ export function resolveForm(lex, form, cands, ev, tail, flags = {}) {
   }
   const exact = cands.includes(form) ? form : null;
   if (ev && ev.han) {
-    let m = hit(ev.para);
-    if (!m.length) m = hit(ev.full);
-    if (m.length === 1) return { key: m[0], others: [], sure: true };
-    if (m.length > 1) { const key = exact && m.includes(exact) ? exact : m[0]; return { key, others: m.filter(k => k !== key), sure: false, why: 'both' }; }
+    // 고른 자리에 가까운 원문부터 본다: 그 대사 → 그 문단 → 메시지 전체
+    let m = [], via = '';
+    for (const [name, text] of [['quote', ev.quote], ['para', ev.para], ['full', ev.full]]) { if (!text) continue; m = hit(text); if (m.length) { via = name; break; } }
+    if (m.length === 1) return { key: m[0], others: [], sure: true, via };
+    if (m.length > 1) { const key = exact && m.includes(exact) ? exact : m[0]; return { key, others: m.filter(k => k !== key), sure: false, why: 'both', via }; }
     if (flags.common) return null;
     if (exact) return { key: exact, others: cands.filter(k => k !== exact), sure: false, why: 'none' };
     if (cands.length === 1) return form.length >= 3 ? { key: cands[0], others: [], sure: false, why: 'none' } : null;
@@ -137,6 +140,79 @@ export function quotesOf(text) {
   let m;
   while ((m = QUOTE_RE.exec(t))) out.push({ text: m[1].trim(), at: m.index, end: m.index + m[0].length });
   return out;
+}
+
+/* ───────── 번역문 ↔ 원문 잇기 ───────── */
+/** 내용이 같을 때만 같은 값이 나오는 해시(cyrb53). 저장한 해설이 지금 글과 같은 글에서 나온 것인지 가릴 때 쓴다 */
+export function hash53(str, seed = 0) {
+  let h1 = 0xdeadbeef ^ seed, h2 = 0x41c6ce57 ^ seed;
+  const t = String(str || '');
+  for (let i = 0; i < t.length; i++) {
+    const ch = t.charCodeAt(i);
+    h1 = Math.imul(h1 ^ ch, 2654435761);
+    h2 = Math.imul(h2 ^ ch, 1597334677);
+  }
+  h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+  h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+  return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+}
+const bigrams = t => { const out = new Set(); for (let i = 0; i < t.length - 1; i++) out.add(t.substr(i, 2)); return out; };
+/** 한국어 조각(ko)과 원문 조각(zh)이 같은 대목일 가능성 0~1. pa·pb는 글 안에서의 상대 위치(0~1) */
+export function pairScore(lex, ko, zh, pa = 0, pb = 0) {
+  const k = String(ko || '').replace(/\s+/g, ''), z = String(zh || '').replace(/\s+/g, '');
+  if (!k || !z) return 0;
+  const pos = 1 - Math.min(1, Math.abs(pa - pb) * 3);
+  const zhLike = (z.match(/[㐀-鿿]/g) || []).length > z.length * 0.3;
+  if (!zhLike) { // 원문도 한국어인 채팅: 글자가 얼마나 겹치는지만 본다
+    if (k === z) return 1;
+    const a = bigrams(k), b = bigrams(z);
+    let n = 0;
+    a.forEach(x => { if (b.has(x)) n++; });
+    return 0.8 * (n / Math.max(1, Math.min(a.size, b.size))) + 0.2 * pos;
+  }
+  // 한국어 번역문은 한문 글자 수의 1.5~2.3배쯤 된다
+  const len = Math.exp(-Math.abs(Math.log(k.length / (z.length * 1.9))) * 1.1);
+  let seen = 0, hit = 0;
+  if (lex) for (const h of scanHan(lex, z, 10)) {
+    seen++;
+    if (h.keys.some(key => k.includes(String(key).replace(/\s+/g, '')) || (lex.formsByKey.get(key) || []).some(f => k.includes(f.replace(/\s+/g, ''))))) hit++;
+  }
+  // 번역문에 병기된 한자가 원문에 그대로 있으면 강한 단서
+  const sz = simp(z);
+  (k.match(/[㐀-鿿]{2,}/g) || []).forEach(x => { if (sz.includes(simp(x))) hit += 1.5; });
+  const anc = seen || hit ? Math.min(1, hit / Math.max(1, Math.min(seen, 3))) : 0;
+  const ask = /[?？]/.test(k.slice(-2)) === /[?？吗嗎乎耶]/.test(z.slice(-2)) ? 1 : 0;
+  return Math.min(1, 0.4 * len + 0.22 * pos + 0.28 * anc + 0.1 * ask + (seen && !hit && k.length > 12 ? -0.06 : 0));
+}
+/** 순서를 지키며 두 줄(n개 ↔ m개)을 잇는다. 1:1, 둘↔하나, 하나↔둘, 건너뛰기를 허용한다.
+ *  → map[i] = { j:[원문 순번…], s:점수, kind:'1:1'|'2:1'|'1:2' } | null */
+export function alignSeq(n, m, s11, s21 = null, s12 = null, gap = 0.12, base = 0.34) {
+  const NEG = -1e9;
+  const dp = Array.from({ length: n + 1 }, () => new Float64Array(m + 1).fill(NEG));
+  const bk = Array.from({ length: n + 1 }, () => new Uint8Array(m + 1));
+  dp[0][0] = 0;
+  for (let i = 0; i <= n; i++) for (let j = 0; j <= m; j++) {
+    if (!i && !j) continue;
+    let best = NEG, b = 0, v;
+    if (i && j) { v = dp[i - 1][j - 1] + s11(i - 1, j - 1) - base; if (v > best) { best = v; b = 1; } }
+    if (i) { v = dp[i - 1][j] - gap; if (v > best) { best = v; b = 2; } }
+    if (j) { v = dp[i][j - 1] - gap; if (v > best) { best = v; b = 3; } }
+    if (s21 && i > 1 && j) { v = dp[i - 2][j - 1] + s21(i - 2, j - 1) - base; if (v > best) { best = v; b = 4; } }
+    if (s12 && i && j > 1) { v = dp[i - 1][j - 2] + s12(i - 1, j - 2) - base; if (v > best) { best = v; b = 5; } }
+    dp[i][j] = best; bk[i][j] = b;
+  }
+  const map = new Array(n).fill(null);
+  let i = n, j = m;
+  while (i > 0 || j > 0) {
+    const b = bk[i][j];
+    if (b === 1) { map[i - 1] = { j: [j - 1], s: s11(i - 1, j - 1), kind: '1:1' }; i--; j--; }
+    else if (b === 2) i--;
+    else if (b === 3) j--;
+    else if (b === 4) { const sc = s21(i - 2, j - 1); map[i - 1] = { j: [j - 1], s: sc, kind: '2:1' }; map[i - 2] = { j: [j - 1], s: sc, kind: '2:1' }; i -= 2; j--; }
+    else if (b === 5) { map[i - 1] = { j: [j - 2, j - 1], s: s12(i - 1, j - 2), kind: '1:2' }; i--; j -= 2; }
+    else break;
+  }
+  return map;
 }
 
 /* ───────── 연호·계절·장소 읽기 ───────── */
@@ -242,6 +318,13 @@ const SUPP_R = [
   { ch: 77, place: '영릉군', who: '손권', note: '형주를 잃은 뒤 강남의 군들도 손권에게 넘어간다.', src: '삼국지연의 제75~77회' },
   { ch: 77, place: '무릉군', who: '손권', note: '형주를 잃은 뒤 강남의 군들도 손권에게 넘어간다.', src: '삼국지연의 제75~77회' },
 ];
+/* 나라 이름으로 칠한 땅의 그때 임금(자료집에 없는 보충). 죽은 사람이 실세로 남지 않게 지역 카드에서 쓴다. [서기, 달, 이름, 칭호] */
+const HEADS = {
+  조조: [[220, 2, '조비', '위왕'], [220, 10, '조비', '위 황제'], [226, 5, '조예', '위 황제'], [239, 1, '조방', '위 황제'], [254, 10, '조모', '위 황제'], [260, 6, '조환', '위 황제']],
+  유비: [[221, 4, '유비', '촉한 황제'], [223, 5, '유선', '촉한 황제']],
+  손씨: [[229, 4, '손권', '오 황제'], [252, 4, '손량', '오 황제'], [258, 10, '손휴', '오 황제'], [264, 7, '손호', '오 황제']],
+  서진: [[265, 12, '사마염', '진 황제']],
+};
 const FREE_HUES = ['olive', 'brown', 'gray2', 'aqua', 'pink', 'purple', 'yellow', 'orange', 'gray'];
 const tokens = s => String(s || '').replace(/\([^)]*\)|（[^）]*）/g, '').split(/[·,\/]|\s등\b|\s등$|\s+및\s+|와\s|과\s/).map(x => x.replace(/\s+등$/, '').trim()).filter(Boolean);
 export function factionOf(holder) {
@@ -261,6 +344,31 @@ export function colorize(names, year = 0) {
   }
   free.forEach(k => { const h = FREE_HUES.find(x => !used.has(x)) || 'gray'; used.add(h); factions[k].hue = h; });
   return { factions, keyOf };
+}
+/** 작중 로그 형세도용 색. 세력은 로그에 나온 우두머리 이름 그대로 하나씩 따로 센다.
+ *  정사의 소속표(누가 누구 부하였나)로 묶지 않으므로, 로그에서 갈라서거나 편을 바꾼 사람이 옛 주군의 색으로 칠해지지 않는다.
+ *  익숙한 색(조조=파랑 등)은 그 세력의 우두머리에 가장 가까운 이름 하나에만 주고, 나머지는 남는 색을 준다. → { factions:{이름:{name,hue}} } */
+export function colorizeLog(names) {
+  const list = uniq(names.map(cleanName).filter(Boolean));
+  const factions = {}, used = new Set(), best = new Map();
+  for (const n of list) {
+    const fac = factionOf(n);
+    if (!fac.def) continue;
+    const rank = fac.def.names.indexOf(n) < 0 ? 99 : fac.def.names.indexOf(n);
+    const cur = best.get(fac.def.key);
+    if (!cur || rank < cur.rank) best.set(fac.def.key, { n, rank, hue: fac.def.hue });
+  }
+  for (const b of best.values()) if (!used.has(b.hue)) { factions[b.n] = { name: b.n, hue: b.hue }; used.add(b.hue); }
+  for (const n of list) {
+    if (factions[n]) continue;
+    const h = FREE_HUES.find(x => !used.has(x)) || 'gray';
+    used.add(h);
+    factions[n] = { name: n, hue: h };
+  }
+  // 등장 순서를 지킨다(범례 순서)
+  const ordered = {};
+  list.forEach(n => { ordered[n] = factions[n]; });
+  return { factions: ordered };
 }
 const cleanName = s => String(s || '').replace(/\s+등$/, '').trim();
 
@@ -354,7 +462,10 @@ function buildGeo(map) {
   const areaById = new Map(areas.map(a => [a.id, a]));
   const regionsOf = id => (areaById.get(id) ? areaById.get(id).regions.map(i => regs[i].id) : []);
   const citiesOf = id => cities.filter(c => areas[c.macro].id === id);
-  return { locate, locateHan, cityByName, areaById, regionsOf, citiesOf, areaIds: areas.map(a => a.id), intersects: (a, b) => a && b && a.areas.some(x => b.areas.includes(x)), RANK };
+  const sameLoc = (v, l) => v.lv === l.lv && (l.lv === 'city' ? v.city === l.city : l.lv === 'region' ? v.region === l.region : v.areas.length === l.areas.length && v.areas.every(a => l.areas.includes(a)));
+  /** 한 곳을 가리키는 모든 이름(한글·한자). 로그에서 그 곳을 찾을 때 쓴다 */
+  const namesOf = l => (!l ? { ko: [], han: [] } : { ko: [...ko].filter(([k, v]) => k.length >= 2 && sameLoc(v, l)).map(x => x[0]), han: [...han].filter(([k, v]) => k.length >= 2 && sameLoc(v, l)).map(x => x[0]) });
+  return { locate, locateHan, namesOf, isName: k => ko.has(k), cityByName, areaById, regionsOf, citiesOf, areaIds: areas.map(a => a.id), intersects: (a, b) => a && b && a.areas.some(x => b.areas.includes(x)), RANK };
 }
 
 /* ───────── 형세 접기 ───────── */
@@ -442,6 +553,8 @@ export function makeAtlas(pack, map) {
     const { evs, extra } = tracks[track];
     const { st, anchor } = statuses(track, T);
     const ctrl = new Map(), offices = [], stations = new Map(), rels = [], dead = new Map(), ended = new Map(), areaSnap = new Map();
+    // 사건이 건드린 곳·사람. 예전 상세 기록(스냅숏)의 칸이 그 뒤 사건으로 낡았는지 가릴 때 쓴다
+    const touches = [];
     let hanCourt = '낙양'; const courts = new Map();
     let lastPast = null;
     const srcOf = (ev, m) => (m ? { id: m.data.id, name: m.type === 'snapshot' ? '상세 기록' : '권역 개관', when: m.data.when || '', year: m.data.year ?? ev.year, chapter: m.data.chapter ?? ev.chapter, sources: m.data.sources } : { id: ev.id, name: ev.name, when: ev.when || '', year: ev.year, chapter: ev.chapter, sources: ev.sources });
@@ -454,6 +567,7 @@ export function makeAtlas(pack, map) {
       if (!loc || !holder) return;
       const fac = factionOf(holder);
       const f = { loc, holder: cleanName(holder), fac, ord, src, note: note || '', scope: scope || '' };
+      touches.push({ ord, kind: 'control', loc, fac: fac.key, persons: [] });
       if (loc.lv === 'city') {
         ctrl.set('C:' + loc.city, f);
         // 군의 중심 성이 넘어가면 그 군의 옛 주인 기록은 지운다
@@ -485,6 +599,7 @@ export function makeAtlas(pack, map) {
         const loc = objIsPlace ? place(c.object, c.place) : geo.locate(c.place);
         const where = objIsPlace ? c.object : (c.place || c.object || '');
         if (/조정|헌제/.test(c.subject || '')) { if (loc && loc.city) hanCourt = loc.city; return; }
+        touches.push({ ord, kind: 'move', loc, persons: tokens(c.subject) });
         // '철수·후퇴'처럼 그곳을 떠났다는 기록이면 주둔 표시를 지운다
         if (/철수|후퇴|퇴각|떠나|떠남|패주|달아/.test(c.object || '')) {
           const back = /방면으로/.test(c.object) ? geo.locate(String(c.object).split(' 방면')[0]) || geo.locate(c.place) : null;
@@ -495,12 +610,12 @@ export function makeAtlas(pack, map) {
         const lord = !objIsPlace && c.object && factionOf(c.object).def ? factionOf(c.object) : null;
         tokens(c.subject).forEach(n => stations.set(n, { name: n, where, loc, ord, src, note: c.note || '', fac: factionOf(n).def ? factionOf(n) : (lord || factionOf(n)) }));
       } else if (k === 'service' || k === 'cooperation' || k === 'support') {
-        if (k === 'service') for (let i = rels.length - 1; i >= 0; i--) if (rels[i].kind === 'service' && rels[i].a === c.subject) rels.splice(i, 1);
+        if (k === 'service') { touches.push({ ord, kind: 'serve', loc: null, persons: tokens(c.subject), to: tokens(c.object) }); for (let i = rels.length - 1; i >= 0; i--) if (rels[i].kind === 'service' && rels[i].a === c.subject) rels.splice(i, 1); }
         rels.push({ kind: k, a: c.subject, b: c.object, loc: geo.locate(c.place), plc: c.place || '', ord, src, note: c.note || '' });
       } else if (k === 'state') {
         const o = String(c.object || '');
-        if (/사망|전사|처형|병사|자결/.test(o)) tokens(c.subject).forEach(n => dead.set(n, { ord, src }));
-        else if (/멸망|^항복$/.test(o)) tokens(c.subject).forEach(n => ended.set(n, { ord, src }));
+        if (/사망|전사|처형|병사|자결/.test(o)) { tokens(c.subject).forEach(n => dead.set(n, { ord, src })); touches.push({ ord, kind: 'gone', loc: null, persons: tokens(c.subject) }); }
+        else if (/멸망|^항복$/.test(o)) { tokens(c.subject).forEach(n => ended.set(n, { ord, src })); touches.push({ ord, kind: 'gone', loc: null, persons: tokens(c.subject) }); }
         if (/천도/.test(o)) { const l = geo.locate(c.place) || geo.locate(o); if (l && l.city) hanCourt = l.city; }
         if (/황제로 즉위|건국|황제국 선포/.test(o)) { const fk = factionOf(c.subject).def || factionOf(o).def; const l = geo.locate(c.place); if (fk && l && l.city) courts.set(fk.key, l.city); }
       }
@@ -521,6 +636,7 @@ export function makeAtlas(pack, map) {
       const fm = /^.*(?:^| )([가-힣]{2,4})[이가] (?:[^ ]+ )*?(?:의탁하|달아나|귀순)/.exec(ev.name || '');
       if (fm) fled.add(fm[1]);
       (ev.changes || []).forEach(c => { if ((c.kind === 'cooperation' || c.kind === 'service') && /패한 뒤|패해 의탁|패한 [가-힣]+[을를] [가-힣]+[이가] 받아들/.test(c.note || '')) tokens(c.subject).forEach(n => fled.add(n)); });
+      if (fled.size) touches.push({ ord, kind: 'gone', loc: null, persons: [...fled] });
       fled.forEach(n => {
         for (const [k, g] of [...ctrl]) if (g.ord < ord && tokens(g.holder).includes(n)) ctrl.delete(k);
         const s = stations.get(n); if (s && s.ord < ord) stations.delete(n);
@@ -603,9 +719,9 @@ export function makeAtlas(pack, map) {
       live.forEach(f => { const g = byFac.get(f.fac.key) || byFac.set(f.fac.key, { fac: f.fac, facts: [], top: -Infinity, n: 0, name: '' }).get(f.fac.key); g.facts.push(f); g.n++; const w = major(f) ? f.ord : f.ord - 1000; if (w > g.top) { g.top = w; g.name = nameOf(f); } });
       const groups = [...byFac.values()].sort((x, y) => y.top - x.top || y.n - x.n);
       // 관직만 확인되는 경우(실제 장악 기록 없음)
-      const offs = offices.filter(o => o.loc && o.loc.areas[0] === a && !isDead(o.name) && !(factionOf(o.name).def && factionOf(o.name).def.end != null && year > factionOf(o.name).def.end));
+      const offs = offices.filter(o => o.loc && o.loc.areas[0] === a && officeLive(o));
       let nominal = null;
-      if (!groups.length) { const o = offices.filter(x => x.loc && x.loc.lv === 'area' && x.loc.areas.includes(a) && !isDead(x.name) && !(factionOf(x.name).def && factionOf(x.name).def.end != null && year > factionOf(x.name).def.end) && /목|자사|감독|도독/.test(x.title || '')).sort((x, y) => y.ord - x.ord)[0]; if (o) nominal = o; }
+      if (!groups.length) { const o = offices.filter(x => x.loc && x.loc.lv === 'area' && x.loc.areas.includes(a) && officeLive(x) && /목|자사|감독|도독/.test(x.title || '')).sort((x, y) => y.ord - x.ord)[0]; if (o) nominal = o; }
       const holders = groups.map(g => ({ f: useFac(g.fac, g.name), name: g.name, facts: g.facts }));
       if (nominal) holders.push({ f: useFac(factionOf(nominal.name), nominal.name), name: nominal.name, nominal: true, facts: [] });
       // 상세 지도용 색
@@ -627,6 +743,16 @@ export function makeAtlas(pack, map) {
       if (ovList.length) ovAreas[a] = ovList;
       view.areas[a] = { holders, lost, offs, sts, snap: areaSnap.get(a) || null, groups };
     }
+    // 관직 기록: 죽은 사람·사라진 세력의 것은 빼고, 그 뒤 소식이 없는 오래된 임명(정사 8년·연의 24회)은 지금 관리로 보지 않는다.
+    // 생몰이 확인되는 사람(PERSON_END)은 살아 있는 동안 둔다. 같은 곳의 같은 관직은 나중 사람만 남긴다.
+    function officeLive(o) {
+      if (isDead(o.name)) return false;
+      const d = factionOf(o.name).def;
+      if (d && d.end != null && year > d.end) return false;
+      if (offices.some(x => x !== o && x.ord > o.ord && x.plc === o.plc && x.title === o.title && x.name !== o.name)) return false;
+      if (PERSON_END[o.name] != null) return true;
+      return track === 'history' ? (o.src.year == null || year - o.src.year <= 8) : (!lastPast || lastPast.chapter == null || o.src.chapter == null || lastPast.chapter - o.src.chapter <= 24);
+    }
     function recentStation(s) { return track === 'history' ? (s.src.year == null || year - s.src.year <= 4) : (!lastPast || lastPast.chapter == null || s.src.chapter == null || lastPast.chapter - s.src.chapter <= 12); }
     // 잠시 머문 곳: 그 사람이 나중에 다른 성의 주인으로 기록되면 옛 주둔 표시는 뺀다
     function movedOn(s) { for (const f of ctrl.values()) if (f.ord > s.ord && f.loc.lv === 'city' && f.loc.city !== s.loc.city && tokens(f.holder).includes(s.name)) return true; return false; }
@@ -646,6 +772,9 @@ export function makeAtlas(pack, map) {
     view.maybe = evs.filter(e => st.get(e.id) === 'maybe');
     view.next = evs.find(e => st.get(e.id) === 'future') || null;
     view.dead = dead; view.rels = rels; view.recent = recent; view.isDead = isDead; view.year = year; view.offices = offices;
+    view.touches = touches; view.st = st; view.mNow = mNow;
+    /** 나라 이름으로 묶인 세력의 그때 임금 → {name, title} (없으면 null) */
+    view.headOf = key => { let h = null; for (const [y, m, n, t] of HEADS[key] || []) if (year > y || (year === y && mNow >= m)) h = { name: n, title: t }; return h && !isDead(h.name) ? h : null; };
     return view;
   }
 
@@ -657,36 +786,78 @@ export function makeAtlas(pack, map) {
     const facKey = n => { const f = factionOf(n); return view.factions[f.key] ? f.key : ''; };
     const person = (n, extra = {}) => ({ name: cleanName(n), f: facKey(n), ...extra });
     const coopOf = (who, rows) => rows.filter(c => c.withWhom === who).map(c => ({ name: c.name, role: c.role || '' }));
+    const alive = n => !view.isDead(cleanName(n));
     const primaryNow = A.holders[0] && !A.holders[0].nominal ? A.holders[0].f : null;
     const snap = A.snap;
-    const snapValid = snap && (!primaryNow || A.groups.every(g => g.facts.every(f => f.ord <= snap.ord)) || snap.rows.some(r => r.region.controller && factionOf(r.region.controller).key === primaryNow));
+    // 상세 기록(그 시점의 스냅숏)은 그 뒤 사건이 같은 곳·같은 사람을 건드렸으면 그 칸을 낡은 것으로 본다.
+    // 같은 세력이 땅을 이어 가도 관리·실세·주둔은 바뀔 수 있으므로, 죽은 사람과 오래된 기록도 걷어 낸다.
+    const tooOld = snap && (view.track === 'history'
+      ? (snap.src.year != null && view.year - snap.src.year > 3)
+      : (view.lastPast && view.lastPast.chapter != null && snap.src.chapter != null && view.lastPast.chapter - snap.src.chapter > 8));
+    const rowStale = row => {
+      const r = row.region, L = row.loc, rf = r.controller ? factionOf(r.controller).key : null;
+      const names = new Set([...tokens(r.controller), ...(r.officers || []).map(o => o.name), ...(r.deFacto || []).map(d => (typeof d === 'string' ? d : d.name)), ...(r.stationed || []).map(s => s.name)].map(cleanName));
+      return view.touches.some(t => {
+        if (t.ord <= snap.ord) return false;
+        if (t.kind === 'control') {
+          if (!t.loc || t.fac === rf) return false;
+          if (t.loc.lv === 'area') return t.loc.areas.includes(a);
+          if (L.lv === 'area') return t.loc.areas[0] === a;
+          if (L.lv === 'city') return t.loc.lv === 'city' ? t.loc.city === L.city : t.loc.region === L.region;
+          return t.loc.region === L.region;
+        }
+        if (!t.persons.some(n => names.has(n))) return false;
+        if (t.kind === 'move') return !(t.loc && (L.lv === 'city' ? t.loc.city === L.city : t.loc.areas[0] === a));
+        if (t.kind === 'serve') return !(t.to || []).some(n => names.has(n));
+        return true;
+      });
+    };
+    const rows = snap && !tooOld ? snap.rows.filter(row => !rowStale(row)) : [];
+    const blocks = [], notes = [], srcs = [];
+    for (const row of rows) {
+      const r = row.region, co = (r.cooperators || []).filter(c => alive(c.name) && alive(c.withWhom));
+      const b = { place: r.place, officers: [], deFacto: [], stationed: [], support: [], coop: [] };
+      (r.officers || []).filter(o => alive(o.name)).forEach(o => b.officers.push(person(o.name, { title: o.title || '', basis: o.basis || o.appointmentStatus || '', coop: coopOf(o.name, co) })));
+      (r.deFacto || []).forEach(d => { const n = typeof d === 'string' ? d : d.name; if (alive(n)) b.deFacto.push(person(n, { basis: typeof d === 'string' ? '' : d.basis || '', coop: coopOf(n, co) })); });
+      const shown = new Set([...b.officers, ...b.deFacto].map(x => x.name));
+      co.filter(c => !shown.has(c.withWhom)).forEach(c => b.coop.push({ a: c.name, b: c.withWhom, role: c.role || '' }));
+      (r.stationed || []).filter(s => alive(s.name)).forEach(s => b.stationed.push(person(s.name, { where: s.location || '', why: s.note || s.basis || '' })));
+      (r.support || []).filter(s => !s.person || alive(s.person)).forEach(s => b.support.push({ who: s.group || s.name || '', whom: s.person || '', note: s.note || s.evidence || '' }));
+      if (!b.officers.length && !b.deFacto.length && !b.stationed.length && !b.support.length && !b.coop.length) continue;
+      if (r.note) notes.push(r.note);
+      (r.sources || []).forEach(s => srcs.push(s));
+      // 같은 권역 안에서 앞 칸과 내용이 겹치는 거점 칸(같은 실세·같은 주둔)은 따로 보이지 않는다
+      const same = blocks.find(p => !b.officers.length && !b.coop.length && !b.support.length && b.deFacto.length > 0
+        && b.deFacto.every(d => p.deFacto.some(x => x.name === d.name && !d.coop.length)) && b.stationed.every(s => p.stationed.some(x => x.name === s.name)));
+      if (!same) blocks.push(b);
+    }
+    const snapValid = blocks.length > 0 && (!primaryNow || A.groups.every(g => g.facts.every(f => f.ord <= snap.ord)) || rows.some(r => r.region.controller && factionOf(r.region.controller).key === primaryNow));
+    const holderRow = (h, facts) => {
+      const where = uniq(facts.map(f => (f.loc.lv === 'area' ? '' : f.loc.city || f.loc.region)).filter(Boolean));
+      // 나라 이름(위·촉한·오·서진)으로 묶인 땅은 그때의 임금을 함께 적는다
+      const head = /^(위|촉한|오|서진)$/.test(h.name) && view.headOf ? view.headOf(h.f) : null;
+      return { name: h.name, f: h.f, head, where: where.join('·'), when: facts[0].src.year, chapter: facts[0].src.chapter, basis: facts[0].scope || '' };
+    };
     if (snapValid) {
       out.basis = snap.src.when;
-      for (const row of snap.rows) {
-        const r = row.region, co = r.cooperators || [];
-        const b = { place: r.place, officers: [], deFacto: [], stationed: [], support: [], coop: [] };
-        (r.officers || []).forEach(o => b.officers.push(person(o.name, { title: o.title || '', basis: o.basis || o.appointmentStatus || '', coop: coopOf(o.name, co) })));
-        (r.deFacto || []).forEach(d => { const n = typeof d === 'string' ? d : d.name; b.deFacto.push(person(n, { basis: typeof d === 'string' ? '' : d.basis || '', coop: coopOf(n, co) })); });
-        const shown = new Set([...b.officers, ...b.deFacto].map(x => x.name));
-        co.filter(c => !shown.has(c.withWhom)).forEach(c => b.coop.push({ a: c.name, b: c.withWhom, role: c.role || '' }));
-        (r.stationed || []).forEach(s => b.stationed.push(person(s.name, { where: s.location || '', why: s.note || s.basis || '' })));
-        (r.support || []).forEach(s => b.support.push({ who: s.group || s.name || '', whom: s.person || '', note: s.note || s.evidence || '' }));
-        if (r.note) out.notes.push(r.note);
-        (r.sources || []).forEach(s => out.sources.push(s));
-        // 같은 권역 안에서 앞 칸과 내용이 겹치는 거점 칸(같은 실세·같은 주둔)은 따로 보이지 않는다
-        const same = out.blocks.find(p => !b.officers.length && !b.coop.length && !b.support.length && b.deFacto.length > 0
-          && b.deFacto.every(d => p.deFacto.some(x => x.name === d.name && !d.coop.length)) && b.stationed.every(s => p.stationed.some(x => x.name === s.name)));
-        if (!same) out.blocks.push(b);
-      }
+      out.blocks = blocks; out.notes = notes; out.sources = srcs;
       (snap.src.sources || []).forEach(s => out.sources.push(s));
+      // 상세 기록 뒤에 생긴 거점 변화는 따로 한 칸으로 덧붙인다
+      const later = { place: '그 뒤의 기록', officers: [], deFacto: [], stationed: [], support: [], coop: [] };
+      A.holders.filter(h => !h.nominal).forEach(h => {
+        const fs = h.facts.filter(f => f.ord > snap.ord);
+        if (!fs.length) return;
+        later.deFacto.push({ ...holderRow(h, fs), coop: [] });
+        fs.forEach(f => { if (f.note) out.notes.push(f.note); (f.src.sources || []).forEach(s => out.sources.push(s)); });
+      });
+      if (later.deFacto.length) out.blocks.push(later);
     } else {
       const b = { place: '', officers: [], deFacto: [], stationed: [], support: [], coop: [] };
       const rels = view.rels.filter(r => r.loc && r.loc.areas.includes(a) && view.recent(r) && !view.isDead(r.a) && !tokens(r.b).every(view.isDead));
       const coopFor = n => rels.filter(r => r.kind === 'cooperation' && (r.b === n || r.a === n)).map(r => ({ name: r.b === n ? r.a : r.b, role: r.note, when: r.src.year }));
       A.offs.slice().sort((x, y) => y.ord - x.ord).slice(0, 4).forEach(o => b.officers.push(person(o.name, { title: o.title + (o.loc.lv !== 'area' ? ` · ${o.plc}` : ''), basis: o.note, when: o.src.year, coop: coopFor(o.name) })));
       A.holders.filter(h => !h.nominal).forEach(h => {
-        const where = uniq(h.facts.map(f => (f.loc.lv === 'area' ? '' : f.loc.city || f.loc.region)).filter(Boolean));
-        b.deFacto.push({ name: h.name, f: h.f, where: where.join('·'), when: h.facts[0].src.year, chapter: h.facts[0].src.chapter, basis: h.facts[0].scope || '', coop: coopFor(tokens(h.facts[0].holder)[0]) });
+        b.deFacto.push({ ...holderRow(h, h.facts), coop: coopFor(tokens(h.facts[0].holder)[0]) });
         h.facts.forEach(f => { if (f.note) out.notes.push(f.note); (f.src.sources || []).forEach(s => out.sources.push(s)); });
       });
       rels.filter(r => r.kind === 'support').forEach(r => b.support.push({ who: r.a, whom: r.b, note: r.note, when: r.src.year }));
@@ -704,66 +875,239 @@ export function makeAtlas(pack, map) {
   }
   const uniqSources = arr => { const seen = new Set(); return arr.filter(s => { if (!s) return false; const k = (s.title || '') + '|' + (s.locator || ''); if (seen.has(k)) return false; seen.add(k); return true; }); };
 
+  /* 사건 이름에서 사람·땅 이름만 뽑는다(조사는 뗀다) */
+  const specCache = new Map();
+  function nounsOf(ev) {
+    if (specCache.has(ev.id)) return specCache.get(ev.id);
+    const chNames = new Set();
+    (ev.changes || []).forEach(c => [...tokens(c.subject), ...tokens(c.object)].forEach(n => chNames.add(n)));
+    const persons = [], places = [];
+    for (const w of String(ev.name || '').split(/[^가-힣]+/)) {
+      for (let cutN = 0; cutN <= 3 && w.length - cutN >= 2; cutN++) {
+        const x = w.slice(0, w.length - cutN);
+        if (personNames.has(x) || (chNames.has(x) && !geo.isName(x))) { if (!persons.includes(x)) persons.push(x); break; }
+        if (geo.isName(x)) { const l = geo.locate(x); if (l) places.push({ name: x, loc: l }); break; }
+      }
+    }
+    const deads = uniq((ev.changes || []).filter(c => c.kind === 'state' && /사망|전사|처형|병사|자결/.test(c.object || '')).flatMap(c => tokens(c.subject)));
+    const out = { persons, places, deads };
+    specCache.set(ev.id, out);
+    return out;
+  }
+
+  /* 인물 카드가 가리키는 때: when 글에서 달·계절을 읽고, 같은 해(회)의 사건 가운데 그 글이 말하는 사건을 찾는다 */
+  const cardMeta = new Map();
+  function metaOfCard(c) {
+    if (cardMeta.has(c)) return cardMeta.get(c);
+    const when = String(c.when || '');
+    const mm = /(정월|(\d{1,2})\s*월)/.exec(when);
+    const month = mm ? (mm[2] ? +mm[2] : 1) : null;
+    const sm = /(봄|여름|가을|겨울)/.exec(when);
+    const tr = tracks[c.track];
+    const pool = tr ? tr.evs.filter(e => (c.track === 'history' ? e.year === c.year : (c.chapter != null && e.chapter === c.chapter))) : [];
+    let ev = null, top = 0;
+    for (const e of pool) {
+      const n = nounsOf(e);
+      let sc = 0;
+      [...n.persons, ...n.places.map(p => p.name)].forEach(w => { if (when.includes(w)) sc++; });
+      if (sc && String(e.name || '').includes(c.person)) sc += 0.5;
+      if (sc > top) { top = sc; ev = e; }
+    }
+    if (top < 1) ev = null;
+    // 카드가 놓인 자리(사건 순서): 가리키는 사건의 바로 뒤(‘…전’이면 바로 앞), 없으면 그 해·그 회의 마지막 사건 뒤
+    const before = /(기 전|직전|이전|전의 명단|패전 전)/.test(when);
+    let ord = 0;
+    if (ev) ord = ev.recordOrder + (before ? -0.5 : 0.5);
+    else if (tr) for (const e of tr.evs) { if (c.track === 'history' ? (e.year != null && e.year <= c.year) : (c.chapter != null && e.chapter != null && e.chapter <= c.chapter)) ord = e.recordOrder + 0.5; }
+    const m = { month, season: month ? seasonOfMonth(month) : sm ? sm[1] : null, before, ev, ord };
+    cardMeta.set(c, m);
+    return m;
+  }
+  /** 이 시점에 그 인물 카드의 내용이 이미 벌어진 일인가 */
+  function cardReached(view, c) {
+    const m = metaOfCard(c);
+    if (view.track === 'history') {
+      if (c.year == null || !view.year || c.year > view.year) return false;
+      if (c.year < view.year || m.before) return true;
+      if (m.ev) return view.st.get(m.ev.id) === 'past';
+      return cmp({ year: c.year, month: m.month, season: m.season }, view.T) === 'past';
+    }
+    const lp = view.lastPast;
+    if (!lp) return false;
+    if (c.chapter == null) return c.year != null && c.year <= view.year;
+    if (lp.chapter == null || c.chapter > lp.chapter) return false;
+    if (c.chapter < lp.chapter || m.before || !m.ev) return true;
+    return view.st.get(m.ev.id) === 'past';
+  }
+
   /** 인물: 그 시점의 휘하·지지 세력 */
   function personInfo(view, name) {
     const { track, year, lastPast } = view;
-    const fit = cards.filter(c => c.track === track && c.person === name && (track === 'history' ? (c.year != null && c.year <= year) : (lastPast && (c.chapter != null ? c.chapter <= lastPast.chapter : c.year != null && c.year <= year))));
-    fit.sort((x, y) => (track === 'history' ? y.year - x.year : (y.chapter || 0) - (x.chapter || 0)));
+    const alive = n => !view.isDead(cleanName(n));
+    // 그 뒤 다른 주군을 섬기게 된 사람은 예전 카드의 휘하 명단에서 뺀다
+    const movedAway = (x, ord) => { let last = null; for (const r of view.rels) if (r.kind === 'service' && r.ord > ord && tokens(r.a).includes(x)) last = r; return !!last && !tokens(last.b).includes(name); };
+    const fit = cards.filter(c => c.track === track && c.person === name && cardReached(view, c));
+    fit.sort((x, y) => metaOfCard(y).ord - metaOfCard(x).ord);
     let card = fit[0] || null;
-    const alive = n => !view.dead.has(n);
     // 이 시점에 붙은 상세 기록(그 인물 항목)이 인물 카드보다 새것이면 상세 기록을 기준으로 삼는다
     let pdBest = null;
     for (const A of Object.values(view.areas)) {
       if (!A.snap) continue;
+      const old = track === 'history' ? (A.snap.src.year != null && year - A.snap.src.year > 3) : (lastPast && lastPast.chapter != null && A.snap.src.chapter != null && lastPast.chapter - A.snap.src.chapter > 8);
+      if (old) continue;
       const m = A.snap.src.id && mapsById.get(A.snap.src.id);
       for (const pd of (m && m.data.peopleDetails) || []) if (pd.person === name && (!pdBest || A.snap.ord > pdBest.ord)) pdBest = { pd, ord: A.snap.ord, src: A.snap.src };
     }
-    const newer = pdBest && (!card || (track === 'history' ? (pdBest.src.year || 0) > (card.year || 0) : (pdBest.src.chapter || 0) > (card.chapter || 0)));
+    const newer = pdBest && (!card || pdBest.ord > metaOfCard(card).ord);
     const older = newer ? card : null;
     if (newer) card = null;
-    const out = { name, when: card ? card.when : '', subs: [], backers: [], coop: [], sources: card ? (card.sources || []).slice() : [], old: false, dead: view.dead.has(name) };
+    const out = { name, when: card ? card.when : '', subs: [], backers: [], coop: [], sources: card ? (card.sources || []).slice() : [], old: false, dead: view.isDead(name), deadYear: PERSON_END[name] || (view.dead.get(name) && view.dead.get(name).src.year) || null };
+    if (out.dead) { out.when = ''; out.sources = []; return out; }
     if (card) {
-      (card.subordinates || []).filter(x => alive(x.name)).forEach(x => out.subs.push({ name: x.name, role: x.role || '', note: x.note || '' }));
+      const ord = metaOfCard(card).ord;
+      (card.subordinates || []).filter(x => alive(x.name) && !movedAway(x.name, ord)).forEach(x => out.subs.push({ name: x.name, role: x.role || '', note: x.note || '' }));
       (card.supporters || []).forEach(x => out.backers.push({ name: x.name, role: x.role || '', note: x.note || '' }));
-      (card.cooperators || []).forEach(x => out.coop.push({ name: x.name, role: x.role || '', note: x.note || '' }));
+      (card.cooperators || []).filter(x => alive(x.name)).forEach(x => out.coop.push({ name: x.name, role: x.role || '', note: x.note || '' }));
       out.old = track === 'history' && card.year != null && year - card.year >= 3;
     }
     const have = new Set(out.subs.map(x => x.name));
     const haveB = new Set(out.backers.map(x => x.name));
     if (pdBest) {
       const pd = pdBest.pd;
-      (pd.subordinates || []).forEach(x => { if (!have.has(x.name) && alive(x.name)) { have.add(x.name); out.subs.push({ name: x.name, role: x.role || '', note: x.note || '' }); } });
+      (pd.subordinates || []).forEach(x => { if (!have.has(x.name) && alive(x.name) && !movedAway(x.name, pdBest.ord)) { have.add(x.name); out.subs.push({ name: x.name, role: x.role || '', note: x.note || '' }); } });
       (pd.support || []).forEach(x => { const g = x.group || x.name; if (g && !haveB.has(g)) { haveB.add(g); out.backers.push({ name: g, role: '', note: x.evidence || x.note || '' }); } });
       if (!out.when) out.when = pdBest.src.when;
       (pd.sources || []).forEach(s => out.sources.push(s));
       (pd.support || []).forEach(x => (x.sources || []).forEach(s => out.sources.push(s)));
     }
-    const afterOld = r => !older || (track === 'history' ? (r.src.year || 0) > (older.year || 0) : (r.src.chapter || 0) > (older.chapter || 0));
+    const afterOld = r => !older || r.ord > metaOfCard(older).ord;
     view.rels.filter(r => r.kind === 'service' && tokens(r.b).includes(name) && alive(r.a)).forEach(r => { if (!have.has(r.a)) { have.add(r.a); out.subs.push({ name: r.a, role: '', note: r.note, when: r.src.year, chapter: r.src.chapter, ev: r.src.name }); } });
     view.rels.filter(r => r.kind === 'support' && tokens(r.b).includes(name) && view.recent(r) && afterOld(r)).forEach(r => { if (![...haveB].some(h => h.includes(r.a) || r.a.includes(h))) { haveB.add(r.a); out.backers.push({ name: r.a, role: '', note: r.note, when: r.src.year, ev: r.src.name }); } });
     out.sources = uniqSources(out.sources).slice(0, 5);
     return out;
   }
 
-  /** 로그 글에서 '어느 사건 뒤'인지 짚을 단서를 찾는다(같은 계절 후보 사건만 대상). */
-  function clueFor(view, text) {
+  /* ───────── 로그에서 ‘어느 사건 뒤’인지 읽기 ─────────
+     땅·사람 이름(닻) 바로 뒤에 그 사건을 가리키는 말(전투·함락·칭제…)이 있고,
+     ‘뒤·후·之后’ 같은 때 표현이 바로 그 사건 말에 붙어 있을 때만 ‘사건 뒤’로 본다.
+     “완성에서 점심을 먹은 후”의 ‘후’는 점심에 붙은 말이므로 단서가 아니다. */
+  const CLUE_CLASSES = [
+    { id: 'battle', on: ev => /전투|기습|함락|격파|패해|패하|물리|대파|평정|빼앗|차지하|공격|포위|무너지|싸우/.test(ev.name || ''), anchor: 'place',
+      koNoun: '전투|싸움|전쟁|교전|대전|기습|습격|야습|함락|패전|패배|대패|참패|승전|대첩|포위전|공방전|공성전|결전|변란|난리',
+      koDone: '패한|패하고|패했|패배한|패배했|이긴|이겼|승리한|승리했|함락된|함락됐|함락되었|함락한|함락했|함락시킨|함락시켰|무너진|무너졌|빼앗긴|빼앗겼|빼앗은|빼앗았|깨진|깨졌|격파한|격파했|격파된|격파됐|기습당한|기습당했|기습한|기습했|기습을 당한|기습을 당했|기습을 받은|기습을 받았',
+      zhNoun: '之[战戰役败敗变變乱亂围圍]|一[战戰役败敗]|[那这這]一?[场場仗]|[战戰]役|大[战戰]|血[战戰]|[战戰]事|夜[袭襲]|偷[袭襲]|突[袭襲]|奇[袭襲]|[战戰](?=之?[后後])',
+      zhDone: '新[败敗]|兵[败敗]|大[败敗]|[战戰][败敗]|[败敗][于於北走退]|[败敗]了|失利|失陷|陷落|城破|被破|攻破|破了|失守|大[胜勝]|大捷|吃了[败敗]仗' },
+    { id: 'death', on: ev => nounsOf(ev).deads.length > 0, anchor: 'dead',
+      koNoun: '죽음|사망|전사|최후',
+      koDone: '죽은|죽었|죽고|죽자|전사한|전사했|숨진|숨졌|세상을 떠난|세상을 떠났|목숨을 잃은|목숨을 잃었|살해된|살해됐|처형된|처형됐|잃은|잃었',
+      zhNoun: '之死|之亡|死(?=[后後])',
+      zhDone: '[战戰]死|[阵陣]亡|身死|身亡|死了|已死|死[于於]|[殒殞]命|遇害|被[杀殺]|伏[诛誅]|[丧喪]命|[战戰][殁歿]' },
+    { id: 'throne', on: ev => /황제|즉위|칭제|건국/.test(ev.name || ''), anchor: 'person',
+      koNoun: '칭제|즉위|참칭|등극|건국',
+      koDone: '칭한|칭했|칭제한|칭제했|즉위한|즉위했|황제가 된|황제가 됐|황제가 되었|황제에 오른|제위에 오른|자칭한|자칭했|참칭한|참칭했',
+      zhNoun: '[称稱]帝|僭[号號位]|即位|登基|[称稱]尊|建[号號]',
+      zhDone: '[称稱]了帝|僭[号號]自立' },
+    { id: 'capital', on: ev => /천도|옮겨가|옮겨 가/.test(ev.name || ''), anchor: 'place',
+      koNoun: '천도',
+      koDone: '천도한|천도했|옮긴|옮겼|옮겨 간|옮겨간|옮겨 온|옮겨온',
+      zhNoun: '[迁遷]都|移都|徙都|移[驾駕]',
+      zhDone: '[迁遷]了都' },
+    { id: 'yield', on: ev => /항복|귀순|의탁|달아나|귀부/.test(ev.name || ''), anchor: 'person',
+      koNoun: '항복|귀순|투항|의탁|귀부',
+      koDone: '항복한|항복했|귀순한|귀순했|투항한|투항했|의탁한|의탁했|달아난|달아났|도망친|도망쳤',
+      zhNoun: '投降|[归歸]降|[归歸][顺順]|[归歸]附|投奔|出奔',
+      zhDone: '降了|已降|[来來]投|[败敗]走|[败敗]逃' },
+  ];
+  const KO_TAIL = '(?=$|[^가-힣]|에|로|의|부터|엔|였|라|이다|이었|인|면|도|는|가)';
+  const KO_JOSA = '(?:에서의|에서|에게|으로|로|이|가|을|를|은|는|의|에|도|과|와)?';
+  // 닻과 사건 말 사이에 올 수 있는 꾸밈말: ‘-고·-며·후·뒤’처럼 다른 일로 넘어가는 말은 안 된다
+  const KO_MOD = '(?:(?![^\\s]*(?:고|며|면서|다가|후|뒤|다음|나서)(?=\\s|$))[^\\s.,!?…。，]{1,8}\\s+)';
+  const KO_AFTER = new RegExp('^(?:[이가을를은는도]|에서|에)?\\s*(?:(?:막|이미|다)\\s*)?(?:(?:벌어진|벌어지고|벌어지고\\s*난|일어난|일어나고|터진|터지고|끝난|끝나고|끝낸|끝내고|치른|치르고|겪은|겪고|있은|있었던|난|지난|지나고|마친|마무리된)\\s*)?(?:바로\\s*|얼마\\s*|한참\\s*)?(?:이후|직후|이래|뒤|후|다음|나서)' + KO_TAIL);
+  const KO_HAPPENED = /^(?:[이가은는도])?\s*(?:이미\s*|막\s*)?(?:끝났|끝나자|끝난|벌어졌|일어났|터졌|있었)/;
+  const KO_BEFORE = /^(?:[이가을를은는도])?\s*(?:(?:벌어지기|일어나기|시작되기|터지기|끝나기|치르기)\s*)?(?:이전|직전|전에|전까지|전이|전의|전(?![가-힣])|앞두|앞둔)/;
+  const KO_IRREAL = /^(?:다면|으면|더라면|을지|을까|다고\s*(?:치|가정))/;
+  const ZH_AFTER = /^(?:之|以|過|过)?[后後](?![悔退撤方面门門])|^(?:[刚剛已既])?(?:[过過]|[罢罷]|[毕畢]|[结結]束|打完|完了|平息|落幕)|^以[来來]|^了/;
+  const ZH_BEFORE = /^(?:之|以)?前(?![锋鋒军軍部队隊线線])|^前夕|^在即|^[将將][起至]/;
+  const ZH_IRREAL = /(?:若|如果|倘|假如|万一|萬一|恐|怕|欲|想|要|[将將]|未|[没沒]|不曾|尚未|[准準][备備]|打算|[图圖][谋謀])[^，,。！？\s]{0,3}$/;
+  const ZH_SINCE = /(?:自|自[从從]|打[从從]|[经經]|[历歷])$/;
+  const ZH_ALREADY = /[已既]|早已|[刚剛]/;
+  const clauseOf = s => s.split(/[.!?。！？\n]/)[0];
+  /** 닻(이름) 뒤 글에서 사건 말과 때 표현의 관계를 읽는다 → 'after' | 'before' | 'mention' | null */
+  function koRelation(cl, rest) {
+    const c0 = clauseOf(rest), s = c0.replace(/^(?:성)?\s*[(（][^)）]{1,8}[)）]/, ''), pre = c0.length - s.length;
+    const mark = tail => { const a = /^\s*(?:바로\s*)?(?:이후|직후|이래|뒤로|뒤|후|다음|나서)/.exec(tail); return a ? a[0].length : 0; };
+    const done = new RegExp('^(?:성)?' + KO_JOSA + '\\s*' + KO_MOD + '{0,3}?(' + cl.koDone + ')').exec(s);
+    if (done && !KO_IRREAL.test(s.slice(done[0].length))) return { rel: 'after', len: pre + done[0].length + mark(s.slice(done[0].length)) };
+    const noun = new RegExp('^(?:성)?' + KO_JOSA + '\\s*' + KO_MOD + '{0,2}?(' + cl.koNoun + ')').exec(s);
+    if (!noun) return null;
+    const tail = s.slice(noun[0].length);
+    if (KO_BEFORE.test(tail)) return { rel: 'before', len: pre + noun[0].length + 6 };
+    const a = KO_AFTER.exec(tail) || KO_HAPPENED.exec(tail);
+    if (a) return { rel: 'after', len: pre + noun[0].length + a[0].length };
+    // ‘전투에서 패한 뒤’처럼 사건 말 뒤에 결과가 이어지는 경우
+    const d2 = new RegExp('^(?:에서|에|으로|로|을|를|이|가)?\\s*(' + cl.koDone + ')').exec(tail);
+    if (d2 && !KO_IRREAL.test(tail.slice(d2[0].length))) return { rel: 'after', len: pre + noun[0].length + d2[0].length + mark(tail.slice(d2[0].length)) };
+    return { rel: 'mention', len: pre + noun[0].length };
+  }
+  function zhRelation(cl, before, rest) {
+    const s = clauseOf(rest);
+    const irreal = ZH_IRREAL.test(before);
+    const done = new RegExp('^(?:城|[县縣])?([^，,。！？\\s]{0,6}?)(' + cl.zhDone + ')').exec(s);
+    if (done && !irreal && !ZH_IRREAL.test(done[1])) return { rel: 'after', len: done[0].length };
+    const noun = new RegExp('^(?:城|[县縣])?([^，,。！？\\s]{0,4}?)(' + cl.zhNoun + ')').exec(s);
+    if (!noun) return null;
+    const tail = s.slice(noun[0].length);
+    if (ZH_BEFORE.test(tail)) return { rel: 'before', len: noun[0].length + 2 };
+    if (irreal || ZH_IRREAL.test(noun[1])) return null; // ‘若…一战失利’·‘欲称帝’: 아직 일어나지 않은 일
+    const a = ZH_AFTER.exec(tail);
+    if (a) return { rel: 'after', len: noun[0].length + a[0].length };
+    if (ZH_SINCE.test(before) || ZH_ALREADY.test(noun[1])) return { rel: 'after', len: noun[0].length };
+    return { rel: 'mention', len: noun[0].length };
+  }
+  /** 로그 글에서 ‘어느 사건 뒤’인지 짚을 단서를 찾는다(같은 계절이라 일어났는지 알 수 없는 사건만 대상).
+   *  → { ev, word, phrase, after } | null. after가 참일 때만 그 사건 뒤로 본다. lex를 주면 인물의 한자 표기도 찾는다. */
+  function clueFor(view, text, lex = null) {
     const t = String(text || '');
     if (!t) return null;
-    const generic = /^(전투|사건|사망|즉위|천도|함락|대전|이후|직후|세력|장악|분할|합의|항복|귀환|패전|점령|임명)$/;
+    const hanOfPerson = n => {
+      const out = [];
+      const p = people.find(x => x.name === n);
+      if (p) [p.hanja, ...(p.aliases || [])].forEach(h => { if (h && HAN_RE.test(h)) out.push(h, simp(h)); });
+      if (lex && lex.hanOf.get(n)) lex.hanOf.get(n).forEach(h => out.push(h));
+      return uniq(out).filter(h => h.length >= 2);
+    };
+    let best = null;
+    const offer = (ev, r, word, at, len) => {
+      if (!r || r.rel === 'before') return;
+      const c = { ev, word, after: r.rel === 'after', at, phrase: t.slice(at, at + len).replace(/\s+/g, ' ').trim().slice(0, 30) };
+      // 확실한 ‘뒤’가 먼저, 그다음은 더 나중 사건, 그다음은 글에서 더 뒤에 나온 말
+      const rank = x => (x.after ? 1e9 : 0) + (x.ev.recordOrder || 0) * 1e4 + Math.min(9999, x.at / 10);
+      if (!best || rank(c) > rank(best)) best = c;
+    };
+    const eachAt = (key, fn) => { for (let at = t.indexOf(key); at >= 0; at = t.indexOf(key, at + key.length)) fn(at); };
     for (const ev of view.maybe) {
-      const words = String(ev.name || '').split(/[\s·,()]+/).filter(w => w.length >= 2 && !generic.test(w));
-      const hans = [];
-      words.forEach(w => { const l = geo.locate(w); if (l && l.city) { const c = geo.cityByName.get(l.city); if (c.hanja) { hans.push(c.hanja, simp(c.hanja)); (HAN_CITY_ALIAS[c.hanja] || []).forEach(x => hans.push(x, simp(x))); } } });
-      const keys = uniq([...words.filter(w => geo.locate(w) || personNames.has(w)), ...hans]).filter(k => k.length >= 2 || HAN_RE.test(k));
-      for (const k of keys) {
-        const at = t.indexOf(k);
-        if (at < 0) continue;
-        const around = t.slice(at, at + k.length + 16);
-        const after = /(뒤|후|이후|직후|끝난|끝나고|패한|之[后後]|以[后後]|过后|過後|战后|戰後|败后|敗後|一[战戰]之[后後]|[战戰][罢罷]|刚过|剛過)/.test(around);
-        return { ev, word: k, after };
+      const n = nounsOf(ev);
+      for (const cl of CLUE_CLASSES) {
+        if (!cl.on(ev)) continue;
+        const names = cl.anchor === 'place' ? null : cl.anchor === 'dead' ? n.deads : n.persons;
+        let ko = [], han = [];
+        if (cl.anchor === 'place') n.places.forEach(p => { const x = geo.namesOf(p.loc); ko.push(p.name, ...x.ko); han.push(...x.han); });
+        else names.forEach(p => { ko.push(p); han.push(...hanOfPerson(p)); });
+        uniq(ko).filter(k => k.length >= 2).forEach(k => eachAt(k, at => {
+          if (/[가-힣]/.test(t[at - 1] || '') && !/\s/.test(t[at - 1] || '')) return; // 다른 낱말의 한가운데
+          const r = koRelation(cl, t.slice(at + k.length, at + k.length + 60));
+          offer(ev, r, k, at, k.length + (r ? r.len : 0));
+        }));
+        uniq(han).filter(h => h.length >= 2).forEach(h => eachAt(h, at => {
+          const before = t.slice(Math.max(0, at - 6), at);
+          let r = zhRelation(cl, before, t.slice(at + h.length, at + h.length + 20));
+          // ‘折了典韦’처럼 사람 이름 앞에 결과가 오는 꼴
+          if (!r && cl.anchor === 'dead' && /(?:折了|失了|[杀殺]了|[斩斬]了|[痛哭祭悼]|[丧喪]了)[^，,。！？\s]{0,2}$/.test(before)) r = { rel: 'after', len: 0 };
+          offer(ev, r, h, at, h.length + (r ? r.len : 0));
+        }));
       }
     }
-    return null;
+    return best ? { ev: best.ev, word: best.word, phrase: best.phrase || best.word, after: best.after } : null;
   }
 
   const policies = list(pack.policies, 'policies');

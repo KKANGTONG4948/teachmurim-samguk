@@ -1,8 +1,9 @@
 /* 삼국지 독해·형세도 — 화면
-   · 대사 각주 [1][2] → 대사 풀이 창 (쉬운 풀이 · 추가 해설)
-   · 추가 해설: 메시지 원문 전체를 읽고 인물별 해설 → 질문과 답 → 정책·책략
+   · 대사 각주 [1][2] → 대사 풀이 창 (쉬운 풀이 · 추가 해설 · 책략 분석)
+   · 추가 해설: 메시지 원문 전체를 읽고 인물별 해설 → 질문과 답 → 이 장면의 정책·책략 목록
+   · 책략 분석: 내장 자료가 있으면 바로 열고, 없으면 한 번 확인한 뒤 모델이 분석
    · 형세도: 작중 로그 / 정사 / 연의, 큰 지도 → 지역 상세
-   모델 호출은 사용자가 버튼을 눌렀을 때만 한다. */
+   모델 호출은 사용자가 버튼을 눌렀을 때만 한다. 결과는 요청을 시작한 채팅·메시지·스와이프에만 붙인다. */
 
 export function initSamguk(api, D, M, pack, lex) {
   const { H, CFG } = api;
@@ -12,43 +13,173 @@ export function initSamguk(api, D, M, pack, lex) {
   const HAN_RE = /[㐀-鿿]/g;
   const short = (s, n) => { s = String(s || '').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
   const clamp = (v, a, b) => Math.max(a, Math.min(b, Number.isFinite(+v) ? +v : a));
+  const arr = x => (Array.isArray(x) ? x : x ? [x] : []);
   const SYS_READ = '너는 삼국지 배경 이야기를 처음 읽는 독자를 돕는 독해 도우미다. 초등 고학년도 이해할 쉬운 한국어로, 반말 서술체(~다)로 쓴다. 주어진 글에 없는 사실을 지어내지 않는다. 요청한 형식만 출력한다.';
+  const chatIdNow = () => { try { const c = ctx(); return String((c.getCurrentChatId && c.getCurrentChatId()) || ''); } catch { return ''; } };
 
-  /* ───────── 원문 찾기 ───────── */
+  /* ───────── 원문 찾기: 화면의 번역문 ↔ 메시지 원문 ───────── */
   const evCache = new WeakMap();
-  const msgOf = el => { const id = el && el.closest('.mes[mesid]') ? el.closest('.mes[mesid]').getAttribute('mesid') : null; return id == null ? null : { id: +id, msg: ctx().chat[id] }; };
+  const msgOf = el => { const mes = el && el.closest ? el.closest('.mes[mesid]') : null; const id = mes ? mes.getAttribute('mesid') : null; return id == null ? null : { id: +id, msg: ctx().chat[id] }; };
   const BLOCKS = 'p,li,blockquote,h1,h2,h3,h4';
+  const SKIP = '.wx-fn,.wx-n,code,pre,.tm-un,script,style,textarea';
+  const QCH = /[\s“”"「」『』]/g;
   function sceneCache(root) {
     const m = msgOf(root);
-    if (!m || !m.msg) return null;
+    if (!m || !m.msg || typeof m.msg.mes !== 'string') return null;
     let c = evCache.get(root);
     if (!c || c.mes !== m.msg.mes) {
-      const sp = D.splitMessage(m.msg.mes);
-      const han = (sp.body.match(HAN_RE) || []).length;
-      c = { mes: m.msg.mes, full: sp.body, han: han >= 8 && han > sp.body.replace(/\s/g, '').length * 0.3, paras: sp.body.split(/\n+/).map(s => s.trim()).filter(Boolean), quotes: D.quotesOf(sp.body), blocks: null, at: 0 };
+      const body = D.splitMessage(m.msg.mes).body;
+      const han = (body.match(HAN_RE) || []).length;
+      const paras = [];
+      body.replace(/[^\n]+/g, (line, at) => { if (line.trim()) paras.push({ text: line.trim(), at }); return line; });
+      c = { mes: m.msg.mes, full: body, han: han >= 8 && han > body.replace(/\s/g, '').length * 0.3, paras, quotes: D.quotesOf(body), ko: null, at: 0, al: null };
       evCache.set(root, c);
     }
     return c;
   }
-  /** 본문 글자 하나가 놓인 문단의 원문(가능하면)과 메시지 원문 전체 */
+  /** 화면에 보이는 번역문을 글자 순서대로 모은다(각주 번호는 뺀다). 줄바꿈은 문단 경계와 <br> */
+  function koScene(root, c, force) {
+    const now = performance.now();
+    if (!force && c.ko && now - c.at < 400) return c.ko;
+    const nodes = [], qRange = new Map();
+    let text = '', lastBlock = null;
+    const w = document.createTreeWalker(root, NodeFilter.SHOW_TEXT | NodeFilter.SHOW_ELEMENT, {
+      acceptNode: n => (n.nodeType === 3 ? NodeFilter.FILTER_ACCEPT : n.matches(SKIP) ? NodeFilter.FILTER_REJECT : n.tagName === 'BR' ? NodeFilter.FILTER_ACCEPT : NodeFilter.FILTER_SKIP),
+    });
+    while (w.nextNode()) {
+      const n = w.currentNode;
+      if (n.nodeType === 1) { if (text && !text.endsWith('\n')) text += '\n'; continue; }
+      const b = n.parentElement.closest(BLOCKS) || root;
+      if (lastBlock && b !== lastBlock && text && !text.endsWith('\n')) text += '\n';
+      lastBlock = b;
+      const qel = n.parentElement.closest('q');
+      if (qel && root.contains(qel)) { const r = qRange.get(qel); if (r) r.b = text.length + n.nodeValue.length; else qRange.set(qel, { a: text.length, b: text.length + n.nodeValue.length }); }
+      nodes.push({ n, a: text.length, b: text.length + n.nodeValue.length });
+      text += n.nodeValue;
+    }
+    const clean = s => s.replace(/^[“"「『\s]+|[”"」』\s]+$/g, '');
+    let quotes = [...qRange].filter(([, r]) => text.slice(r.a, r.b).trim().length >= 2).map(([el, r]) => ({ el, a: r.a, b: r.b, text: clean(text.slice(r.a, r.b)) }));
+    if (!quotes.length) quotes = D.quotesOf(text).filter(x => x.text.length >= 2).map(x => ({ el: null, a: x.at, b: x.end, text: x.text }));
+    const lines = [];
+    text.replace(/[^\n]+/g, (line, at) => { if (line.trim()) lines.push({ text: line.trim(), a: at, b: at + line.length }); return line; });
+    c.ko = { text, nodes, quotes, lines };
+    c.at = now;
+    return c.ko;
+  }
+  /** 번역문의 대사·줄을 원문의 대사·문단에 잇는다. 번역에서 대사가 둘로 나뉘거나 따옴표 하나가 빠져도 나머지는 이어지게,
+   *  길이·위치·사전 용어·병기 한자를 보고 순서대로 맞춘다. 믿기 어려운 자리는 sure:false 로 두고 후보를 남긴다. */
+  function alignment(root) {
+    const c = sceneCache(root);
+    if (!c) return null;
+    const ko = koScene(root, c);
+    if (c.al && c.al.text === ko.text) return c.al;
+    const KL = Math.max(1, ko.text.length), ZL = Math.max(1, c.full.length);
+    const link = (A, B, tA, tB, pA, pB, nearA, nearB, sep) => {
+      if (!A.length) return [];
+      const s11 = (i, j) => D.pairScore(lex, tA(i), tB(j), pA(i), pB(j));
+      const s21 = (i, j) => (nearA(i) ? D.pairScore(lex, tA(i) + ' ' + tA(i + 1), tB(j), pA(i), pB(j)) : -1);
+      const s12 = (i, j) => (nearB(j) ? D.pairScore(lex, tA(i), tB(j) + tB(j + 1), pA(i), pB(j)) : -1);
+      const mp = B.length ? D.alignSeq(A.length, B.length, s11, s21, s12) : new Array(A.length).fill(null);
+      const equal = A.length === B.length && mp.every((x, i) => x && x.kind === '1:1' && x.j[0] === i);
+      const near = (i, x) => {
+        const mid = x ? x.j[0] : Math.round((i / Math.max(1, A.length - 1 || 1)) * (B.length - 1));
+        return [...new Set([...(x ? x.j : []), mid, mid - 1, mid + 1])].filter(j => j >= 0 && j < B.length).slice(0, 3);
+      };
+      return mp.map((x, i) => {
+        if (!x) return { j: [], orig: '', sure: false, s: 0, kind: '', cands: near(i, null) };
+        const sure = x.kind === '1:1' ? (x.s >= 0.5 || (equal && x.s >= 0.3)) : x.s >= 0.5;
+        return { j: x.j, orig: x.j.map(tB).join(sep), sure, s: x.s, kind: x.kind, cands: sure ? [] : near(i, x) };
+      });
+    };
+    const kq = ko.quotes, zq = c.quotes, kl = ko.lines, zp = c.paras;
+    const q = link(kq, zq, i => kq[i].text, j => zq[j].text, i => kq[i].a / KL, j => zq[j].at / ZL,
+      i => kq[i + 1].a - kq[i].b <= 24 && !ko.text.slice(kq[i].b, kq[i + 1].a).includes('\n'),
+      j => zq[j + 1].at - zq[j].end <= 16 && !c.full.slice(zq[j].end, zq[j + 1].at).includes('\n'), ' ');
+    const l = link(kl, zp, i => kl[i].text, j => zp[j].text, i => kl[i].a / KL, j => zp[j].at / ZL, () => true, () => true, '\n');
+    c.al = { text: ko.text, q, l };
+    return c.al;
+  }
+  /** 화면의 한 지점(글자 노드·오프셋)이 모은 번역문의 몇 번째 글자인지 */
+  function offsetOf(root, c, node, off) {
+    const at = k => {
+      if (node.nodeType === 3) { const e = k.nodes.find(x => x.n === node); return e ? e.a + Math.min(off || 0, node.nodeValue.length) : null; }
+      const child = node.childNodes[off] || null;
+      if (child) { const e = k.nodes.find(x => x.n === child || child.contains(x.n) || (child.compareDocumentPosition(x.n) & Node.DOCUMENT_POSITION_FOLLOWING)); if (e) return e.a; }
+      const inside = k.nodes.filter(x => node.contains(x.n));
+      return inside.length ? inside[inside.length - 1].b : null;
+    };
+    let v = at(c.ko || koScene(root, c));
+    if (v == null) v = at(koScene(root, c, true));
+    return v;
+  }
+  /** 원문 문단에서 대사(따옴표 안)를 뺀 지문 부분 */
+  const narrOf = para => { let s = String(para || ''); for (const q of D.quotesOf(s).slice().sort((x, y) => y.at - x.at)) s = s.slice(0, q.at) + ' ' + s.slice(q.end); return s.replace(/[“”"「」『』]/g, ' ').trim(); };
+  /** 본문 글자 하나가 놓인 대사·문단의 원문(확실할 때만)과 메시지 원문 전체. 자동 각주와 드래그가 같이 쓴다 */
   function evidence(root, node) {
     const c = sceneCache(root);
     if (!c) return null;
-    let para = '';
-    if (c.han && node) {
-      const now = performance.now();
-      if (!c.blocks || now - c.at > 400) { c.blocks = [...root.querySelectorAll(BLOCKS)].filter(b => b.textContent.trim() && !b.closest('.wx-fn')); c.at = now; }
-      if (c.blocks.length === c.paras.length) {
-        const b = (node.nodeType === 1 ? node : node.parentElement).closest(BLOCKS);
-        const i = c.blocks.indexOf(b);
-        if (i >= 0) para = c.paras[i];
+    const out = { full: c.full, han: c.han, para: '', quote: '' };
+    if (!c.han || !node) return out;
+    try {
+      const al = alignment(root);
+      const off = offsetOf(root, c, node, 0);
+      if (off == null) return out;
+      const ko = c.ko;
+      const qi = ko.quotes.findIndex(x => off >= x.a && off < x.b);
+      if (qi >= 0 && al.q[qi] && al.q[qi].sure) out.quote = al.q[qi].orig;
+      const li = ko.lines.findIndex(x => off >= x.a && off <= x.b);
+      if (li >= 0 && al.l[li] && al.l[li].sure) out.para = al.l[li].orig;
+      // 지문(대사 밖)의 글자라면 그 문단 원문에서 대사를 뺀 지문 부분을 먼저 본다
+      if (qi < 0 && out.para) out.quote = narrOf(out.para);
+    } catch (e) { console.warn('[삼국지 독해] 원문 대조 실패', e); }
+    return out;
+  }
+  /** 드래그로 고른 범위에 대응하는 원문을 찾는다.
+   *  → { id, han, full, quote(그 대사의 원문), para(그 문단의 원문), seg(풀이에 쓸 원문 구간), sure, whole(대사 전체를 골랐는가), inQuote, koQuote, cands[] } */
+  function selectionInfo(range) {
+    try {
+      const n0 = range.startContainer, e0 = n0.nodeType === 1 ? n0 : n0.parentElement;
+      const root = e0 && e0.closest ? e0.closest('#chat .mes_text') : null;
+      const m = root && msgOf(root), c = root && sceneCache(root);
+      if (!m || !c) return null;
+      const base = { id: m.id, han: c.han, full: c.full, quote: '', para: '', seg: '', sure: false, whole: false, inQuote: false, koQuote: '', cands: [] };
+      const al = alignment(root);
+      const a = offsetOf(root, c, n0, range.startOffset);
+      let b = offsetOf(root, c, range.endContainer, range.endOffset);
+      if (a == null) return base;
+      if (b == null || b <= a) b = a + 1;
+      const ko = c.ko;
+      const qi = ko.quotes.map((x, i) => i).filter(i => ko.quotes[i].a < b && ko.quotes[i].b > a);
+      const li = ko.lines.map((x, i) => i).filter(i => ko.lines[i].a < b && ko.lines[i].b > a);
+      const inQuote = qi.length === 1 && a >= ko.quotes[qi[0]].a - 1 && b <= ko.quotes[qi[0]].b + 1;
+      const kq = inQuote ? ko.quotes[qi[0]] : null, aq = inQuote ? al.q[qi[0]] : null;
+      const picked = ko.text.slice(a, b).replace(QCH, '').length;
+      const lineOrig = c.han && li.length && li.length <= 4 && li.every(i => al.l[i] && al.l[i].sure) ? [...new Set(li.flatMap(i => al.l[i].j))].map(j => c.paras[j].text).join('\n') : '';
+      const quote = c.han && aq && aq.sure ? aq.orig : '';
+      const seg = inQuote ? quote : lineOrig;
+      let cands = [];
+      if (c.han && !seg) {
+        if (inQuote && aq) cands = aq.cands.map(j => c.quotes[j].text);
+        else if (li.length && al.l[li[0]]) cands = (al.l[li[0]].sure ? al.l[li[0]].j : al.l[li[0]].cands).map(j => c.paras[j].text);
       }
-    }
-    return { full: c.full, han: c.han, para };
+      // after: 고른 글 바로 뒤의 글자 (‘관도(官道)’처럼 옆에 적힌 한자를 확인하는 데 쓴다)
+      return { ...base, quote, para: lineOrig, seg, sure: !!seg, whole: !!kq && picked >= kq.text.replace(QCH, '').length * 0.85, inQuote, koQuote: kq ? kq.text : '', cands, after: ko.text.slice(b, b + 14).split('\n')[0],
+        partial: !!(aq && aq.kind === '2:1'), narr: !qi.length && lineOrig ? narrOf(lineOrig) : '' };
+    } catch (e) { console.warn('[삼국지 독해] 선택 범위의 원문 찾기 실패', e); return null; }
+  }
+  /** 고른 글이 낱말인지 문장(짧은 대사 포함)인지. 글자 수가 아니라 생김새로 가른다 */
+  function selectionKind(text, info) {
+    const t = String(text || '').trim();
+    if (t.length > 20) return 'sentence';
+    const words = t.replace(/[“”"「」『』'‘’]/g, ' ').trim().split(/\s+/).filter(Boolean);
+    if (/[.!?…。！？]/.test(t) && (words.length >= 2 || t.length >= 6)) return 'sentence';
+    if (info && info.whole && words.length >= 2) return 'sentence';
+    const last = (words[words.length - 1] || '').replace(/[^가-힣]/g, '');
+    if (words.length >= 2 && /(다|요|까|라|자|지|네|군|구나|오|소|죠|냐|니|어|아|게|세|마|렴|걸|데|군요|라고)$/.test(last)) return 'sentence';
+    return 'word';
   }
 
   /* ───────── 대사 각주 ───────── */
-  const SKIP = '.wx-fn,.wx-n,code,pre,.tm-un,script,style,textarea';
   const mkSup = () => { const s = document.createElement('sup'); s.className = 'tm-un'; s.setAttribute('role', 'button'); s.tabIndex = 0; return s; };
   const setSup = (s, i, text) => {
     if (s.dataset.u !== String(i)) { s.dataset.u = String(i); s.dataset.n = `[${i + 1}]`; s.setAttribute('aria-label', `대사 ${i + 1} 풀이`); }
@@ -114,32 +245,17 @@ export function initSamguk(api, D, M, pack, lex) {
   const closePanel = () => panel.classList.remove('show');
   panel.querySelector('.tm-px').onclick = closePanel;
 
-  const connName = () => {
-    if (!CFG.PROFILE) return '현재 채팅 연결(본 모델)';
-    const p = api.profiles().find(x => x.id === CFG.PROFILE);
-    return p ? `연결 프로필 ‘${p.name || p.id}’` : '선택한 프로필(찾을 수 없음)';
-  };
-  /** 분석용 프로필을 고르지 않았으면, 본 모델로 보내기 전에 한 번 묻는다 */
-  function gate(box) {
-    if (CFG.PROFILE || CFG.MAIN_OK) return Promise.resolve(true);
-    return new Promise(resolve => {
-      box.innerHTML = '<div class="tm-gate"><b>분석용 연결 프로필이 지정되지 않았어요.</b><br>지금 실행하면 <b>현재 채팅 연결(본 모델)</b>로 요청합니다. 설정 › 모델에서 저렴한 프로필을 고르면 그 프로필로만 요청해요.' +
-        '<div class="tm-acts"><button type="button" class="tm-btn" data-g="once">이번만 실행</button><button type="button" class="tm-btn tm-ghost" data-g="always">앞으로 묻지 않기</button><button type="button" class="tm-btn tm-ghost" data-g="no">취소</button></div></div>';
-      box.onclick = e => {
-        const b = e.target.closest('[data-g]');
-        if (!b) return;
-        box.onclick = null;
-        if (b.dataset.g === 'always') { CFG.MAIN_OK = true; api.saveCfg(); }
-        if (b.dataset.g === 'no') box.innerHTML = '';
-        resolve(b.dataset.g !== 'no');
-      };
-    });
-  }
-  async function callModel(sys, prompt, maxTokens) {
-    const reply = await api.ask(sys, prompt, { maxTokens });
-    const s = String(reply || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').trim();
-    if (!s) throw new Error('빈 응답');
-    return s;
+  /* ───────── 모델 호출 (연결 확인 → 요청 → 실패 안내) ───────── */
+  const connName = conn => api.connLabel(conn ? conn.profile : CFG.PROFILE);
+  let ownCalls = 0; // 이 확장이 보낸 분석 요청은 ‘마지막 RP 요청’으로 잡지 않는다
+  async function callModel(sys, prompt, maxTokens, conn) {
+    ownCalls++;
+    try {
+      const reply = await api.ask(sys, prompt, { maxTokens, profile: conn ? conn.profile : CFG.PROFILE });
+      const s = String(reply || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').trim();
+      if (!s) throw new Error('빈 응답');
+      return s;
+    } finally { ownCalls--; }
   }
   function readJson(reply) {
     const s = String(reply || '').replace(/^```(?:json)?/i, '').replace(/```\s*$/, '').trim();
@@ -148,7 +264,53 @@ export function initSamguk(api, D, M, pack, lex) {
     try { const d = api.parse(s, '{', '}', {}); if (d && typeof d === 'object') return d; } catch {}
     return null;
   }
-  const failBox = (box, err) => { box.innerHTML = `<div class="tm-err">실패 · ${H(api.failReason(err))}<br><small>사용한 연결: ${H(connName())}. 다른 모델로 대신 보내지 않았어요.</small></div>`; };
+  /** 실패 안내: 원인, 사용한 연결, 그리고 그 자리에서 최대 토큰을 바꿔 다시 시도하는 칸 */
+  function failHtml(err, conn, withRetry) {
+    const f = api.failInfo(err);
+    return `<div class="tm-err">실패 · ${H(f.text)}` + (f.raw ? `<small class="tm-raw">${H(short(f.raw, 260))}</small>` : '') +
+      `<small>사용한 연결: ${H(connName(conn))}. 다른 모델로 대신 보내지 않았어요.</small>` +
+      (withRetry ? `<div class="tm-tok"><label>응답 최대 토큰 <input type="number" inputmode="numeric" min="256" max="200000" value="${f.limit || CFG.MAX_TOKENS || ''}" placeholder="자동"></label><button type="button" class="tm-btn" data-tok="1">저장하고 다시 시도</button></div><small>${H(f.hint)}</small>` : '') + '</div>';
+  }
+  function failBox(box, err, conn, retry) {
+    box.innerHTML = failHtml(err, conn, !!retry);
+    const b = retry && box.querySelector('[data-tok]');
+    if (b) b.onclick = () => { const v = parseInt(box.querySelector('.tm-tok input').value, 10); api.setMaxTokens(Number.isFinite(v) && v > 0 ? v : 0); retry(); };
+  }
+
+  /* ───────── 결과를 붙일 자리: 요청을 시작한 채팅·메시지·스와이프 ───────── */
+  function bindOf(id) {
+    const msg = (ctx().chat || [])[id];
+    return msg && typeof msg.mes === 'string' ? { chatId: chatIdNow(), id, msg, swipe: msg.swipe_id ?? 0, mes: msg.mes } : null;
+  }
+  /** 그 채팅의 그 메시지가 지금도 같은 자리에 있는가 (다른 채팅으로 옮겼으면 거짓) */
+  const bindLive = b => !!b && chatIdNow() === b.chatId && (ctx().chat || [])[b.id] === b.msg;
+  const memo = new Map(); // 채팅|메시지|열쇠 → 결과. 응답이 왔을 때 다른 채팅에 있어도 요청한 채팅의 것으로 기억한다
+  const mkey = (b, key) => b.chatId + '\u0001' + b.id + '\u0001' + key;
+  function cacheGet(b, key) {
+    if (!b) return null;
+    const k = mkey(b, key);
+    if (memo.has(k)) return memo.get(k);
+    const box = b.msg.extra && b.msg.extra.tm_samguk;
+    return (box && box[key]) || null;
+  }
+  function cacheSet(b, key, val) {
+    if (!b) return false;
+    memo.set(mkey(b, key), val);
+    if (!bindLive(b)) return false; // 지금 열린 채팅의 메시지에는 쓰지 않는다
+    try {
+      const m = b.msg;
+      m.extra = m.extra || {};
+      const box = m.extra.tm_samguk = m.extra.tm_samguk || {};
+      const keys = Object.keys(box);
+      if (keys.length >= 16 && !(key in box)) delete box[keys[0]];
+      box[key] = val;
+      const c = ctx();
+      (c.saveChatDebounced || c.saveChat || (() => {})).call(c);
+      return true;
+    } catch (e) { console.warn('[삼국지 독해] 풀이 저장 실패', e); return false; }
+  }
+  /** 기다리는 동안 창을 닫았거나 다른 것을 열었으면 화면은 건드리지 않는다 */
+  const claim = box => { const t = {}; box._tm = t; return () => box._tm === t && box.isConnected; };
 
   /* ───────── 장면 자료 모으기 ───────── */
   const originalOf = m => (m && typeof m.mes === 'string' ? m.mes : '');
@@ -172,22 +334,36 @@ export function initSamguk(api, D, M, pack, lex) {
       Object.assign(T, { year: s.t.year, month: s.t.month, season: s.t.season, eraKo: s.t.eraKo || '', seat: s.t.seat || '', src: s.t.src, alts: s.t.alts });
       if (atlas && T.seat) { const l = atlas.geo.locateHan(T.seat) || atlas.geo.locate(T.seat); if (l) { T.here = l.areas[0]; T.hereCity = l.city || null; } }
     }
-    // 로그에 ‘○○ 전투 뒤’ 같은 단서가 있으면 그 사건 뒤의 형세를 고른다 (단서가 없으면 같은 계절의 사건은 반영하지 않음)
+    // ‘○○ 전투 뒤’처럼 사건과 때 표현이 직접 이어진 단서가 있으면 그 사건 뒤의 형세를 고른다.
+    // 연도·계절만 있는 장면은 같은 계절의 사건을 미리 반영하지 않는다. 단서는 이 메시지와, 같은 계절인 앞 메시지에서만 찾는다(뒤 메시지는 보지 않음).
     let clue = null;
     if (atlas && T.year) {
       try {
-        const chat = ctx().chat || [], m = chat[id];
-        const txt = [s ? s.status : '', m ? D.splitMessage(originalOf(m)).body : '', (m && m.extra && m.extra.display_text) || ''].join('\n');
-        clue = atlas.clueFor(atlas.fold('history', T), txt);
-        if (clue && clue.after) T.anchor = clue.ev.id;
+        const view = atlas.fold('history', T);
+        if (view.maybe.length) {
+          const chat = ctx().chat || [];
+          const same = t => t.year === T.year && (t.season || null) === (T.season || null) && (t.month || null) === (T.month || null);
+          for (let i = Math.min(id, chat.length - 1), n = 0; i >= 0 && n < 12; i--, n++) {
+            const m = chat[i];
+            if (!m || m.is_system || typeof m.mes !== 'string') continue;
+            const sp = D.splitMessage(m.mes);
+            if (sp.status) { const t = D.readTime(pack, sp.status, ''); if (t && t.year && !same(t)) break; }
+            const shown = String((m.extra && m.extra.display_text) || '').replace(/<[^>]+>/g, ' ');
+            const c = atlas.clueFor(view, [sp.status, sp.body, shown].join('\n'), lex);
+            if (c && c.after) { clue = { ...c, from: i }; break; }
+            if (c && !clue) clue = { ...c, from: i };
+          }
+          if (clue && clue.after) T.anchor = clue.ev.id;
+        }
       } catch (e) { console.warn('[삼국지 형세도]', e); }
     }
     return { T, status: s ? s.status : '', from: s ? s.from : -1, clue };
   }
-  /** 장면에 실제로 닿는 정책·책략 자료만 고른다 (인물·지명처럼 흔한 말만 겹친 자료는 뺀다) */
+  /** 글에 직접 나온 정책·책략 자료만 고른다. 정책 이름이나 그 정책만의 말이 있어야 하고, 인물·지명·물자처럼 흔한 말만 겹친 자료는 뺀다 */
   function topicPolicies(text) {
     if (!atlas) return [];
     const t = String(text || '');
+    if (!t.trim()) return [];
     return atlas.policies.filter(p => {
       const kws = p.keywords || [], title = kws[0] || '';
       return kws.some((k, i) => {
@@ -212,10 +388,12 @@ export function initSamguk(api, D, M, pack, lex) {
     return keys.slice(0, limit).map(k => { const [, h, m, n] = api.term(k); return `- ${k}${h ? `(${h})` : ''}: ${m}${n ? ' / ' + short(n, noteLen) : ''}`; });
   }
   const TRACK_KO = { classical: '고전', history: '정사', romance: '연의' };
-  const arr = x => (Array.isArray(x) ? x : x ? [x] : []);
-  function policyDigest(ps) {
-    return ps.slice(0, 3).map(p => `[정책자료 id=${p.id}] ${p.title}\n 쉬운 뜻: ${short(p.reader_meaning, 220)}\n` + arr(p.versions).map(v =>
-      ` · ${TRACK_KO[v.track] || v.track}(${short(v.status, 40)}): 상황 ${short(v.setting, 140)} / 목표 ${short(v.goal, 120)} / 입안 ${arr(v.proposers).join(', ') || '기록 없음'} / 결정 ${arr(v.decision_makers).join(', ') || '기록 없음'} / 실행 ${arr(v.implementers).join(', ') || '기록 없음'} / 결과 ${short(v.outcome || '기록 없음', 120)} / 영향 ${short(v.effect, 140)}`).join('\n')).join('\n');
+  function policyDigest(ps, full) {
+    const n = full ? 400 : 140;
+    return ps.slice(0, 3).map(p => `[정책자료 id=${p.id}] ${p.title}\n 쉬운 뜻: ${short(p.reader_meaning, 260)}\n` + arr(p.versions).map(v =>
+      ` · ${TRACK_KO[v.track] || v.track}(${short(v.status, 40)}): 상황 ${short(v.setting, n)} / 목표 ${short(v.goal, n)} / 입안 ${arr(v.proposers).join(', ') || '기록 없음'} / 결정 ${arr(v.decision_makers).join(', ') || '기록 없음'} / 실행 ${arr(v.implementers).join(', ') || '기록 없음'}` +
+      (full ? ` / 비용·부담 ${arr(v.costs).map(c => c.text || '').join(' ') || '기록 없음'} / 이익 ${arr(v.beneficiaries).join(', ') || '기록 없음'}` : '') +
+      ` / 결과 ${short(v.outcome || '기록 없음', n)} / 영향 ${short(v.effect, n)}` + (full ? ` / 출전 ${arr(v.sources).map(s => (s.title || '') + (s.locator ? ' — ' + s.locator : '')).join('; ') || '없음'}` : '')).join('\n')).join('\n');
   }
   function situation(T) {
     if (!atlas || !T.year || !T.here) return '';
@@ -244,57 +422,173 @@ export function initSamguk(api, D, M, pack, lex) {
     for (let i = id + 1; i < chat.length && after.length < Mx; i++) if (ok(chat[i])) after.push(i);
     return [...before, id, ...after].map(i => ({ id: i, focus: i === id, name: chat[i].name || (chat[i].is_user ? '사용자' : '상대'), body: D.splitMessage(originalOf(chat[i])).body }));
   }
+  /** 해설에 들어가는 글이 한 글자라도 달라지면 달라지는 서명 (같은 글자 수로 고친 경우도 가려낸다) */
+  const sceneSig = parts => parts.map(p => p.id + ':' + D.hash53(p.body)).join(',');
+  const sceneText = parts => parts.map((p, i) => `〈메시지 ${i + 1}/${parts.length}${p.focus ? ' · 독자가 읽는 메시지' : ''} · ${p.name}〉\n${p.body}`).join('\n\n');
+  const readRange = parts => { const at = parts.findIndex(p => p.focus); return { prev: at, next: parts.length - 1 - at }; };
 
   /* ───────── 쉬운 풀이 (고른 대목만 보냄) ───────── */
-  const memo = new Map();
-  const cacheGet = (id, key) => { const k = id + '|' + key; if (memo.has(k)) return memo.get(k); const m = ctx().chat[id]; const v = m && m.extra && m.extra.tm_samguk && m.extra.tm_samguk[key]; return v || null; };
-  const cacheSet = (id, key, val) => {
-    memo.set(id + '|' + key, val);
+  const paraHtml = out => `<div class="tm-para">${H(out)}</div>`;
+  const paraKey = (ko, orig) => 'p:' + D.hash53(ko + '\u0001' + (orig || ''));
+  /** 고른 대목을 쉬운 한국어로 다시 쓰라는 요청문. 원문 구간을 짚었으면 뜻을 확인하는 근거로 함께 보낸다 */
+  function paraPrompt(src) {
+    const terms = termDigest([src.orig || '', src.ko], 6, 70);
+    return '아래 [고른 글]을 어린 독자도 이해할 수 있는 한국어로 다시 써라.\n' +
+      '- 고른 글만 다룬다. 앞뒤 사정을 지어내지 않는다.\n' +
+      '- 대사라면 누가 누구에게 무엇을 요구하거나 불평하는지 그대로 살린다. 말하는 사람의 처지를 다른 것으로 바꾸지 않는다(예: 군사들을 먹일 군량 걱정을 자기 가족의 생계 걱정으로 바꾸면 안 된다).\n' +
+      '- 옛말·비유·고사·관직 이름은 쉬운 말로 푼다. 자·별호는 본명을 함께 적는다.\n' +
+      '- 대사는 큰따옴표 안에 말하듯이, 지문은 지문처럼 쓴다. 해설이나 머리말을 덧붙이지 않는다.\n' +
+      (src.orig ? '- 번역문과 원문의 뜻이 어긋나면 원문을 따른다. 같은 소리의 낱말(예: 관도 = 官渡 나루 이름 / 官道 큰길)은 원문 한자로 가린다.\n' : '') +
+      (terms.length ? '\n[참고 사전]\n' + terms.join('\n') + '\n' : '') +
+      (src.orig ? (src.part ? '\n[고른 글이 들어 있는 원문 — 뜻을 확인하는 데만 쓰고, 고른 글에 없는 부분은 풀이에 넣지 않는다]\n' : '\n[고른 글의 원문]\n') + src.orig + '\n' : '') +
+      '\n[고른 글]\n' + src.ko;
+  }
+  async function paraphrase(src, box, force) {
+    const b = src.id != null ? bindOf(src.id) : null;
+    const key = paraKey(src.ko, src.orig);
+    const hit = !force && cacheGet(b, key);
+    if (hit) { box.innerHTML = paraHtml(hit); return; }
+    const conn = await api.ensureConn({ title: '쉬운 풀이', what: '고른 대목만 보내 쉬운 한국어로 다시 씁니다.' });
+    if (!conn.ok) return;
+    const mine = claim(box);
+    box.innerHTML = `<div class="tm-wait">쉬운 말로 풀어 쓰는 중… <small>${H(connName(conn))}</small></div>`;
     try {
-      const m = ctx().chat[id];
-      if (!m) return;
-      m.extra = m.extra || {};
-      const box = m.extra.tm_samguk = m.extra.tm_samguk || {};
-      const keys = Object.keys(box);
-      if (keys.length > 12) delete box[keys[0]];
-      box[key] = val;
-      const c = ctx();
-      (c.saveChatDebounced || c.saveChat || (() => {})).call(c);
-    } catch (e) { console.warn('[삼국지 형세도] 풀이 저장 실패', e); }
-  };
-  const hash = s => { let h = 0; for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) | 0; return (h >>> 0).toString(36); };
-  async function paraphrase(text, orig, box, id) {
-    const key = 'p:' + hash(text);
-    const hit = id != null && cacheGet(id, key);
-    if (hit) { box.innerHTML = `<div class="tm-para">${H(hit)}</div>`; return; }
-    if (!(await gate(box))) return;
-    box.innerHTML = `<div class="tm-wait">쉬운 말로 풀어 쓰는 중… <small>${H(connName())}</small></div>`;
+      const out = await callModel(SYS_READ, paraPrompt(src), 3000, conn);
+      cacheSet(b, key, out);
+      if (mine()) box.innerHTML = paraHtml(out);
+    } catch (err) { if (mine()) failBox(box, err, conn, () => paraphrase(src, box, true)); }
+  }
+
+  /* ───────── 정책·책략 자료 보여 주기 ───────── */
+  const srcHtml = list => arr(list).filter(Boolean).map(s => `<span class="tm-src">${s.url ? `<a href="${H(s.url)}" target="_blank" rel="noopener noreferrer">${H(s.title || '출전')}</a>` : H(s.title || '')}${s.locator ? ` <small>${H(short(s.locator, 80))}</small>` : ''}</span>`).join('');
+  const kvRow = (k, v) => (v ? `<div class="tm-kv"><span>${k}</span><div>${v}</div></div>` : '');
+  /** 내장 자료 한 건: 쉬운 뜻 → 기록별(고전·정사·연의) 상황·목표·입안·채택·실행·대가·결과·출전. 모델을 부르지 않는다 */
+  function policyHtml(p, withScene) {
+    const names = x => arr(x).map(H).join('<br>');
+    return `<div class="tm-pol"><div class="tm-polt">${H(p.title)} <small class="tm-badge">내장 자료</small></div><div class="tm-polm">${H(p.reader_meaning || '')}</div>` + arr(p.versions).map((v, i) =>
+      `<details class="tm-ver"${i === 0 ? ' open' : ''}><summary><b>${H(TRACK_KO[v.track] || v.track)}</b> <small>${H(v.status || '')}</small></summary>` +
+      kvRow('상황', H(v.setting || '')) + kvRow('목표', H(v.goal || '')) + kvRow('입안', names(v.proposers) || '<i>기록 없음</i>') + kvRow('채택', names(v.decision_makers) || '<i>기록 없음</i>') +
+      kvRow('실행', names(v.implementers) || '<i>기록 없음</i>') + kvRow('비용·부담', arr(v.costs).map(c => H((c.type ? c.type + ': ' : '') + (c.text || ''))).join('<br>')) +
+      kvRow('이익', names(v.beneficiaries)) + kvRow('결과', H(v.outcome || '') || '<i>시행·성패 기록 없음</i>') + kvRow('달라진 형세', H(v.effect || '')) + kvRow('근거', srcHtml(v.sources)) + '</details>').join('') +
+      (withScene ? `<div class="tm-polnote">위 내용은 원전의 기록입니다. 이 장면에서 누가 어디까지 진행했는지는 내장 자료만으로는 알 수 없어요.</div><div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-act="plan-scene" data-pid="${H(p.id)}">이 장면에서의 의미 분석 (모델 1회)</button></div><div class="tm-out" data-out="scene" data-pid="${H(p.id)}"></div>` : '') + '</div>';
+  }
+  const STAGES = ['인용', '구상', '제안', '채택', '실행', '결과'];
+  const stageOf = s => STAGES.find(x => String(s || '').includes(x)) || '';
+  /** 모델이 짚은 방안에 대응하는 내장 자료. 그 방안의 이름·근거 구절에 그 정책만의 말이 있을 때만 잇는다
+   *  (인물 이름이나 ‘소금’ 같은 소재가 겹치는 것만으로는 같은 책략으로 보지 않는다) */
+  function planPolicies(pl) {
+    const local = topicPolicies([pl.name, pl.quote].filter(Boolean).join(' '));
+    const byId = pl.id && atlas ? atlas.policies.find(p => p.id === pl.id) : null;
+    return byId && local.includes(byId) ? [byId, ...local.filter(p => p !== byId)].slice(0, 2) : local.slice(0, 2);
+  }
+  function analysisHtml(d, meta) {
+    const plans = arr(d && d.plans).filter(x => x && (x.name || x.what));
+    if (!plans.length) return `<div class="tm-note">${H((d && (d.none || d.x)) || '이 대목에서 분석할 정책·책략·거래 방안을 찾지 못했어요.')}</div>`;
+    const kv = (k, v) => kvRow(k, v ? H(v) : '');
+    let h = '';
+    plans.forEach(pl => {
+      const st = stageOf(pl.stage), at = STAGES.indexOf(st);
+      const done = at >= STAGES.indexOf('실행');
+      h += `<div class="tm-ana"><div class="tm-anat"><b>${H(pl.name || '방안')}</b>${st ? `<em>${st} 단계</em>` : ''}${pl.who ? `<small>${H(pl.who)}${pl.to ? ' → ' + H(pl.to) : ''}</small>` : ''}</div>` +
+        '<h5>① 내용과 작동 방식</h5>' + kv('무엇을', pl.what) + kv('어떻게', pl.how) +
+        '<h5>② 목표와 이해관계</h5>' + kv('목표', pl.goal) + kv('왜 지금', pl.why_now) + kv('이익', pl.gain) + kv('손해', pl.lose) +
+        '<h5>③ 실행 조건과 대가</h5>' + kv('승인·협력', pl.approval) + kv('맡을 사람', pl.people) + kv('드는 것', pl.resources) + kv('수량', pl.estimate) + kv('부담하는 쪽', pl.bearer) +
+        kvRow('어긋날 조건', arr(pl.fail_if).filter(Boolean).map(x => '· ' + H(x)).join('<br>')) +
+        '<h5>④ 정사·연의의 전례와 결과</h5>';
+      const pre = arr(pl.precedents).filter(x => x && (x.title || x.process || x.result));
+      if (!pre.length && !meta.policy) h += '<div class="tm-none">이 방안에 바로 대응하는 전례는 짚지 못했어요.</div>';
+      pre.forEach(x => {
+        const mem = !/자료/.test(x.from || '');
+        h += `<div class="tm-pre"><div class="tm-pret"><em>${H(x.kind || '전례')}</em>${x.track ? `<i>${H(x.track)}</i>` : ''}<b>${H(x.title || '')}</b></div>` +
+          kv('입안', x.planner) + kv('채택', x.adopter) + kv('실행', x.executor) + kv('과정', x.process) + kv('성패', x.result) + kv('달라진 형세', x.changes) + kv('출전', x.source) +
+          `<small class="tm-from">${mem ? '모델이 기억으로 적은 전례예요. 권·회차는 원전에서 직접 확인이 필요합니다.' : '자료집의 기록을 바탕으로 정리했어요.'} 여기 적힌 결과는 원전에서 벌어진 일이고, 작중 결과가 아닙니다.</small></div>`;
+      });
+      if (meta.policy) h += policyHtml(meta.policy, false);
+      h += '<h5>⑤ 현재 장면의 단계</h5><div class="tm-stage">' + STAGES.map((s, i) => `<span class="${i === at ? 'on' : i < at ? 'past' : ''}">${s}</span>`).join('') + '</div>' +
+        (pl.stage_note ? `<p class="tm-p">${H(pl.stage_note)}</p>` : '') +
+        (pl.expected ? `<div class="tm-exp"><b>${done ? '작중에서 벌어진 일' : '예상 효과 (작중에서는 아직 실행 전)'}</b>${H(pl.expected)}</div>` : '') + '</div>';
+    });
+    h += `<div class="tm-foot">읽은 범위: 이 메시지 원문 전체${meta.prev || meta.next ? ` + 앞 ${meta.prev}개 · 뒤 ${meta.next}개` : ''} (상태창·선택지·이미지 호출 제외)${meta.policy ? ' + 내장 자료' : ''} · ${H(meta.conn || '')}<br>분석은 장면을 이해하기 위한 것입니다. 실제로 어떻게 할지는 플레이어가 정합니다.</div>`;
+    return h;
+  }
+  /** 방안 하나(또는 고른 대목의 방안)를 모델로 분석한다. 내장 자료가 없으면 먼저 한 번 묻는다 */
+  async function analyzePlan(target, box, opt = {}) {
+    if (!cur) return;
+    const id = cur.id, b = bindOf(id), pol = target.policy || null;
+    const parts = b ? sceneParts(id) : [];
+    if (!b || !parts.some(p => p.body.trim())) { box.innerHTML = '<div class="tm-err">이 메시지의 원문을 찾지 못했어요.</div>'; return; }
+    const key = 's:' + D.hash53([b.swipe, target.name || '', target.quote || '', target.ko || '', target.orig || '', pol ? pol.id : '', sceneSig(parts)].join('\u0001'));
+    const range = readRange(parts);
+    const draw = (d, conn) => {
+      box.innerHTML = analysisHtml(d, { policy: pol, ...range, conn }) + '<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-redo="1">다시 분석</button></div>';
+      box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, { ...opt, force: true });
+    };
+    const hit = !opt.force && cacheGet(b, key);
+    if (hit) { draw(hit.d, hit.conn); return; }
+    const conn = await api.ensureConn({
+      title: '책략 분석', always: !pol && !opt.force,
+      headline: pol ? '' : '이 방안은 내장 자료에 없습니다.',
+      question: name => (pol ? `${name}(으)로 이 장면에서의 의미를 분석할까요?` : `${name}(으)로 분석할까요?`),
+      what: '이 메시지의 원문과 고른 방안을 보내 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.',
+      go: '분석',
+    });
+    if (!conn.ok) {
+      box.innerHTML = '<div class="tm-note">분석을 취소했어요. 모델을 부르지 않았습니다. <button type="button" class="tm-link" data-redo="1">다시 묻기</button></div>';
+      box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, opt);
+      return;
+    }
+    const mine = claim(box);
+    box.innerHTML = `<div class="tm-wait">방안을 분석하는 중… <small>${H(connName(conn))}</small></div>`;
     try {
-      const terms = termDigest([orig || '', text], 6, 70);
-      const prompt = '아래 [고른 글]을 어린 독자도 이해할 수 있는 한국어로 다시 써라.\n' +
-        '- 고른 글만 다룬다. 앞뒤 사정을 지어내지 않는다.\n' +
-        '- 대사라면 누가 누구에게 무엇을 요구하거나 불평하는지 그대로 살린다. 말하는 사람의 처지를 다른 것으로 바꾸지 않는다(예: 군사들을 먹일 군량 걱정을 자기 가족의 생계 걱정으로 바꾸면 안 된다).\n' +
-        '- 옛말·비유·고사·관직 이름은 쉬운 말로 푼다. 자·별호는 본명을 함께 적는다.\n' +
-        '- 대사는 큰따옴표 안에 말하듯이, 지문은 지문처럼 쓴다. 해설이나 머리말을 덧붙이지 않는다.\n' +
-        (terms.length ? '\n[참고 사전]\n' + terms.join('\n') + '\n' : '') +
-        (orig ? '\n[고른 글의 원문]\n' + orig + '\n' : '') + '\n[고른 글]\n' + text;
-      const out = await callModel(SYS_READ, prompt, 3000);
-      if (id != null) cacheSet(id, key, out);
-      box.innerHTML = `<div class="tm-para">${H(out)}</div>`;
-    } catch (err) { failBox(box, err); }
+      const tf = timeFor(id);
+      const body = parts.map(p => p.body).join('\n');
+      const terms = termDigest([target.orig || '', target.quote || '', body], 10, 90);
+      const sit = situation(tf.T);
+      const named = !!(target.name || target.quote);
+      const prompt = '[장면 원문]\n' + sceneText(parts) +
+        (named ? `\n\n[분석할 방안]\n이름: ${target.name || '(이름 없음)'}${target.who ? `\n꺼낸 사람: ${target.who}` : ''}${target.quote ? `\n근거가 된 원문 구절: ${target.quote}` : ''}${target.gist ? `\n요약: ${target.gist}` : ''}` : '') +
+        (target.ko ? `\n\n[독자가 고른 대목 — 한국어 번역문]\n${target.ko}` : '') + (target.orig ? `\n[고른 대목의 원문]\n${target.orig}` : '') +
+        (tf.T.year ? `\n\n[작중 시점·장소 — 상태 정보에서 읽은 것]\n${atlas ? atlas.timeLabel(tf.T) : tf.T.year + '년'}${tf.T.seat ? ' · ' + short(tf.T.seat, 40) : ''}` : '') +
+        (terms.length ? '\n\n[참고: 사전]\n' + terms.join('\n') : '') +
+        (pol ? '\n\n[참고: 정책·책략 자료 — 원전의 기록]\n' + policyDigest([pol], true) : '') +
+        (sit ? '\n\n[참고: 정사 형세 — 작중 전개와 다를 수 있음. 본문과 어긋나면 본문을 따른다]\n' + sit : '') +
+        '\n\n' + (named ? '위 장면에 나온 [분석할 방안] 하나를 처음 읽는 독자에게 풀어 준다. plans에는 그 방안 하나만 적는다.'
+          : '독자가 고른 대목에 들어 있는 정책·책략·거래 방안을 처음 읽는 독자에게 풀어 준다. 서로 다른 방안이 둘이면 따로 적는다(최대 2개). 대목에 방안이 없으면 plans를 빈 배열로 두고 none에 그 까닭을 한 문장으로 적는다.') +
+        ' 아래 JSON만 출력한다.\n' +
+        '{"plans":[{"name":"방안 이름(짧게)","who":"꺼낸 사람","to":"누구에게(혼잣속이면 속으로)","stage":"인용|구상|제안|채택|실행|결과","stage_note":"이 장면에서 어디까지 진행됐는지 1~2문장",' +
+        '"what":"누가 누구에게 무엇을 하자고 했나","how":"그 행동이 어떤 과정을 거쳐 원하는 결과를 만드는가","goal":"무엇을 얻거나 막으려 하나","why_now":"지금 형세에서 왜 이 방법이 유리하다고 보나","gain":"이익을 보는 쪽","lose":"손해를 보는 쪽",' +
+        '"approval":"누구의 승인·협력이 필요한가","people":"어떤 능력·권한을 가진 장수·관리·상인이 맡아야 하나","resources":"필요한 병력·군량·자금·물자·수송·시간","estimate":"수량 추산 또는 계산에 필요한 정보","bearer":"비용과 위험을 실제로 지는 쪽","fail_if":["방안이 어긋날 조건"],"expected":"예상 효과 또는 작중 결과",' +
+        '"precedents":[{"kind":"같은 사건|비슷한 전례|인용한 고전","track":"정사|연의|고전","title":"사례 이름","planner":"처음 입안한 사람","adopter":"채택한 사람","executor":"실행한 장수·관리","process":"실행 과정","result":"원래 목표에 비춘 성공·실패·부분 성과","changes":"영토·병력·군량·재정·동맹·주도권이 어떻게 달라졌나","source":"권·회차","from":"자료|기억"}]}],"none":""}\n' +
+        '규칙:\n' +
+        '1. what·how — 본문에 적힌 대로 누가 누구에게 무엇을 하자는 것인지, 그리고 그 행동이 어떤 단계를 거쳐 바라는 결과로 이어지는지 차례대로 쓴다.\n' +
+        '2. goal·why_now·gain·lose — 이 수를 낸 사람이 무엇을 얻거나 막으려는지, 지금 형세에서 왜 유리하다고 보는지, 누구에게 이익이고 누구에게 손해인지 본문에서 읽히는 만큼 쓴다. 본문에서 확인되지 않으면 "이 장면에서는 확인되지 않는다"고 쓴다.\n' +
+        '3. approval·people·resources·bearer·fail_if — 누구의 승인과 협력이 있어야 하는지, 어떤 능력이나 권한을 가진 사람이 맡아야 하는지, 병력·군량·자금·물자·수송·시간이 얼마나 드는지, 비용과 위험을 실제로 지는 쪽이 누구인지, 어떤 경우에 어긋나는지 쓴다.\n' +
+        '4. estimate — 본문이나 참고 자료에 수량을 따질 근거(인원·날수·거리·값)가 있으면 가정을 밝히고 계산 과정을 보인다. 근거가 모자라면 숫자를 지어내지 말고, 무엇을 알아야 계산할 수 있는지 적는다.\n' +
+        '5. stage — 이 장면에서 실제로 어디까지 갔는지 하나만 고른다. 옛일이나 고사를 끌어온 것은 인용, 속으로만 떠올린 것은 구상, 남에게 말로 꺼낸 것은 제안, 결정할 사람이 받아들이면 채택, 손을 대기 시작했으면 실행, 결과가 나왔으면 결과. 아직 실행하지 않은 일은 expected에 예상 효과로만 쓰고 일어난 일처럼 쓰지 않는다. 성사되지 않은 거래는 성사되지 않았다고 쓴다.\n' +
+        '6. precedents — 정사·연의·고전에 대응하는 사례가 있을 때만 쓴다. [참고: 정책·책략 자료]가 있으면 그 기록을 근거로 쓰고 from을 "자료"로 한다. 자료에 없는 사례를 기억으로 적을 때는 from을 "기억"으로 하고, 권·회차를 확실히 모르면 source를 빈 문자열로 둔다(출전을 지어내지 않는다). 작중 방안이 원전의 바로 그 사건이면 kind를 "같은 사건", 닮았을 뿐이면 "비슷한 전례", 인물이 끌어온 옛글이면 "인용한 고전"으로 구별한다. 정사와 연의에서 주체나 결과가 다르면 따로 적는다. 여기 적는 결과는 원전에서 벌어진 일이며 작중 결과가 아니다. 마땅한 사례가 없으면 빈 배열.\n' +
+        '7. 인물 이름이나 소금·곡식 같은 소재가 겹친다는 것만으로 서로 다른 방안을 같은 책략으로 묶지 않는다. 선택지·상태창은 뺀 본문이다. 지명·인명은 원문 한자를 보고 구별한다.\n' +
+        '8. 독자가 방안을 이해하도록 돕는 글이다. 주인공에게 무엇을 하라고 권하지 않는다. 한국어, 쉬운 말, 반말 서술체(~다).';
+      const reply = await callModel(SYS_READ, prompt, 6000, conn);
+      const d = readJson(reply) || { plans: [], none: reply };
+      const label = connName(conn);
+      cacheSet(b, key, { d, conn: label });
+      if (mine()) draw(d, label);
+    } catch (err) { if (mine()) failBox(box, err, conn, () => analyzePlan(target, box, { ...opt, force: true })); }
+  }
+  /** [책략 분석] — 고른 대목에 직접 나온 내장 자료를 먼저 연다(모델 호출 없음). 없으면 한 번 확인한 뒤 모델로 분석한다 */
+  function showPlans(box) {
+    if (!cur) return;
+    const local = topicPolicies([cur.orig, cur.ko].join('\n'));
+    if (local.length) {
+      box.innerHTML = '<div class="tm-lab">이 대목에 나온 정책·책략 <small>· 내장 자료에서 바로 엶 (모델 호출 없음)</small></div>' + local.map(p => policyHtml(p, true)).join('') +
+        '<div class="tm-note">이 대목에 내장 자료에 없는 다른 방안(인물이 그 자리에서 낸 제안 등)도 들어 있다면 따로 분석할 수 있어요.<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-act="plan-free">이 대목의 방안 분석 (모델 1회)</button></div></div><div class="tm-out" data-out="planfree"></div>';
+      return;
+    }
+    box.innerHTML = '<div class="tm-out" data-out="planfree"></div>';
+    analyzePlan({ ko: cur.ko, orig: cur.orig }, box.firstChild);
   }
 
   /* ───────── 추가 해설 ───────── */
-  const srcHtml = list => arr(list).filter(Boolean).map(s => `<span class="tm-src">${s.url ? `<a href="${H(s.url)}" target="_blank" rel="noopener noreferrer">${H(s.title || '출전')}</a>` : H(s.title || '')}${s.locator ? ` <small>${H(short(s.locator, 80))}</small>` : ''}</span>`).join('');
-  function policyHtml(p) {
-    const row = (k, v) => (v ? `<div class="tm-kv"><span>${k}</span><div>${v}</div></div>` : '');
-    const names = x => arr(x).map(H).join('<br>');
-    return `<div class="tm-pol"><div class="tm-polt">${H(p.title)}</div><div class="tm-polm">${H(p.reader_meaning || '')}</div>` + arr(p.versions).map(v =>
-      `<details class="tm-ver"${v.track === 'history' ? ' open' : ''}><summary><b>${H(TRACK_KO[v.track] || v.track)}</b> <small>${H(v.status || '')}</small></summary>` +
-      row('상황', H(v.setting || '')) + row('목표', H(v.goal || '')) + row('입안', names(v.proposers) || '<i>기록 없음</i>') + row('채택', names(v.decision_makers) || '<i>기록 없음</i>') +
-      row('실행', names(v.implementers) || '<i>기록 없음</i>') + row('비용·부담', arr(v.costs).map(c => H((c.type ? c.type + ': ' : '') + (c.text || ''))).join('<br>')) +
-      row('이익', names(v.beneficiaries)) + row('결과', H(v.outcome || '') || '<i>시행·성패 기록 없음</i>') + row('달라진 형세', H(v.effect || '')) + row('근거', srcHtml(v.sources)) + '</details>').join('') + '</div>';
-  }
   function commentaryHtml(d, meta) {
     let h = '';
     if (d.focus) h += `<div class="tm-focus">${H(d.focus)}</div>`;
@@ -305,47 +599,50 @@ export function initSamguk(api, D, M, pack, lex) {
     });
     const qa = arr(d.qa).filter(x => x && x.q && x.a);
     if (qa.length) h += '<div class="tm-lab">질문과 답</div>' + qa.map(x => `<div class="tm-qa"><b>${H(x.q)}</b><p>${H(x.a)}</p></div>`).join('');
-    const plans = arr(d.plans).filter(x => x && (x.name || x.what));
-    const shown = new Set();
-    if (plans.length || meta.policies.length) h += '<div class="tm-lab">정책·책략</div>';
-    plans.forEach(pl => {
-      const kv = (k, v) => (v ? `<div class="tm-kv"><span>${k}</span><div>${H(v)}</div></div>` : '');
-      h += `<div class="tm-plan"><div class="tm-polt">${H(pl.name || '방안')}</div>` + kv('내용', pl.what) + kv('목적', pl.why) + kv('필요한 것', pl.needs) + kv('이익', pl.gain) + kv('부담', pl.burden) +
-        (arr(pl.steps).length ? '<div class="tm-kv"><span>단계</span><div>' + arr(pl.steps).map(s => `<div class="tm-step"><em>${H(s.did || '')}</em> <b>${H(s.who || '')}</b> — ${H(s.text || '')}</div>`).join('') + '</div></div>' : '') +
-        kv('이 장면에서', pl.done) + '</div>';
-      const p = atlas && atlas.policies.find(x => x.id === pl.id);
-      if (p && !shown.has(p.id)) { shown.add(p.id); h += policyHtml(p); }
-    });
-    meta.policies.forEach(p => { if (!shown.has(p.id)) { shown.add(p.id); h += policyHtml(p); } });
+    const plans = arr(d.plans).filter(x => x && (x.name || x.gist));
+    const listed = new Set();
+    let chips = plans.map((pl, i) => {
+      const pols = planPolicies(pl), st = stageOf(pl.how || pl.stage);
+      pols.forEach(p => listed.add(p.id));
+      return `<button type="button" class="tm-planchip" data-act="plan-chip" data-i="${i}">${st ? `<em>${st}</em>` : ''}<b>${H(short(pl.name || '방안', 40))}</b>${pl.who ? `<small>${H(short(pl.who, 24))}</small>` : ''}` +
+        `${pl.gist ? `<span>${H(short(pl.gist, 140))}</span>` : ''}<i>${pols.length ? '내장 자료 있음 · 바로 열기' : '내장 자료 없음 · 확인 뒤 모델로 분석'}</i></button>`;
+    }).join('');
+    chips += meta.policies.filter(p => !listed.has(p.id)).map(p => `<button type="button" class="tm-planchip" data-act="plan-pol" data-pid="${H(p.id)}"><em>자료</em><b>${H(p.title)}</b><i>원문에 나온 말 · 내장 자료 바로 열기</i></button>`).join('');
+    if (chips) h += '<div class="tm-lab">이 장면의 정책·책략 <small>· 하나씩 눌러서 열기</small></div><div class="tm-plans">' + chips + '</div><div class="tm-out" data-out="planview"></div>';
     if (!h) h = `<p class="tm-p">${H(d.x || d.text || '')}</p>`;
     h += `<div class="tm-foot">읽은 범위: 이 메시지 원문 전체${meta.prev || meta.next ? ` + 앞 ${meta.prev}개 · 뒤 ${meta.next}개` : ''} (상태창·선택지·이미지 호출 제외) · ${H(meta.conn)}</div>`;
     return h;
   }
-  async function commentary(id, focus, focusOrig, box, force) {
-    const parts = sceneParts(id);
+  async function commentary(src, box, force) {
+    const id = src.id, b = bindOf(id);
+    const parts = b ? sceneParts(id) : [];
     const body = parts.map(p => p.body).join('\n');
-    const key = 'c:' + hash(focus + '|' + parts.map(p => p.id + ':' + p.body.length).join(','));
-    const pol = topicPolicies(body + '\n' + focus);
-    const meta = { prev: parts.findIndex(p => p.focus), next: parts.length - 1 - parts.findIndex(p => p.focus), policies: pol, conn: connName() };
-    const hit = !force && cacheGet(id, key);
+    if (!b || !body.trim()) { box.innerHTML = '<div class="tm-err">이 메시지의 원문을 찾지 못했어요.</div>'; return; }
+    // 스와이프·원문·앞뒤 문맥·고른 대목 가운데 하나라도 달라지면 열쇠가 달라져 새로 읽는다
+    const key = 'c:' + D.hash53([b.swipe, src.ko, src.orig || '', sceneSig(parts)].join('\u0001'));
+    const pol = topicPolicies(body + '\n' + src.ko);
+    const meta = { ...readRange(parts), policies: pol, conn: '' };
     const redo = '<div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-act="recomm">다시 해설</button></div>';
-    if (hit) { box.innerHTML = commentaryHtml(hit, meta) + redo; return; }
-    if (!body.trim()) { box.innerHTML = '<div class="tm-err">이 메시지의 원문을 찾지 못했어요.</div>'; return; }
-    if (!(await gate(box))) return;
-    box.innerHTML = `<div class="tm-wait">메시지 원문 전체를 읽고 해설하는 중… <small>${H(connName())}</small></div>`;
+    const draw = (d, conn) => { src.plans = arr(d.plans).filter(x => x && (x.name || x.gist)); box.innerHTML = commentaryHtml(d, { ...meta, conn }) + redo; };
+    const hit = !force && cacheGet(b, key);
+    if (hit) { draw(hit.d || hit, hit.conn || '저장된 해설'); return; }
+    const conn = await api.ensureConn({ title: '추가 해설', what: `이 메시지의 원문 전체${meta.prev || meta.next ? `와 앞 ${meta.prev}개 · 뒤 ${meta.next}개 메시지` : ''}를 보내 인물별 해설과 질문·답을 받습니다.` });
+    if (!conn.ok) return;
+    const mine = claim(box);
+    box.innerHTML = `<div class="tm-wait">메시지 원문 전체를 읽고 해설하는 중… <small>${H(connName(conn))}</small></div>`;
     try {
       const tf = timeFor(id);
-      const terms = termDigest([body, focus], 12, 90);
+      const terms = termDigest([body, src.ko], 12, 90);
       const sit = situation(tf.T);
-      const prompt = '[장면 원문]\n' + parts.map((p, i) => `〈메시지 ${i + 1}/${parts.length}${p.focus ? ' · 독자가 읽는 메시지' : ''} · ${p.name}〉\n${p.body}`).join('\n\n') +
-        `\n\n[독자가 고른 대목 — 한국어 번역문]\n${focus}` + (focusOrig ? `\n[고른 대목의 원문]\n${focusOrig}` : '') +
-        (tf.status ? `\n\n[참고: 상태창]\n${short(tf.status, 400)}` : '') +
+      const prompt = '[장면 원문]\n' + sceneText(parts) +
+        `\n\n[독자가 고른 대목 — 한국어 번역문]\n${src.ko}` + (src.orig ? `\n[고른 대목의 원문]\n${src.orig}` : '') +
+        (tf.T.year ? `\n\n[작중 시점·장소 — 상태 정보에서 읽은 것]\n${atlas ? atlas.timeLabel(tf.T) : tf.T.year + '년'}${tf.T.seat ? ' · ' + short(tf.T.seat, 40) : ''}` : '') +
         (terms.length ? '\n\n[참고: 사전]\n' + terms.join('\n') : '') +
         (pol.length ? '\n\n[참고: 정책·책략 자료]\n' + policyDigest(pol) : '') +
         (sit ? '\n\n[참고: 정사 형세 — 작중 전개와 다를 수 있음. 본문과 어긋나면 본문을 따른다]\n' + sit : '') +
         '\n\n위 장면을 처음 읽는 독자에게 해설한다. 아래 JSON만 출력한다.\n' +
         '{"focus":"고른 대목이 이 장면에서 무슨 말인지 2~3문장","people":[{"name":"인물 이름","silent":false,"text":"해설문"}],"qa":[{"q":"질문","a":"답"}],' +
-        '"plans":[{"name":"방안 이름","id":"정책자료 id 또는 빈 문자열","what":"내용","why":"목적","needs":"필요한 사람·물자·비용","gain":"이익을 얻는 쪽","burden":"부담을 지는 쪽","steps":[{"who":"누가","did":"인용한 고사|속으로 떠올림|요구|제안|결정|실행","text":"무엇을"}],"done":"이 장면에서 실제로 정해지거나 시행된 것"}]}\n' +
+        '"plans":[{"name":"방안 이름(짧게)","who":"꺼낸 사람","how":"인용|구상|제안|채택|실행|결과","gist":"무엇을 어떻게 하자는 것인지 한두 문장","quote":"그 방안이 나온 원문 구절(원문 그대로 4~24자)","id":"정책자료 id 또는 빈 문자열"}]}\n' +
         '규칙:\n' +
         '1. people — 장면에서 말하거나 속마음이 드러난 인물마다 하나(최대 5명, 고른 대목을 말한 인물 먼저). 그 인물이 처한 사정, 누구와 어떤 관계인지, 무엇이 아쉬워 협력하는지, 무엇을 얻고 어떤 부담을 지는지, 왜 하필 지금 그 말을 꺼냈는지를 본문에서 읽히는 만큼만 4~6문장으로. 말없이 생각만 드러난 인물은 silent를 true로. 본문에서 확인되지 않는 조건·속셈은 "이 대화에서는 확인되지 않는다"고 쓴다.\n' +
         '2. qa — 이 장면을 읽는 독자가 실제로 궁금해할 질문 3~5개와 답. 이 장면에만 맞는 질문이어야 하고, 고른 대목과 닿은 질문을 먼저 둔다.\n' +
@@ -353,18 +650,18 @@ export function initSamguk(api, D, M, pack, lex) {
         '4. 별명·통칭이 한 사람이 아니라 무리를 가리킬 수 있으면 특정 인물로 단정하지 않는다. 이익을 보는 쪽과 부담을 지는 쪽을 본문대로 구별한다.\n' +
         '5. 선택지·상태창은 뺀 본문이다. 아직 일어나지 않은 일을 일어난 일로 쓰지 않는다.\n' +
         '6. 지명·인명은 원문 한자를 보고 구별한다(예: 荊襄과 南陽은 다른 곳). 참고 자료는 뜻을 풀 때만 쓰고, 작중에 없는 역사 사실을 장면에 덧씌우지 않는다.\n' +
-        '7. plans — 정책·책략·거래 방안이 나올 때만 쓴다. 참고 자료에 대응하는 정책자료가 있으면 id를 적는다. 없으면 빈 배열.\n' +
+        '7. plans — 대사나 지문에 나온 개별 정책·책략·거래 방안을 하나씩 따로 적는다(최대 5개). 이름난 계책이나 인용한 고사도, 인물이 그 자리에서 처음 떠올린 제안도 적는다. 참고 자료에 없는 방안도 빠뜨리지 않는다(그때 id는 빈 문자열). id는 참고 자료의 정책과 정확히 같은 정책일 때만 적는다. 인물 이름이나 소금·곡식 같은 소재만 겹치면 같은 정책이 아니다. how는 이 장면에서 그 방안이 어디까지 갔는지다(옛일을 끌어온 것은 인용, 속으로만 떠올린 것은 구상, 남에게 말한 것은 제안). 여기서는 목록과 한두 문장 요약만 적고 자세한 분석은 하지 않는다. 방안이 하나도 없으면 빈 배열.\n' +
         '8. 한국어, 쉬운 말, 반말 서술체(~다).';
-      const reply = await callModel(SYS_READ, prompt, 8000);
+      const reply = await callModel(SYS_READ, prompt, 8000, conn);
       const d = readJson(reply) || { x: reply };
-      cacheSet(id, key, d);
-      meta.conn = connName();
-      box.innerHTML = commentaryHtml(d, meta) + redo;
-    } catch (err) { failBox(box, err); }
+      const label = connName(conn);
+      cacheSet(b, key, { d, conn: label });
+      if (mine()) draw(d, label);
+    } catch (err) { if (mine()) failBox(box, err, conn, () => commentary(src, box, true)); }
   }
 
-  /* ───────── 대사 풀이 창 ───────── */
-  let cur = null; // { id, ko, orig }
+  /* ───────── 대목 창 (대사 각주 · 드래그한 대목) ───────── */
+  let cur = null; // { id, title, ko, orig, part, cands[], who, keys[], fromOrig:Set, plans[] }
   function guessSpeaker(c, q) {
     if (!atlas || !c || !q) return '';
     const before = c.full.slice(Math.max(0, q.at - 48), q.at).split('\n').pop();
@@ -379,38 +676,66 @@ export function initSamguk(api, D, M, pack, lex) {
   function termChips(keys, fromOrig) {
     return keys.map(k => { const r = api.term(k); return r ? `<button type="button" class="tm-term${fromOrig.has(k) ? ' tm-fromorig' : ''}" data-k="${H(k)}" style="--c:${api.catColor(r[0])}">${H(k)}${r[1] ? ` <small>${H(r[1])}</small>` : ''}</button>` : ''; }).join('');
   }
+  const outBox = name => pBody.querySelector(`[data-out="${name}"]`);
+  function renderCur(auto) {
+    if (!cur) return;
+    const keys = cur.keys.slice(), fromOrig = new Set(cur.fromOrig || []);
+    if (cur.orig && cur.scan) for (const h of D.scanHan(lex, cur.orig, 12)) { const k = h.keys.find(x => api.term(x)); if (k && !keys.includes(k)) { keys.push(k); fromOrig.add(k); } }
+    let sub = '';
+    if (cur.who) sub += `말한 이(원문 앞글로 추정) <b>${H(cur.who)}</b>`;
+    if (cur.orig) sub += `<details${cur.picked ? ' open' : ''}><summary>${cur.picked ? '원문 (후보에서 직접 고름)' : cur.part ? '이 대목이 들어 있는 원문 보기' : '원문 보기'}</summary><div lang="zh">${H(cur.orig)}</div></details>`;
+    let unsure = '';
+    if (!cur.orig && cur.han) {
+      unsure = '<div class="tm-usub tm-unsure">번역문과 원문의 대사·문단이 꼭 맞지 않아 이 대목의 원문 자리를 확실히 짚지 못했어요. ' +
+        (cur.cands.length ? '아래 후보 가운데 맞는 원문을 누르면 그 원문으로 풀이합니다. 고르지 않아도 추가 해설은 메시지 원문 전체를 읽어요.' : '추가 해설은 메시지 원문 전체를 읽습니다.') + '</div>' +
+        cur.cands.map((t, i) => `<button type="button" class="tm-cand" data-act="cand" data-j="${i}" lang="zh">${H(short(t, 160))}</button>`).join('');
+    }
+    openPanel(cur.title,
+      `<div class="tm-uq${cur.clip ? ' tm-clip' : ''}">${cur.quoted ? '“' + H(cur.ko.replace(/^[“"「『\s]+|[”"」』\s]+$/g, '')) + '”' : H(cur.ko)}</div>` + (sub ? `<div class="tm-usub">${sub}</div>` : '') + unsure +
+      (keys.length ? `<div class="tm-lab">이 대목에 나온 말${fromOrig.size ? ' <small>· 점선은 원문에서 찾은 말</small>' : ''}</div><div class="tm-terms">${termChips(keys, fromOrig)}</div><div class="tm-termbox"></div>` : '') +
+      '<div class="tm-acts"><button type="button" class="tm-btn" data-act="para">쉬운 풀이</button><button type="button" class="tm-btn tm-accent" data-act="comm">추가 해설</button><button type="button" class="tm-btn" data-act="plan">책략 분석</button></div>' +
+      (cur.wordAlt ? '<div class="tm-alt">낱말 하나의 뜻이 궁금했다면 <button type="button" class="tm-link" data-act="asword">낱말 뜻으로 보기</button></div>' : '') +
+      '<div class="tm-out" data-out="para"></div><div class="tm-out" data-out="comm"></div><div class="tm-out" data-out="plan"></div>');
+    const b = bindOf(cur.id);
+    const hit = cacheGet(b, paraKey(cur.ko, cur.orig));
+    if (hit) outBox('para').innerHTML = paraHtml(hit);
+    if (auto === 'comm') commentary(cur, outBox('comm'), false);
+    else if (auto === 'plan') showPlans(outBox('plan'));
+    else if (auto === 'para' && !hit) paraphrase(cur, outBox('para'), false);
+  }
   function openUtterance(sup) {
     const el = sup.closest('.mes_text'), m = msgOf(sup);
     if (!el || !m) return;
     const i = +sup.dataset.u, ko = sup._tmText || '';
     const c = sceneCache(el);
-    const total = el.querySelectorAll('.tm-un').length;
-    const q = c && c.quotes.length === total ? c.quotes[i] : null;
-    const orig = q && c.han ? q.text : '';
-    const who = q && c.han ? guessSpeaker(c, q) : '';
-    const keys = [], fromOrig = new Set();
+    const al = c ? alignment(el) : null;
     const qEl = sup.previousElementSibling && sup.previousElementSibling.tagName === 'Q' ? sup.previousElementSibling : null;
+    const flat = s => String(s || '').replace(QCH, '');
+    let qi = -1;
+    if (c && c.ko) {
+      qi = qEl ? c.ko.quotes.findIndex(x => x.el === qEl) : -1;
+      if (qi < 0) qi = c.ko.quotes[i] && flat(c.ko.quotes[i].text) === flat(ko) ? i : c.ko.quotes.findIndex(x => flat(x.text) === flat(ko));
+    }
+    const aq = qi >= 0 && al ? al.q[qi] : null;
+    const orig = c && c.han && aq && aq.sure ? aq.orig : '';
+    const keys = [];
     (qEl ? qEl.querySelectorAll('.wx[data-k]') : []).forEach(s => { if (!keys.includes(s.dataset.k)) keys.push(s.dataset.k); });
-    if (orig) for (const h of D.scanHan(lex, orig, 12)) { const k = h.keys.find(x => api.term(x)); if (k && !keys.includes(k)) { keys.push(k); fromOrig.add(k); } }
-    cur = { id: m.id, ko, orig };
-    openPanel(`대사 [${i + 1}]`,
-      `<div class="tm-uq">“${H(ko)}”</div>` +
-      (who || orig ? `<div class="tm-usub">${who ? `말한 이(원문 앞글로 추정) <b>${H(who)}</b>` : ''}${orig ? `<details><summary>원문 보기</summary><div lang="zh">${H(orig)}</div></details>` : ''}</div>` : '') +
-      (c && c.han && !q ? '<div class="tm-usub">번역문과 원문의 대사 수가 달라 이 대사의 원문 자리를 짚지 못했어요. 추가 해설은 메시지 원문 전체를 읽습니다.</div>' : '') +
-      (keys.length ? `<div class="tm-lab">이 대사에 나온 말${fromOrig.size ? ' <small>· 점선은 원문에서 찾은 말</small>' : ''}</div><div class="tm-terms">${termChips(keys, fromOrig)}</div><div class="tm-termbox"></div>` : '') +
-      '<div class="tm-acts"><button type="button" class="tm-btn" data-act="para">쉬운 풀이</button><button type="button" class="tm-btn tm-accent" data-act="comm">추가 해설</button></div>' +
-      '<div class="tm-out" data-out="para"></div><div class="tm-out" data-out="comm"></div>');
-    const hit = cacheGet(m.id, 'p:' + hash(ko));
-    if (hit) pBody.querySelector('[data-out="para"]').innerHTML = `<div class="tm-para">${H(hit)}</div>`;
+    cur = { id: m.id, title: `대사 [${i + 1}]`, ko, orig, part: !!(orig && aq && aq.kind === '2:1'), quoted: true, scan: true, han: !!(c && c.han), who: orig ? guessSpeaker(c, c.quotes[aq.j[0]]) : '',
+      cands: c && c.han && aq && !orig ? aq.cands.map(j => c.quotes[j].text) : [], keys, fromOrig: [], plans: [] };
+    renderCur('');
   }
-  /** 드래그 풀이 결과의 ‘추가 해설’ 버튼에서 부른다 */
-  function openCommentary(id, focus) {
+  /** 드래그한 대목에서 여는 창. auto: 'comm'(추가 해설) | 'plan'(책략 분석) | 'para' */
+  function openPassage(id, ko, auto, sel) {
     id = Number(id);
-    if (!Number.isInteger(id) || !ctx().chat[id]) { api.notify('info', '채팅 메시지 안에서 고른 글만 추가 해설을 볼 수 있어요.'); return; }
-    cur = { id, ko: focus, orig: '' };
-    openPanel('추가 해설', `<div class="tm-uq tm-clip">${H(focus)}</div><div class="tm-out" data-out="comm"></div>`);
-    commentary(id, focus, '', pBody.querySelector('[data-out="comm"]'), false);
+    if (!Number.isInteger(id) || !ctx().chat[id]) { api.notify('info', '채팅 메시지 안에서 고른 글만 쉬운 풀이·추가 해설·책략 분석을 볼 수 있어요.'); return false; }
+    const s = sel || {};
+    // 대사 하나를 통째로 골랐으면 그 대사의 원문이 곧 고른 글의 원문이고, 일부만 골랐으면 ‘고른 글이 들어 있는 원문’이다
+    cur = { id, title: auto === 'plan' ? '책략 분석' : auto === 'comm' ? '추가 해설' : '고른 대목', ko, orig: s.seg || '', part: !!s.seg && (!s.whole || !!s.partial), quoted: !!s.whole, clip: true, scan: false,
+      han: !!s.han, who: '', cands: s.seg ? [] : (s.cands || []), keys: [], fromOrig: [], plans: [], wordAlt: String(ko).trim().length <= 20, sel: s };
+    renderCur(auto);
+    return true;
   }
+  const openCommentary = (id, focus, sel) => openPassage(id, focus, 'comm', sel);
   panel.addEventListener('click', e => {
     const t = e.target.closest('.tm-term');
     if (t) {
@@ -421,68 +746,186 @@ export function initSamguk(api, D, M, pack, lex) {
     const b = e.target.closest('[data-act]');
     if (!b || !cur) return;
     const act = b.dataset.act;
-    if (act === 'para') paraphrase(cur.ko, cur.orig, pBody.querySelector('[data-out="para"]'), cur.id);
-    else if (act === 'comm' || act === 'recomm') commentary(cur.id, cur.ko, cur.orig, pBody.querySelector('[data-out="comm"]'), act === 'recomm');
+    if (act === 'para') paraphrase(cur, outBox('para'), false);
+    else if (act === 'comm' || act === 'recomm') commentary(cur, outBox('comm'), act === 'recomm');
+    else if (act === 'plan') showPlans(outBox('plan'));
+    else if (act === 'plan-free') analyzePlan({ ko: cur.ko, orig: cur.orig }, outBox('planfree'));
+    else if (act === 'cand') { cur.orig = cur.cands[+b.dataset.j] || ''; cur.picked = true; cur.part = !cur.quoted; renderCur(''); }
+    else if (act === 'asword') { const ko = cur.ko, sel = cur.sel || null; closePanel(); api.lookupWord(ko, sel); }
+    else if (act === 'plan-scene') {
+      const p = atlas && atlas.policies.find(x => x.id === b.dataset.pid), slot = b.closest('.tm-pol').querySelector('[data-out="scene"]');
+      if (p && slot) analyzePlan({ name: p.title, policy: p, ko: cur.ko, orig: cur.orig }, slot);
+    } else if (act === 'plan-chip' || act === 'plan-pol') {
+      const slot = outBox('planview');
+      if (!slot) return;
+      pBody.querySelectorAll('.tm-planchip.on').forEach(x => x.classList.remove('on'));
+      b.classList.add('on');
+      if (act === 'plan-pol') { const p = atlas.policies.find(x => x.id === b.dataset.pid); if (p) slot.innerHTML = policyHtml(p, true); }
+      else {
+        const pl = cur.plans[+b.dataset.i];
+        if (!pl) return;
+        const pols = planPolicies(pl);
+        // 내장 자료가 있으면 모델을 부르지 않고 바로 연다. 없으면 한 번 확인한 뒤 모델로 분석한다
+        if (pols.length) slot.innerHTML = `<div class="tm-lab">${H(pl.name || '방안')} <small>· 내장 자료 (모델 호출 없음)</small></div>` + pols.map(p => policyHtml(p, true)).join('');
+        else analyzePlan({ name: pl.name, who: pl.who, quote: pl.quote, gist: pl.gist }, slot);
+      }
+      slot.scrollIntoView({ block: 'nearest', behavior: 'smooth' });
+    }
   });
 
   /* ───────── 형세도 ───────── */
   const INK = M.MAP_THEMES.ink;
   const hueColor = hue => (M.FACTION_HUES[hue] || M.FACTION_HUES.gray)[2];
+  // 창은 열 때마다 body의 맨 끝에 붙인다(다른 확장·테마의 창 밑에 깔리지 않게). 닫으면 떼어 낸다.
   const at = document.createElement('div');
   at.id = 'tm-atlas';
+  at.setAttribute('role', 'dialog');
+  at.setAttribute('aria-label', '삼국지 형세도');
   at.innerHTML = '<div class="tm-at"></div>';
-  document.body.append(at);
   const atBox = at.firstChild;
-  const S = { open: false, mode: 'history', T: null, area: null, mesId: 0, manual: false, edit: false, clue: null, log: null, logBusy: false, logErr: '', pop: null, status: '' };
-  const logCache = new Map(); // chatId → { data, mesId, at }
-  let lastPrompt = null;
+  // latest: 가장 최근 답변까지를 기준으로 보는가(참) / 예전 메시지 하나의 시점을 보는가(거짓)
+  const S = { open: false, mode: 'history', T: null, area: null, mesId: 0, latest: true, manual: false, edit: false, clue: null, logBusy: null, logErr: null, pop: null, status: '', readErr: '', pushed: false };
+  const emptyT = () => ({ year: null, month: null, season: null, eraKo: '', anchor: null, here: null, seat: '', src: '' });
+  const okMsg = m => !!m && !m.is_system && typeof m.mes === 'string' && !!m.mes.trim();
+  const lastOk = () => { const chat = ctx().chat || []; for (let i = chat.length - 1; i >= 0; i--) if (okMsg(chat[i])) return i; return Math.max(0, chat.length - 1); };
+  const squash = s => String(s).replace(/\s+/g, '');
+  const bodyOf = m => squash(D.splitMessage(m.mes).body || m.mes);
+  /** 그 메시지가 요청문(공백을 뺀 글)에 들어 있는가: 본문 세 군데에서 뗀 구절 가운데 둘 이상이 있으면 들어 있다고 본다(정규식 확장이 조금 바꿔도 견디게) */
+  const inHay = (hay, m) => {
+    const b = bodyOf(m);
+    if (!b) return true;
+    if (b.length < 24) return hay.includes(b);
+    const cut = r => b.substr(Math.floor((b.length - 20) * r), 20);
+    return [0.15, 0.5, 0.85].filter(r => hay.includes(cut(r))).length >= 2;
+  };
+
+  /* 마지막 RP 요청에 실제로 들어간 컨텍스트를 채팅별로 기억한다.
+     실리태번은 다른 확장의 요약·번역 요청(generateRaw)과 이 확장의 분석 요청에도 같은 ‘요청문 준비’ 이벤트를 내므로,
+     본 RP 생성이 시작된 뒤 처음 오는, 최근 대화가 들어 있는 요청문만 RP 요청으로 잡는다. */
+  const prompts = new Map(); // chatId → { parts:[{role,text}], n(그때의 메시지 수) }
+  let rpPending = false;
   try {
     const { eventSource, eventTypes } = ctx();
-    const chatId = () => { try { return ctx().getCurrentChatId ? ctx().getCurrentChatId() : ''; } catch { return ''; } };
-    if (eventTypes.CHAT_COMPLETION_PROMPT_READY) eventSource.on(eventTypes.CHAT_COMPLETION_PROMPT_READY, d => { if (!d || d.dryRun || !Array.isArray(d.chat)) return; lastPrompt = { chatId: chatId(), parts: d.chat.map(m => ({ role: m.role, text: typeof m.content === 'string' ? m.content : arr(m.content).map(x => x && x.text || '').join('\n') })) }; });
-    if (eventTypes.GENERATE_AFTER_COMBINE_PROMPTS) eventSource.on(eventTypes.GENERATE_AFTER_COMBINE_PROMPTS, d => { if (!d || d.dryRun || typeof d.prompt !== 'string') return; lastPrompt = { chatId: chatId(), parts: [{ role: 'prompt', text: d.prompt }] }; });
+    const flat = c => (typeof c === 'string' ? c : arr(c).map(x => (x && typeof x.text === 'string' ? x.text : '')).join('\n'));
+    const hasChat = parts => {
+      const chat = ctx().chat || [], hay = squash(parts.map(p => p.text).join('\n'));
+      let seen = 0;
+      for (let i = chat.length - 1; i >= 0 && seen < 4; i--) { if (!okMsg(chat[i]) || !bodyOf(chat[i])) continue; seen++; if (inHay(hay, chat[i])) return true; }
+      return seen === 0;
+    };
+    const keep = parts => {
+      if (!rpPending || ownCalls > 0 || !parts.length || !hasChat(parts)) return;
+      rpPending = false;
+      const id = chatIdNow();
+      prompts.delete(id);
+      prompts.set(id, { parts, n: (ctx().chat || []).length });
+      if (prompts.size > 4) prompts.delete(prompts.keys().next().value);
+    };
+    if (eventTypes.GENERATION_STARTED) eventSource.on(eventTypes.GENERATION_STARTED, (type, _opt, dry) => { if (!dry) rpPending = type !== 'quiet'; });
+    if (eventTypes.CHAT_COMPLETION_PROMPT_READY) eventSource.on(eventTypes.CHAT_COMPLETION_PROMPT_READY, d => { if (d && !d.dryRun && Array.isArray(d.chat)) keep(d.chat.map(m => ({ role: m.role || '', text: flat(m.content) })).filter(p => p.text.trim())); });
+    if (eventTypes.GENERATE_AFTER_COMBINE_PROMPTS) eventSource.on(eventTypes.GENERATE_AFTER_COMBINE_PROMPTS, d => { if (d && !d.dryRun && typeof d.prompt === 'string' && d.prompt.trim()) keep([{ role: 'prompt', text: d.prompt }]); });
   } catch {}
-  const curChatId = () => { try { return (ctx().getCurrentChatId ? ctx().getCurrentChatId() : '') || 'chat'; } catch { return 'chat'; } };
 
-  function logContext() {
+  const tidy = s => String(s || '').replace(/<(choices?|options?|think(?:ing)?)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>/gi, '').trim();
+  const pointKey = () => (S.latest ? 'now' : 'm' + S.mesId);
+  /** 작중 형세도가 읽을 글.
+   *  · 최신 시점: 마지막 RP 요청에 실제로 들어간 컨텍스트(요약 확장의 주입 포함) + 그 요청 뒤에 새로 나온 답변
+   *  · 예전 메시지 시점: 그 메시지까지의 대화만 (뒤 메시지와, 뒤 사건이 섞일 수 있는 요약 주입은 넣지 않는다) */
+  function logInput() {
     const budget = clamp(CFG.LOG_CHARS || 14000, 4000, 60000);
-    const tidy = s => String(s || '').replace(/<(choices?|options?|think(?:ing)?)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '').replace(/!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>/gi, '').trim();
-    let text = '', basis = '';
-    if (lastPrompt && lastPrompt.chatId === (ctx().getCurrentChatId ? ctx().getCurrentChatId() : '') && lastPrompt.parts.length) {
-      text = lastPrompt.parts.map(p => `〈${p.role}〉\n${tidy(p.text)}`).join('\n\n');
-      basis = '마지막으로 모델에 보낸 실제 컨텍스트';
-    } else {
-      const c = ctx(), inj = [];
-      try { for (const [k, v] of Object.entries(c.extensionPrompts || {})) if (v && typeof v.value === 'string' && v.value.trim()) inj.push(`〈주입: ${k}〉\n${tidy(v.value)}`); } catch {}
-      const chat = c.chat || [], rows = [];
-      let used = inj.join('\n\n').length;
-      for (let i = chat.length - 1; i >= 0 && used < budget; i--) {
-        const m = chat[i];
-        if (!m || m.is_system || typeof m.mes !== 'string') continue;
-        const row = `〈${m.name || (m.is_user ? '사용자' : '상대')}〉\n${tidy(m.mes)}`;
-        rows.unshift(row); used += row.length;
-      }
-      text = [...inj, ...rows].join('\n\n');
-      basis = '요약·주입 내용 + 최근 대화 (아직 생성 기록이 없어 대화 기록에서 직접 모음)';
+    const c = ctx(), chat = c.chat || [];
+    const rowOf = i => `〈#${i} ${chat[i].name || (chat[i].is_user ? '사용자' : '상대')}〉\n${tidy(chat[i].mes)}`;
+    const sigOf = i => { const m = chat[i]; return m ? D.hash53(i + ':' + (m.swipe_id ?? 0) + ':' + m.mes) : '0'; };
+    const tail = (rows, max) => { let t = rows.join('\n\n'); if (t.length > max) t = '…(앞부분 줄임)…\n' + t.slice(t.length - max); return t; };
+    const upTo = (end, max) => { const rows = []; let used = 0; for (let i = Math.min(end, chat.length - 1); i >= 0 && used < max; i--) { if (!okMsg(chat[i])) continue; const r = rowOf(i); rows.unshift(r); used += r.length; } return rows; };
+    if (!S.latest) {
+      const rows = upTo(S.mesId, budget);
+      return { point: 'm' + S.mesId, upto: S.mesId, fresh: [], sig: sigOf(S.mesId), n: rows.length,
+        text: '[메시지 #' + S.mesId + '까지의 대화 — 이 뒤의 메시지는 싣지 않았다]\n' + tail(rows, budget),
+        basis: `메시지 #${S.mesId}까지의 대화만 읽음 (그 뒤 메시지와 요약 주입 내용은 넣지 않음)` };
     }
-    if (text.length > budget) { const head = Math.floor(budget * 0.25); text = text.slice(0, head) + '\n…(중략)…\n' + text.slice(text.length - (budget - head)); }
-    return { text, basis };
+    const last = lastOk();
+    const lp = prompts.get(chatIdNow());
+    if (lp) {
+      const hay = squash(lp.parts.map(p => p.text).join('\n'));
+      let fresh = [], found = false;
+      for (let i = chat.length - 1, n = 0; i >= 0 && n < 8; i--) {
+        if (!okMsg(chat[i])) continue;
+        n++;
+        if (inHay(hay, chat[i])) { found = true; break; }
+        fresh.unshift(i);
+      }
+      // 요청문에서 아무 메시지도 찾지 못했으면(요청문이 크게 가공된 경우) 요청 때의 메시지 수를 기준으로 그 뒤 것만 붙인다
+      if (!found) { const from = Math.max(0, Math.min(lp.n, chat.length) - 1); fresh = fresh.filter(i => i >= from); if (!fresh.length && okMsg(chat[last])) fresh = [last]; }
+      const freshText = fresh.length ? tail(fresh.map(rowOf), Math.floor(budget * 0.45)) : '';
+      const room = Math.max(2000, budget - freshText.length);
+      let base = lp.parts.map(p => `〈${p.role}〉\n${tidy(p.text)}`).join('\n\n');
+      if (base.length > room) { const head = Math.floor(room * 0.25); base = base.slice(0, head) + '\n…(중략)…\n' + base.slice(base.length - (room - head)); }
+      return { point: 'now', upto: last, fresh, sig: sigOf(last), n: chat.length,
+        text: '[마지막 RP 요청에 실제로 들어간 컨텍스트]\n' + base + (freshText ? '\n\n[그 요청 뒤에 새로 나온 답변 — 작중에서 가장 최근에 일어난 일이다. 위 컨텍스트와 어긋나면 이쪽이 더 최신이다]\n' + freshText : ''),
+        basis: '마지막 RP 요청에 실제로 들어간 컨텍스트' + (fresh.length ? ` + 그 뒤 새로 나온 메시지 ${fresh.length}개(#${fresh.join(', #')})` : ' (그 뒤 새 메시지 없음)') };
+    }
+    const inj = [];
+    try { for (const [k, v] of Object.entries(c.extensionPrompts || {})) if (v && typeof v.value === 'string' && v.value.trim()) inj.push(`〈주입: ${k}〉\n${tidy(v.value)}`); } catch {}
+    const injText = inj.length ? tail(inj, Math.floor(budget * 0.4)) : '';
+    const rows = upTo(last, Math.max(2000, budget - injText.length));
+    return { point: 'now', upto: last, fresh: [], sig: sigOf(last), n: chat.length,
+      text: (injText ? '[요약·주입 내용]\n' + injText + '\n\n' : '') + '[최근 대화 — 맨 끝이 가장 최근 메시지]\n' + tail(rows, Math.max(2000, budget - injText.length)),
+      basis: '요약·주입 내용 + 최근 대화 (이번 접속에서 보낸 RP 요청 기록이 없어 대화 기록에서 직접 모음 · 마지막 메시지 포함)' };
   }
+  /* 읽은 결과는 요청을 시작한 채팅·시점에만 붙인다 */
+  const logMem = new Map();
+  const logKey = (chatId, point) => chatId + '\u0001' + point;
+  function logGet(point) {
+    const chatId = chatIdNow(), k = logKey(chatId, point);
+    if (logMem.has(k)) return logMem.get(k);
+    try { const md = ctx().chatMetadata, e = md && md.tm_samguk && md.tm_samguk.log && md.tm_samguk.log[point]; if (e && e.data && Array.isArray(e.data.areas)) { logMem.set(k, e); return e; } } catch {}
+    return null;
+  }
+  function logPut(chatId, point, entry) {
+    logMem.set(logKey(chatId, point), entry);
+    if (chatIdNow() !== chatId) return false; // 다른 채팅으로 옮겼으면 그 채팅의 기록에는 쓰지 않는다
+    try {
+      const c = ctx(), md = c.chatMetadata;
+      if (!md || typeof md !== 'object') return false;
+      const box = md.tm_samguk = md.tm_samguk || {}, log = box.log = box.log || {};
+      log[point] = entry;
+      const olds = Object.keys(log).filter(k => k !== 'now');
+      while (olds.length > 3) delete log[olds.shift()];
+      (c.saveMetadataDebounced || c.saveMetadata || (() => {})).call(c);
+      return true;
+    } catch (e) { console.warn('[삼국지 형세도] 저장 실패', e); return false; }
+  }
+  /** 모델이 로그에서 읽어 낸 형세를 지도용으로 바꾼다.
+   *  누가 누구 편인지는 로그에서 읽은 것(lord·휘하)만 쓴다. 정사의 소속표를 쓰지 않으므로,
+   *  작중에서 장수가 편을 바꾸거나 전투가 원전과 다르게 끝나면 색·주둔·휘하가 로그대로 바뀐다. */
   function logView(data, T) {
-    const geo = atlas.geo, names = [];
+    const geo = atlas.geo;
+    const clean = s => String(s || '').replace(/\s*[(（][^)）]*[)）]\s*/g, '').replace(/[?？]+$/, '').trim();
+    const nameOf = x => (typeof x === 'string' ? x : (x && x.name) || '');
     const rows = arr(data.areas).filter(a => a && geo.areaById.has(a.area));
-    rows.forEach(a => { arr(a.holders).forEach(h => h && h.name && names.push(h.name)); arr(a.stationed).forEach(s => s && s.name && names.push(s.name)); });
-    const { factions, keyOf } = D.colorize(names);
+    const lordOf = new Map();
+    const setLord = (who, lord) => { who = clean(who); lord = clean(lord); if (who && lord && who !== lord && !lordOf.has(who)) lordOf.set(who, lord); };
+    arr(data.people).forEach(p => p && p.name && p.lord && setLord(p.name, p.lord));
+    rows.forEach(a => [...arr(a.holders), ...arr(a.stationed), ...arr(a.officers), ...arr(a.deFacto)].forEach(o => o && o.name && o.lord && setLord(o.name, o.lord)));
+    arr(data.people).forEach(p => p && p.name && arr(p.subs).forEach(n => setLord(nameOf(n), p.name)));
+    const top = n => { n = clean(n); const seen = new Set(); while (lordOf.has(n) && !seen.has(n)) { seen.add(n); n = lordOf.get(n); } return n; };
+    const heads = [];
+    const addHead = n => { n = top(n); if (n && !heads.includes(n)) heads.push(n); };
+    rows.forEach(a => arr(a.holders).forEach(h => h && h.name && addHead(h.name)));
+    lordOf.forEach(l => addHead(l));
+    const { factions } = D.colorizeLog(heads);
+    const keyOf = n => { const t = top(n); return factions[t] ? t : ''; };
     const ov = { factions, areas: {}, courts: [], here: geo.areaById.has(data.here) ? data.here : T.here || null };
     const fills = {}, hatch = {}, cities = {}, cards = {};
-    const person = n => ({ name: n, f: factions[keyOf(n)] ? keyOf(n) : '' });
+    const person = n => ({ name: clean(n), f: keyOf(n), lord: lordOf.get(clean(n)) || '' });
     rows.forEach(a => {
       const hs = arr(a.holders).filter(h => h && h.name);
-      if (hs.length) ov.areas[a.area] = hs.map(h => ({ f: keyOf(h.name), name: h.name + (h.sure === false ? '?' : '') }));
-      if (hs[0]) geo.regionsOf(a.area).forEach(r => { if (hs[0].sure === false || /명목|관직/.test(hs[0].how || '')) hatch[r] = keyOf(hs[0].name); else fills[r] = { f: keyOf(hs[0].name), lv: 'light' }; });
+      if (hs.length) ov.areas[a.area] = hs.map(h => ({ f: keyOf(h.name), name: clean(h.name) + (h.sure === false ? '?' : '') }));
+      if (hs[0]) geo.regionsOf(a.area).forEach(r => { if (hs[0].sure === false || /명목|관직|불분명/.test(hs[0].how || '')) hatch[r] = keyOf(hs[0].name); else fills[r] = { f: keyOf(hs[0].name), lv: 'light' }; });
       hs.forEach(h => { const l = h.at && geo.locate(h.at); if (l && l.city) (cities[l.city] = cities[l.city] || []).push({ f: keyOf(h.name), kind: 'hold' }); });
-      arr(a.stationed).forEach(s => { const l = s && s.where && geo.locate(s.where); if (l && l.city) (cities[l.city] = cities[l.city] || []).push({ f: keyOf(s.name), kind: 'station' }); });
-      const coop = x => arr(x).filter(Boolean).map(n => (typeof n === 'string' ? { name: n, role: '' } : { name: n.name || '', role: n.role || '' })).filter(n => n.name);
+      arr(a.stationed).forEach(s => { const l = s && s.name && s.where && geo.locate(s.where); if (l && l.city) (cities[l.city] = cities[l.city] || []).push({ f: keyOf(s.name), kind: 'station' }); });
+      const coop = x => arr(x).filter(Boolean).map(n => ({ name: clean(nameOf(n)), role: (n && n.role) || '' })).filter(n => n.name);
       cards[a.area] = {
         id: a.area, basis: '', lost: [], sources: [], notes: [a.note, a.evidence ? '로그 근거: ' + a.evidence : ''].filter(Boolean),
         blocks: [{
@@ -490,47 +933,74 @@ export function initSamguk(api, D, M, pack, lex) {
           officers: arr(a.officers).filter(o => o && o.name).map(o => ({ ...person(o.name), title: o.title || '', coop: coop(o.coop) })),
           deFacto: arr(a.deFacto).filter(o => o && o.name).map(o => ({ ...person(o.name), coop: coop(o.coop) })),
           stationed: arr(a.stationed).filter(o => o && o.name).map(o => ({ ...person(o.name), where: o.where || '', why: o.why || '' })),
-          support: arr(a.support).filter(o => o && o.who).map(o => ({ who: o.who, whom: o.whom || '', note: o.what || '' })),
+          support: arr(a.support).filter(o => o && o.who).map(o => ({ who: o.who, whom: clean(o.whom), note: o.what || '' })),
         }],
       };
     });
     const people = new Map();
-    arr(data.people).forEach(p => { if (p && p.name) people.set(p.name, { name: p.name, when: '이 채팅의 로그 기준', subs: arr(p.subs).map(n => ({ name: String(n), role: '' })), backers: arr(p.backers).map(n => ({ name: String(n), role: '' })), coop: [], sources: [], note: p.evidence || '' }); });
-    return { label: data.time || (T.year ? atlas.timeLabel(T) : '시점 미상'), factions, ov, detail: { factions, fills, hatch, cities, courtCities: [] }, card: a => cards[a] || null, person: n => people.get(n) || null, maybe: [], unclear: arr(data.unclear).map(String), log: true };
+    const entry = n => { n = clean(n); if (!n) return null; if (!people.has(n)) people.set(n, { name: n, when: '이 채팅의 로그 기준', lord: lordOf.get(n) || '', subs: [], backers: [], coop: [], sources: [], note: '' }); return people.get(n); };
+    arr(data.people).forEach(p => { const e = p && entry(p.name); if (!e) return; e.backers = arr(p.backers).map(n => ({ name: clean(nameOf(n)), role: '' })).filter(x => x.name); e.note = p.evidence || ''; });
+    lordOf.forEach((lord, who) => { const e = entry(lord); if (e && !e.subs.some(x => x.name === who)) e.subs.push({ name: who, role: '' }); entry(who); });
+    return { label: data.time || (T.year ? atlas.timeLabel(T) : '시점 미상'), factions, ov, detail: { factions, fills, hatch, cities, courtCities: [] }, card: a => cards[a] || null, person: n => people.get(clean(n)) || null,
+      topOf: top, maybe: [], unclear: arr(data.unclear).map(String), moved: arr(data.moved).map(String), log: true };
   }
-  async function runLog(box) {
+  /** 로그 형세가 같은 시점의 정사 형세와 어디가 다른지(땅 주인 기준). 작중 전개가 원전과 갈라졌는지 한눈에 보게 한다 */
+  function logDiff(view) {
+    const out = [];
+    if (!S.T || !S.T.year) return out;
+    let hv;
+    try { hv = atlas.fold('history', S.T); } catch { return out; }
+    for (const a of map.overview.areas) {
+      const lg = (view.ov.areas[a.id] || [])[0], hs = (hv.ov.areas[a.id] || []).find(x => !x.st);
+      if (!lg || !hs) continue;
+      const lname = String(lg.name).replace(/\?$/, ''), ltop = view.topOf(lname);
+      const hname = (hv.factions[hs.f] && hv.factions[hs.f].name) || hs.name || hs.f;
+      if (D.factionOf(ltop).key === hs.f || ltop === hname || lname === hs.name) continue;
+      out.push({ area: a.id.replace(/\(.*\)/, ''), log: ltop === lname ? lname : `${lname}(${ltop} 휘하)`, hist: hname });
+    }
+    return out.slice(0, 8);
+  }
+  async function runLog() {
     if (S.logBusy) return;
-    if (!(await gate(box))) return;
-    S.logBusy = true; S.logErr = '';
+    const chatId = chatIdNow(), input = logInput(), point = input.point;
+    const conn = await api.ensureConn({ title: '작중 형세도', what: `${input.basis} — 약 ${input.text.length.toLocaleString()}자를 보내 이 채팅에서 확인되는 형세를 정리합니다. 요청은 한 번이에요.` });
+    if (!conn.ok || chatIdNow() !== chatId) return;
+    const token = {};
+    S.logBusy = token; S.logErr = null;
     renderAtlas();
     try {
-      const { text, basis } = logContext();
       const geo = atlas.geo;
       const areaList = map.overview.areas.map(a => `${a.id}(${a.hanja}${geo.citiesOf(a.id).slice(0, 4).map(c => ' ' + c.name).join('')})`).join(', ');
-      const prompt = '[지금 RP에 들어가는 컨텍스트]\n' + text +
-        '\n\n위 글에서 확인되는 "작중 지금 시점"의 형세를 정리한다. 실제 역사나 소설 삼국지연의의 지식으로 빈칸을 채우지 말고, 위 글에 근거가 있는 것만 쓴다. 확실하지 않으면 sure를 false로 두거나 unclear에 적는다.\n' +
+      const prompt = input.text +
+        '\n\n위 글에서 확인되는 작중 형세를 정리한다. ' +
+        (point === 'now'
+          ? '기준 시점은 맨 마지막 메시지가 끝난 때다. [그 요청 뒤에 새로 나온 답변]이 있으면 거기서 벌어진 일까지 반영한다. 마지막 답변에서 누가 어느 곳을 떠났거나, 주인이 바뀌었거나, 죽었다면 그 뒤의 상태를 쓴다(떠난 사람을 떠나기 전 자리의 주둔으로 적지 않는다).'
+          : '기준 시점은 여기 실린 마지막 메시지가 끝난 때다. 그 뒤에 일어날 일은 모르는 것으로 보고 쓰지 않는다.') +
+        '\n이 기록은 실제 역사(정사)나 소설 삼국지연의와 다르게 흘러갈 수 있다. 장수가 주군을 바꿨거나(항복·귀순·배반·독립), 전투의 승패나 성의 주인이 원전과 다르게 됐다면 반드시 이 기록을 따른다. 원전에서 누구의 부하였는지, 그 싸움을 누가 이겼는지로 빈칸을 채우지 않는다. 위 글에 근거가 있는 것만 쓰고, 확실하지 않으면 sure를 false로 두거나 unclear에 적는다.\n' +
         '지역(area)은 반드시 다음 이름 중에서 고른다: ' + areaList +
         '\nJSON만 출력:\n{"time":"작중 시점(예: 건안 2년 봄)","here":"주인공이 지금 있는 지역 이름","areas":[{"area":"지역 이름","holders":[{"name":"세력 우두머리 이름","how":"실제 장악|명목(관직)|불분명","at":"거점 성 이름(있으면)","sure":true}],' +
-        '"officers":[{"name":"관직·임명 근거가 있는 사람","title":"관직","coop":["그 사람의 협력자"]}],"deFacto":[{"name":"실제로 장악한 사람","coop":["그 사람의 협력자"]}],' +
-        '"stationed":[{"name":"주둔한 장수","where":"성 이름","why":"주둔 사정"}],"support":[{"who":"후원·지지하는 쪽","whom":"받는 쪽","what":"무엇을(군량 등)"}],"note":"한 줄 요약","evidence":"근거가 된 글귀를 짧게"}],' +
-        '"people":[{"name":"인물","subs":["휘하 장수"],"backers":["지지 세력"],"evidence":"근거"}],"unclear":["글에서 확인되지 않거나 엇갈리는 점"]}\n' +
-        '후원·협력·주둔·휘하는 서로 다른 관계이니 섞지 않는다. 근거가 없는 지역은 areas에 넣지 않는다.';
-      const reply = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 정리하는 분석가다. 기록에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 8000);
+        '"officers":[{"name":"관직·임명 근거가 있는 사람","title":"관직","lord":"이 기록에서 지금 따르는 주군(없거나 모르면 빈 문자열)","coop":["그 사람의 협력자"]}],"deFacto":[{"name":"실제로 장악한 사람","lord":"지금 따르는 주군(스스로 우두머리면 빈 문자열)","coop":["그 사람의 협력자"]}],' +
+        '"stationed":[{"name":"주둔한 장수","lord":"이 기록에서 지금 따르는 주군","where":"성 이름","why":"주둔 사정"}],"support":[{"who":"후원·지지하는 쪽","whom":"받는 쪽","what":"무엇을(군량 등)"}],"note":"한 줄 요약","evidence":"근거가 된 글귀를 짧게"}],' +
+        '"people":[{"name":"인물","lord":"지금 따르는 주군(없으면 빈 문자열)","subs":["지금 휘하에 있는 장수"],"backers":["지지 세력"],"evidence":"근거"}],"moved":["가장 최근 메시지에서 달라진 점(누가 어디를 떠났다, 누가 누구에게 넘어갔다 등). 없으면 빈 배열"],"unclear":["글에서 확인되지 않거나 엇갈리는 점"]}\n' +
+        '후원·협력·주둔·휘하는 서로 다른 관계이니 섞지 않는다. lord와 subs는 이 기록에서 마지막으로 확인되는 소속이다. 근거가 없는 지역은 areas에 넣지 않는다.';
+      const reply = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 정리하는 분석가다. 기록에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 8000, conn);
       const d = readJson(reply);
       if (!d || !Array.isArray(d.areas)) throw new Error('응답 형식 오류');
-      logCache.set(curChatId(), { data: d, mesId: S.mesId, basis, conn: connName(), n: (ctx().chat || []).length });
-    } catch (err) { S.logErr = api.failReason(err) + ` · 사용한 연결: ${connName()}. 다른 모델로 대신 보내지 않았어요.`; }
-    S.logBusy = false;
-    renderAtlas();
+      // 요청을 시작한 채팅·시점의 것으로만 기억한다. 그 사이 다른 채팅으로 옮겼다면 화면에는 그리지 않는다
+      logPut(chatId, point, { data: d, sig: input.sig, basis: input.basis, conn: connName(conn), n: input.n, upto: input.upto, fresh: input.fresh.length });
+    } catch (err) { if (chatIdNow() === chatId) S.logErr = { err, conn, key: logKey(chatId, point) }; }
+    if (S.logBusy === token) S.logBusy = null;
+    if (S.open && chatIdNow() === chatId) renderAtlas();
   }
 
   function currentView() {
-    if (S.mode === 'log') { const c = logCache.get(curChatId()); return c ? logView(c.data, S.T) : null; }
+    if (S.mode === 'log') { const e = logGet(pointKey()); return e ? logView(e.data, S.T) : null; }
     const v = atlas.fold(S.mode, S.T);
     v.card = a => atlas.areaCard(v, a);
     v.person = n => atlas.personInfo(v, n);
     return v;
   }
+  const eun = s => { const c = String(s).charCodeAt(String(s).length - 1); return c >= 0xAC00 && c <= 0xD7A3 && (c - 0xAC00) % 28 ? '은' : '는'; };
   const dot = (view, f) => (f && view.factions[f] ? `<i style="background:${hueColor(view.factions[f].hue)}"></i>` : '');
   const pu = (view, n, f) => `${dot(view, f)}<u data-p="${H(n)}">${H(n)}</u>`;
   function cardHtml(view, a, areaMeta) {
@@ -539,13 +1009,17 @@ export function initSamguk(api, D, M, pack, lex) {
     let h = `<div class="ttl"><span>${H(areaMeta.id.replace(/\(.*\)/, ''))}</span><em>${H(areaMeta.hanja)} · ${areaMeta.regions.length}군국</em>${hereTag}</div>`;
     const co = (list, wrap = true) => (list && list.length ? `<span class="ar">→</span><span class="co">${wrap ? '협력 ' : ''}${list.map(c => `<u data-p="${H(c.name)}">${H(c.name)}</u>${c.role ? ` <small>${H(short(c.role, 30))}</small>` : ''}`).join(', ')}</span>` : '');
     const yr = o => (o.when && !view.log ? ` <small>${o.when}년 기록</small>` : '');
+    // 나라 이름으로 묶인 땅은 그 시점의 임금을 함께 적는다(죽은 사람을 실세로 적지 않는다)
+    const hd = o => (o.head ? ` <span class="hd">${H(o.head.title)} <u data-p="${H(o.head.name)}">${H(o.head.name)}</u></span>` : '');
+    // 작중 로그: 그 사람이 로그에서 지금 누구 편인지
+    const ld = o => (view.log && o.lord ? ` <small class="ld">${H(o.lord)} 휘하</small>` : '');
     const row = (k, v, c = '') => `<div class="rel"><span class="k">${k}</span><span class="v">${v}</span>${c}</div>`;
     let any = false;
     if (card) card.blocks.forEach(b => {
       const inner = [];
-      b.officers.forEach(o => inner.push(row('관리', `${pu(view, o.name, o.f)}${o.title ? ` <small>${H(short(o.title, 34))}</small>` : ''}${yr(o)}`, co(o.coop))));
-      b.deFacto.forEach(o => inner.push(row('실세', `${pu(view, o.name, o.f)}${o.where ? ` <small>${H(o.where)}</small>` : ''}${yr(o)}`, co(o.coop))));
-      b.stationed.forEach(o => inner.push(row('주둔', `${pu(view, o.name, o.f)}${o.where ? ` <small>${H(short(o.where, 24))}</small>` : ''}${o.why ? `<div class="why">${H(short(o.why, 90))}</div>` : ''}`)));
+      b.officers.forEach(o => inner.push(row('관리', `${pu(view, o.name, o.f)}${ld(o)}${o.title ? ` <small>${H(short(o.title, 34))}</small>` : ''}${yr(o)}`, co(o.coop))));
+      b.deFacto.forEach(o => inner.push(row('실세', `${pu(view, o.name, o.f)}${hd(o)}${ld(o)}${o.where ? ` <small>${H(o.where)}</small>` : ''}${yr(o)}`, co(o.coop))));
+      b.stationed.forEach(o => inner.push(row('주둔', `${pu(view, o.name, o.f)}${ld(o)}${o.where ? ` <small>${H(short(o.where, 24))}</small>` : ''}${o.why ? `<div class="why">${H(short(o.why, 90))}</div>` : ''}`)));
       b.coop.forEach(c => inner.push(row('협력', `<u data-p="${H(c.a)}">${H(c.a)}</u> <span class="ar">→</span> <u data-p="${H(c.b)}">${H(c.b)}</u>${c.role ? ` <small>${H(short(c.role, 40))}</small>` : ''}`)));
       b.support.forEach(s => inner.push(row('지지', `${H(short(s.who, 30))} <span class="ar">→</span> <u data-p="${H(s.whom)}">${H(s.whom)}</u>${s.note ? `<div class="why">${H(short(s.note, 90))}</div>` : ''}`)));
       if (!inner.length) return;
@@ -563,38 +1037,57 @@ export function initSamguk(api, D, M, pack, lex) {
   }
   function popHtml(view, name) {
     const p = view.person(name);
-    const li = (x, k) => `<li><b>${H(x.name)}</b>${x.role ? ` <small>${H(short(x.role, 40))}</small>` : ''}${x.when && !view.log ? ` <small>(${x.when}년 ${H(short(x.ev || '', 16))})</small>` : ''}${x.note ? `<div>${H(short(x.note, 110))}</div>` : ''}</li>`;
+    const li = x => `<li><b>${H(x.name)}</b>${x.role ? ` <small>${H(short(x.role, 40))}</small>` : ''}${x.when && !view.log ? ` <small>(${x.when}년 ${H(short(x.ev || '', 16))})</small>` : ''}${x.note ? `<div>${H(short(x.note, 110))}</div>` : ''}</li>`;
     let h = `<div class="tm-poph"><b>${H(name)}</b><small>${view.log ? '작중 로그 기준' : view.track === 'romance' ? '연의 기준' : '정사 기준'} · ${H(view.label)}</small><button type="button" class="tm-popx" aria-label="닫기">✕</button></div>`;
-    if (!p || (!p.subs.length && !p.backers.length && !p.coop.length)) return h + `<div class="none">${view.log ? '이 채팅의 로그에서 확인되는 휘하·지지 세력이 없어요.' : '이 시점의 휘하·지지 세력 기록이 자료집에 없어요.'}</div>`;
-    if (p.dead) h += '<div class="note">이 시점에는 이미 세상을 떠난 인물로 기록돼 있어요.</div>';
+    if (p && p.dead) return h + `<div class="note dead">${H(name)}${eun(name)} 이 시점에는 이미 세상을 떠났어요${view.track === 'history' && p.deadYear ? ` (${p.deadYear}년)` : ''}. 그래서 휘하·지지 세력을 지금 것으로 보이지 않습니다.</div>`;
+    if (!p || (!p.subs.length && !p.backers.length && !p.coop.length && !p.lord)) return h + `<div class="none">${view.log ? '이 채팅의 로그에서 확인되는 소속·휘하·지지 세력이 없어요.' : '이 시점까지의 기록에서 확인되는 휘하·지지 세력이 자료집에 없어요.'}</div>`;
+    if (p.lord) h += `<div class="lab">지금 따르는 주군</div><ul><li><b>${H(p.lord)}</b></li></ul>`;
     if (p.subs.length) h += `<div class="lab">휘하</div><ul>${p.subs.map(li).join('')}</ul>`;
     if (p.backers.length) h += `<div class="lab">지지한 세력</div><ul>${p.backers.map(li).join('')}</ul>`;
     if (p.coop.length) h += `<div class="lab">협력</div><ul>${p.coop.map(li).join('')}</ul>`;
     if (p.when) h += `<div class="note">기준 시점: ${H(p.when)}${p.old ? ' — 몇 해 전 기록이라 그 뒤의 변동은 사건 기록(연도 표시)을 함께 보세요.' : ''}</div>`;
+    h += view.log ? '<div class="note">소속과 휘하는 이 채팅의 로그에서 읽은 것입니다. 정사·연의의 소속으로 채우지 않았어요.</div>' : '<div class="note">고른 시점까지 실제로 일어난 사건만 반영했어요. 같은 해라도 아직 오지 않은 달의 합류는 넣지 않습니다.</div>';
     if (p.note) h += `<div class="note">로그 근거: ${H(p.note)}</div>`;
     if (p.sources && p.sources.length) h += `<div class="srcs">근거 ${srcHtml(p.sources)}</div>`;
     return h;
   }
+  const barHtml = areaMeta => `<div class="bar">${areaMeta ? '<button type="button" class="back" data-a="back">‹ 전체 지도</button>' : ''}<span class="t">${areaMeta ? `${H(areaMeta.id.replace(/\(.*\)/, ''))}<small>${H(areaMeta.hanja)}</small>` : '형세도'}</span><button type="button" class="x" data-a="close" aria-label="닫기">✕</button></div>`;
+  /** 그리다 오류가 나도 빈 화면으로 두지 않는다: 닫기 단추와 오류 글귀를 보여 준다 */
   function renderAtlas() {
     if (!S.open) return;
-    const W = Math.min(560, at.clientWidth || window.innerWidth);
-    const T = S.T, areas = map.overview.areas;
+    try { drawAtlas(); }
+    catch (e) {
+      console.error('[삼국지 형세도]', e);
+      atBox.innerHTML = barHtml(null) + `<div class="empty"><b>형세도를 그리지 못했어요.</b><br>아래 글귀를 제작자에게 알려 주시면 고칠 수 있어요.<br><small>${H(String((e && (e.stack || e.message)) || e).slice(0, 500))}</small></div>`;
+    }
+  }
+  function drawAtlas() {
+    const W = Math.min(560, at.clientWidth || window.innerWidth || 360);
+    const T = S.T || emptyT(), areas = map.overview.areas;
     let view = null, err = '';
     try { view = currentView(); } catch (e) { console.error('[삼국지 형세도]', e); err = String(e && e.message || e); }
     const areaMeta = S.area ? areas.find(a => a.id === S.area) : null;
-    let h = `<div class="bar">${areaMeta ? '<button type="button" class="back" data-a="back">‹ 전체 지도</button>' : ''}<span class="t">${areaMeta ? `${H(areaMeta.id.replace(/\(.*\)/, ''))}<small>${H(areaMeta.hanja)}</small>` : '형세도'}</span><button type="button" class="x" data-a="close" aria-label="닫기">✕</button></div>`;
+    const isLog = S.mode === 'log';
+    let input = null, entry = null;
+    if (isLog) { try { input = logInput(); entry = logGet(input.point); } catch (e) { console.error('[삼국지 형세도]', e); } }
+    const busy = !!S.logBusy;
+    const errHtml = isLog && S.logErr && input && S.logErr.key === logKey(chatIdNow(), input.point) ? failHtml(S.logErr.err, S.logErr.conn, true) : '';
+    let h = barHtml(areaMeta);
     h += '<div class="seg3">' + [['log', '작중 로그'], ['history', '정사'], ['romance', '연의']].map(([k, n]) => `<button type="button" data-m="${k}"${S.mode === k ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
     // 시점
     const chips = [];
-    if (S.mode === 'log') chips.push(`<span class="chip">${H(view ? view.label : T.year ? atlas.timeLabel(T) : '작중 시점')}</span>`);
-    else {
+    if (isLog) {
+      chips.push(`<span class="chip">${H(view ? view.label : T.year ? atlas.timeLabel(T) : '작중 시점')}</span>`);
+      chips.push(S.latest ? '<span class="chip dim">가장 최근 답변까지</span>' : `<span class="chip on">메시지 #${S.mesId} 시점 <button type="button" data-a="tolatest" aria-label="최신 시점으로">✕</button></span>`);
+    } else {
       chips.push(`<span class="chip">${H(T.year ? atlas.timeLabel(T) : '시점 미상')}</span>`);
       if (view && view.anchor) chips.push(`<span class="chip on" title="${H(view.anchor.name)}">${H(short(view.anchor.name, 18))} 뒤 <button type="button" data-a="unanchor" aria-label="되돌리기">✕</button></span>`);
       else if (T.year && !T.month && T.season) chips.push(`<span class="chip dim">${T.season} 이전까지 반영</span>`);
       else if (T.year && !T.season) chips.push('<span class="chip dim">전년도까지 반영</span>');
     }
-    h += `<div class="when">${chips.join('')}${S.mode === 'log' ? '' : '<button type="button" class="link" data-a="edit">시점 바꾸기</button>'}</div>`;
-    if (S.edit && S.mode !== 'log') {
+    h += `<div class="when">${chips.join('')}${isLog ? '' : '<button type="button" class="link" data-a="edit">시점 바꾸기</button>'}</div>`;
+    if (!isLog && view && view.anchor && S.clue && S.clue.after && S.clue.ev.id === view.anchor.id && !S.manual) h += `<div class="cluenote">로그의 ‘${H(S.clue.phrase)}’${S.clue.from != null ? ` (메시지 #${S.clue.from})` : ''}을(를) 보고 이 사건 뒤의 형세로 맞췄어요. 아니라면 ✕로 되돌리세요.</div>`;
+    if (S.edit && !isLog) {
       const opts = (list, cur) => list.map(([v, n]) => `<option value="${H(v)}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${H(n)}</option>`).join('');
       const maybe = view ? view.maybe : [];
       h += `<div class="editor"><label>서기 <input type="number" min="184" max="280" data-e="year" value="${T.year || ''}" inputmode="numeric"></label>` +
@@ -603,16 +1096,16 @@ export function initSamguk(api, D, M, pack, lex) {
         `<label class="wide">어느 사건 뒤인가 <select data-e="anchor">${opts([['', '정하지 않음 (확실한 사건까지만)'], ...maybe.map(e => [e.id, e.name + ' 뒤'])], T.anchor)}</select></label>` +
         '<button type="button" class="tm-btn" data-a="apply">적용</button><button type="button" class="tm-btn tm-ghost" data-a="reread">상태창 다시 읽기</button></div>';
     }
-    if (S.mode !== 'log' && !T.year) {
-      h += '<div class="empty"><b>시점을 읽지 못했어요.</b><br>최근 메시지의 상태창에서 연호(예: 建安二年)를 찾지 못했습니다. ‘시점 바꾸기’에서 서기 연도를 직접 넣어 주세요.</div>';
-    } else if (S.mode === 'log' && !view) {
-      const c = logContext();
-      h += `<div class="empty"><b>작중 형세도</b><br>지금 RP에 들어가는 컨텍스트(요약 확장이 주입한 내용 포함)를 분석 모델이 읽고, 이 채팅에서 확인되는 형세만 그립니다.<br><small>읽을 분량: 약 ${c.text.length.toLocaleString()}자 · ${H(c.basis)} · ${H(connName())}</small>` +
-        (S.logErr ? `<div class="tm-err">실패 · ${H(S.logErr)}</div>` : '') +
-        `<div class="tm-gatebox"></div><div class="tm-acts"><button type="button" class="tm-btn tm-accent" data-a="runlog"${S.logBusy ? ' disabled' : ''}>${S.logBusy ? '로그를 읽는 중…' : '로그 읽고 그리기 (모델 1회 호출)'}</button></div></div>`;
+    const runBtn = (label, ghost) => `<div class="tm-acts"><button type="button" class="tm-btn ${ghost ? 'tm-ghost' : 'tm-accent'}" data-a="runlog"${busy ? ' disabled' : ''}>${busy ? '로그를 읽는 중…' : label}</button></div>`;
+    if (!isLog && !T.year) {
+      h += `<div class="empty"><b>시점을 읽지 못했어요.</b><br>최근 메시지의 상태창에서 연호(예: 建安二年)를 찾지 못했습니다. ‘시점 바꾸기’에서 서기 연도를 직접 넣어 주세요.${S.readErr ? `<br><small>읽는 중 오류: ${H(short(S.readErr, 200))}</small>` : ''}</div>`;
+    } else if (isLog && !view) {
+      h += `<div class="empty"><b>작중 형세도</b><br>${S.latest ? '마지막 RP 요청에 실제로 들어간 컨텍스트(요약 확장이 주입한 내용 포함)와 그 뒤에 새로 나온 답변을 분석 모델이 읽고' : `메시지 #${S.mesId}까지의 대화만 분석 모델이 읽고`}, 이 채팅에서 확인되는 형세만 그립니다. 작중 전개가 정사·연의와 달라졌으면 달라진 대로 그려요.` +
+        (input ? `<br><small>읽을 분량: 약 ${input.text.length.toLocaleString()}자 · ${H(input.basis)} · ${H(connName())}</small>` : '') + errHtml + runBtn('로그 읽고 그리기 (모델 1회 호출)', false) + '</div>';
     } else if (!view) {
       h += `<div class="empty">형세를 만들지 못했어요.<br><small>${H(err)}</small></div>`;
     } else if (!areaMeta) {
+      if (isLog && entry && input && entry.sig !== input.sig) h += `<div class="stale"><b>이 그림은 예전에 읽은 것입니다.</b> 그 뒤 ${S.latest ? '새 답변이 왔거나 마지막 메시지가 바뀌었어요' : '이 메시지의 내용이 바뀌었어요'}. ‘다시 읽기’를 누르면 지금 내용으로 다시 그립니다.</div>`;
       h += `<div class="map">${M.renderOverview(map, view.ov, { k: W / map.overview.w, ts: 1, idp: 'tmov' })}</div><div class="hint">지역을 누르면 그 지역의 상세 지도가 열립니다</div>`;
       const used = new Set();
       Object.values(view.ov.areas).forEach(hs => hs.forEach(x => used.add(x.f)));
@@ -620,14 +1113,16 @@ export function initSamguk(api, D, M, pack, lex) {
       if (areas.some(a => !view.ov.areas[a.id])) leg += `<span><i style="background:${INK.none}"></i>${view.log ? '로그에서 확인 안 됨' : '이 시점 기록 없음'}</span>`;
       if (view.ov.here) leg += '<span><i style="background:transparent;border:2px solid #f4ecd6"></i>현재 위치</span>';
       h += `<div class="facs">${leg}</div>`;
-      if (S.mode !== 'log') {
-        if (S.clue && !view.anchor && view.maybe.some(e => e.id === S.clue.ev.id)) h += `<div class="maybe clue">로그에 ‘${H(S.clue.word)}’${S.clue.after ? '' : ' 언급'}이 있어요. <button type="button" class="tm-btn" data-anchor="${H(S.clue.ev.id)}">‘${H(S.clue.ev.name)}’ 뒤로 보기</button></div>`;
+      if (!isLog) {
+        if (S.clue && !view.anchor && view.maybe.some(e => e.id === S.clue.ev.id)) h += `<div class="maybe clue">로그에 ‘${H(S.clue.phrase || S.clue.word)}’${S.clue.after ? '' : ' 언급'}이 있어요${S.clue.after ? '' : ' (그 일이 끝났다는 말은 아니에요)'}. <button type="button" class="tm-btn" data-anchor="${H(S.clue.ev.id)}">‘${H(S.clue.ev.name)}’ 뒤로 보기</button></div>`;
         if (view.maybe.length) h += `<div class="maybe"><b>${T.season && !T.month ? `같은 ${T.season}의 사건` : '같은 시기의 사건'} — 일어났는지 알 수 없어 아직 반영하지 않았어요</b>` + view.maybe.map(e => `<div class="ev"><span>${H(e.name)} <small>${H(short(e.when || '', 26))}</small></span><button type="button" class="tm-btn tm-ghost" data-anchor="${H(e.id)}">이 뒤로 보기</button></div>`).join('') + '</div>';
         h += `<div class="basis">${view.lastPast ? `마지막으로 반영한 사건: ${H(view.lastPast.name)}${view.lastPast.year ? ` (${view.lastPast.year}년)` : view.lastPast.chapter ? ` (제${view.lastPast.chapter}회)` : ''}` : '반영한 사건 없음'}${view.next ? ` · 다음 사건: ${H(view.next.name)}` : ''}${S.mode === 'romance' && T.anchor && !view.anchor ? ' · 고른 사건에 대응하는 연의 장면이 자료집에 없어 계절 기준으로 보여 줍니다' : ''}</div>`;
       } else {
-        const c = logCache.get(curChatId());
+        if (view.moved.length) h += `<div class="maybe moved"><b>가장 최근 메시지에서 달라진 점</b>${view.moved.map(u => `<div class="ev"><span>${H(u)}</span></div>`).join('')}</div>`;
+        const diff = logDiff(view);
+        if (diff.length) h += `<div class="maybe diff"><b>같은 시점의 정사 지도와 주인이 다른 곳 — 작중 전개를 따랐어요</b>${diff.map(d => `<div class="ev"><span>${H(d.area)} · 로그 <b class="in">${H(d.log)}</b> ↔ 정사 ${H(d.hist)}</span></div>`).join('')}</div>`;
         if (view.unclear.length) h += `<div class="maybe"><b>로그에서 확인되지 않거나 엇갈리는 점</b>${view.unclear.map(u => `<div class="ev"><span>${H(u)}</span></div>`).join('')}</div>`;
-        h += `<div class="basis">${c ? `${H(c.basis)} · ${H(c.conn)} · 메시지 ${c.n}개 시점에 읽음` : ''}${S.logErr ? `<div class="tm-err">실패 · ${H(S.logErr)}</div>` : ''}<div class="tm-gatebox"></div><div class="tm-acts"><button type="button" class="tm-btn tm-ghost" data-a="runlog"${S.logBusy ? ' disabled' : ''}>${S.logBusy ? '로그를 읽는 중…' : '다시 읽기 (모델 1회 호출)'}</button></div></div>`;
+        h += `<div class="basis">${entry ? `${H(entry.basis)} · ${H(entry.conn)}` : ''}${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', true)}</div>`;
       }
     } else {
       const mapH = Math.round(W * 0.8), vw = M.areaView(map, S.area, W / mapH, 0.21);
@@ -655,26 +1150,53 @@ export function initSamguk(api, D, M, pack, lex) {
     at.scrollTop = top;
   }
   function readScene() {
-    const tf = timeFor(S.mesId);
-    S.T = tf.T; S.status = tf.status; S.manual = false; S.clue = tf.clue;
+    S.readErr = '';
+    try {
+      const tf = timeFor(S.mesId);
+      S.T = tf.T; S.status = tf.status; S.manual = false; S.clue = tf.clue;
+    } catch (e) {
+      // 상태창을 읽다 오류가 나도 창은 연다(시점은 ‘시점 바꾸기’로 직접 넣을 수 있다)
+      console.error('[삼국지 형세도] 시점 읽기 실패', e);
+      S.T = emptyT(); S.status = ''; S.manual = false; S.clue = null; S.readErr = String((e && e.message) || e);
+    }
   }
   function openAtlas(mesEl) {
     if (!atlas) { api.notify('warning', '형세도 자료(data 폴더)를 읽지 못했어요. 확장을 다시 설치해 주세요.'); return; }
-    const chat = ctx().chat || [];
-    const id = mesEl && mesEl.getAttribute ? Number(mesEl.getAttribute('mesid')) : chat.length - 1;
-    S.mesId = Number.isInteger(id) && id >= 0 ? id : Math.max(0, chat.length - 1);
-    S.area = null; S.pop = null; S.edit = false; S.logErr = '';
-    readScene();
-    S.open = true;
-    at.classList.add('show');
-    at.scrollTop = 0;
-    renderAtlas();
+    try {
+      const last = lastOk();
+      const id = mesEl && mesEl.getAttribute ? Number(mesEl.getAttribute('mesid')) : last;
+      S.mesId = Number.isInteger(id) && id >= 0 ? id : last;
+      S.latest = !mesEl || S.mesId >= last;
+      S.area = null; S.pop = null; S.edit = false; S.logErr = null;
+      readScene();
+      S.open = true;
+      document.body.append(at);
+      at.classList.add('show');
+      at.scrollTop = 0;
+      // 휴대폰의 ‘뒤로’ 단추로 닫을 수 있게 한다
+      if (!S.pushed) { try { history.pushState({ tmAtlas: true }, ''); S.pushed = true; } catch {} }
+      renderAtlas();
+    } catch (e) {
+      console.error('[삼국지 형세도] 열기 실패', e);
+      api.notify('error', '형세도를 여는 중 오류가 났어요: ' + String((e && e.message) || e).slice(0, 160));
+    }
   }
-  const closeAtlas = () => { S.open = false; at.classList.remove('show'); atBox.innerHTML = ''; };
+  function closeAtlas(fromPop) {
+    if (!S.open) return;
+    S.open = false;
+    at.classList.remove('show');
+    at.remove();
+    atBox.innerHTML = '';
+    if (S.pushed) { S.pushed = false; if (fromPop !== true) { try { if (history.state && history.state.tmAtlas) history.back(); } catch {} } }
+  }
+  window.addEventListener('popstate', () => { if (S.open) { S.pushed = false; closeAtlas(true); } });
   at.addEventListener('click', e => {
     const t = e.target;
     if (S.pop && !t.closest('.tm-pop')) { S.pop = null; renderAtlas(); return; }
     if (t.closest('.tm-popx')) { S.pop = null; renderAtlas(); return; }
+    const tok = t.closest('[data-tok]');
+    if (tok) { const inp = tok.closest('.tm-tok').querySelector('input'), v = parseInt(inp && inp.value, 10); api.setMaxTokens(Number.isFinite(v) && v > 0 ? v : 0); S.logErr = null; runLog(); return; }
+    if (t.closest('.tm-tok')) return;
     const p = t.closest('u[data-p]');
     if (p) { S.pop = p.dataset.p; renderAtlas(); return; }
     const m = t.closest('[data-m]');
@@ -687,9 +1209,10 @@ export function initSamguk(api, D, M, pack, lex) {
       if (act === 'close') closeAtlas();
       else if (act === 'back') { S.area = null; at.scrollTop = 0; renderAtlas(); }
       else if (act === 'edit') { S.edit = !S.edit; renderAtlas(); }
-      else if (act === 'unanchor') { S.T = { ...S.T, anchor: null }; renderAtlas(); }
+      else if (act === 'unanchor') { S.T = { ...S.T, anchor: null }; S.manual = true; renderAtlas(); }
       else if (act === 'reread') { readScene(); S.edit = false; renderAtlas(); }
-      else if (act === 'runlog') runLog(atBox.querySelector('.tm-gatebox') || atBox);
+      else if (act === 'tolatest') { S.latest = true; S.mesId = lastOk(); S.logErr = null; readScene(); renderAtlas(); }
+      else if (act === 'runlog') runLog();
       else if (act === 'apply') {
         const g = k => { const el = atBox.querySelector(`[data-e="${k}"]`); return el ? el.value : ''; };
         const y = parseInt(g('year'), 10);
@@ -710,46 +1233,91 @@ export function initSamguk(api, D, M, pack, lex) {
   window.addEventListener('resize', () => { if (S.open) renderAtlas(); });
 
   /* ───────── 버튼·공통 동작 ───────── */
+  /** 메시지의 형세도 단추(圖). ‘…’ 메뉴 안이 아니라 연필(편집) 단추 바로 옆에 둔다 — 한 번에 누를 수 있고, 좁은 화면에서 잘리지 않는다 */
   function addMesButton(textEl) {
-    const box = textEl.closest('.mes') && textEl.closest('.mes').querySelector('.extraMesButtons');
-    if (!box || box.querySelector('.tm-mes-btn') || !atlas) return;
-    const b = document.createElement('div');
+    const mes = textEl.closest('.mes');
+    if (!mes || !atlas) return;
+    const bar = mes.querySelector('.mes_buttons'), edit = bar && bar.querySelector(':scope > .mes_edit');
+    let b = mes.querySelector('.tm-mes-btn');
+    if (b && (edit ? b.nextElementSibling === edit : true)) return;
+    if (b) b.remove();
+    b = document.createElement('div');
     b.className = 'mes_button tm-mes-btn interactable';
     b.textContent = '圖';
     b.title = '형세도 (이 메시지 시점)';
     b.setAttribute('role', 'button');
     b.setAttribute('aria-label', '형세도');
     b.tabIndex = 0;
-    const first = box.querySelector('.wx-mes-btn');
-    if (first) first.after(b); else box.prepend(b);
+    if (edit) edit.before(b);
+    else if (bar) bar.append(b);
+    else { const box = mes.querySelector('.extraMesButtons'); if (box) box.prepend(b); }
   }
+  /** 메뉴 등록: 채팅 입력칸 왼쪽 햄버거(☰) 메뉴 맨 위 + 마술봉 메뉴. 메뉴가 아직 없으면 생길 때까지 기다린다 */
   function addMenuEntry() {
+    if (!atlas) return true;
+    const jq = window.jQuery || window.$;
+    const opt = document.querySelector('#options .options-content');
+    if (opt && !document.getElementById('tm_atlas_opt')) {
+      const a = document.createElement('a');
+      a.id = 'tm_atlas_opt';
+      a.className = 'interactable';
+      a.tabIndex = 0;
+      a.title = '삼국지 형세도';
+      a.innerHTML = '<i class="fa-lg fa-solid fa-map"></i><span>삼국지 형세도</span>';
+      a.addEventListener('click', () => { openAtlas(null); try { if (jq) jq('#options').fadeOut(150); } catch {} });
+      opt.insertBefore(a, opt.firstChild);
+    }
     const menu = document.getElementById('extensionsMenu');
-    if (!menu || document.getElementById('tm_atlas_menu') || !atlas) return;
-    const d = document.createElement('div');
-    d.id = 'tm_atlas_menu';
-    d.className = 'list-group-item flex-container flexGap5 interactable';
-    d.tabIndex = 0;
-    d.innerHTML = '<div class="fa-solid fa-map extensionsMenuExtensionButton"></div><span>삼국지 형세도</span>';
-    d.addEventListener('click', () => openAtlas(null));
-    menu.append(d);
+    if (menu && !document.getElementById('tm_atlas_menu')) {
+      const d = document.createElement('div');
+      d.id = 'tm_atlas_menu';
+      d.className = 'list-group-item flex-container flexGap5 interactable';
+      d.tabIndex = 0;
+      d.innerHTML = '<div class="fa-solid fa-map extensionsMenuExtensionButton"></div><span>삼국지 형세도</span>';
+      d.addEventListener('click', () => openAtlas(null));
+      menu.append(d);
+    }
+    return !!opt && !!menu;
   }
-  addMenuEntry();
-  setTimeout(addMenuEntry, 3000);
+  if (!addMenuEntry()) {
+    try {
+      const obs = new MutationObserver(() => { if (addMenuEntry()) obs.disconnect(); });
+      obs.observe(document.body, { childList: true, subtree: true });
+      setTimeout(() => obs.disconnect(), 15000);
+    } catch {}
+    setTimeout(addMenuEntry, 3000);
+  }
+  // 슬래시 명령: /samguk (형세도 열기)
+  try {
+    const c = ctx();
+    if (atlas && c.SlashCommandParser && c.SlashCommand) c.SlashCommandParser.addCommandObject(c.SlashCommand.fromProps({ name: 'samguk', callback: () => { openAtlas(null); return ''; }, helpString: '삼국지 형세도를 엽니다.' }));
+  } catch (e) { console.warn('[삼국지 형세도] 슬래시 명령 등록 실패', e); }
   document.addEventListener('click', e => {
     const t = e.target;
     if (!t || !t.closest) return;
     const sup = t.closest('#chat .tm-un');
     if (sup) { e.preventDefault(); openUtterance(sup); return; }
-    const mb = t.closest('#chat .tm-mes-btn');
+    const mb = t.closest('.tm-mes-btn');
     if (mb) { openAtlas(mb.closest('.mes')); return; }
-    if (panel.classList.contains('show') && !panel.contains(t) && !e.composedPath().includes(panel) && !t.closest('#wx-sheet,.wx-selbtn,#tm-atlas')) closePanel();
+    if (panel.classList.contains('show') && !panel.contains(t) && !e.composedPath().includes(panel) && !t.closest('#wx-sheet,.wx-selbtn,#tm-atlas,#tm-ask')) closePanel();
   });
   document.addEventListener('keydown', e => {
+    if (document.getElementById('tm-ask')) return; // 확인창이 떠 있을 때는 확인창이 먼저 받는다
     if (e.key === 'Escape') { if (S.pop) { S.pop = null; renderAtlas(); } else if (S.open) closeAtlas(); else closePanel(); }
-    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches && e.target.matches('#chat .tm-un')) { e.preventDefault(); openUtterance(e.target); }
+    if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches) {
+      if (e.target.matches('#chat .tm-un')) { e.preventDefault(); openUtterance(e.target); }
+      else if (e.target.matches('.tm-mes-btn')) { e.preventDefault(); openAtlas(e.target.closest('.mes')); }
+    }
   });
-  try { const { eventSource, eventTypes } = ctx(); if (eventTypes.CHAT_CHANGED) eventSource.on(eventTypes.CHAT_CHANGED, () => { closePanel(); if (S.open) closeAtlas(); lastPrompt = null; }); } catch {}
+  // 채팅을 옮기면 열려 있던 창을 닫고 내용을 비운다. 아직 오지 않은 응답은 요청한 채팅의 것으로만 기억된다
+  try {
+    const { eventSource, eventTypes } = ctx();
+    if (eventTypes.CHAT_CHANGED) eventSource.on(eventTypes.CHAT_CHANGED, () => { closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas(); S.logBusy = null; S.logErr = null; rpPending = false; });
+  } catch {}
 
-  return { atlas, decorate, strip, evidence, openAtlas, openCommentary, addMesButton, closePanel, timeFor, connName, _S: S };
+  return {
+    atlas, decorate, strip, evidence, selectionInfo, selectionKind, openAtlas, closeAtlas, openPassage, openCommentary, addMesButton, closePanel, timeFor, connName, topicPolicies,
+    paraCached: (id, ko, orig) => cacheGet(bindOf(Number(id)), paraKey(ko, orig)),
+    _S: S, _t: { logInput, logGet, logView, alignment, sceneCache, bindOf, cacheGet, prompts, memo, logMem },
+  };
 }
