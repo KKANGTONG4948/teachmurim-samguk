@@ -3,18 +3,30 @@
 const esc = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const alternatives = values => [...new Set(values.filter(Boolean))].sort((a,b) => b.length-a.length).map(esc).join('|');
 const unit = '(?:驻军|駐軍|守军|守軍|军队|軍隊|部队|部隊|兵马|兵馬|兵力|部曲|部众|部眾|所部|旧部|舊部|军|軍|兵|部下军士|병력|군대|주둔군|수비군|부대|군)';
-const station = '(?:驻扎|駐紮|驻守|駐守|屯驻|屯駐|驻|駐|屯兵|扎营|紮營|戍守|留守)';
+const station = '(?:驻扎|駐紮|驻守|駐守|屯驻|屯駐|屯守|镇守|鎮守|驻|駐|屯兵|扎营|紮營|戍守|留守|屯)';
 const withdraw = '(?:撤出|撤离|撤離|撤走|撤回|撤军|撤軍|退走|离开|離開|撤兵)';
 const all = '(?:全部|全数|全數|全军|全軍|悉数|悉數|尽数|盡數|无一留守|無一留守)';
 const status = '(?:(?:仍然|仍旧|仍舊|仍|已經|已经|如今|现今|現今|现在|現在|现|現|已|正|继续|繼續|照旧|照舊|奉命|确已|確已|一部|主力|部队|部隊|另行|另|各自|分别|分別|还|還|皆|都|只|仅|僅|在|于|於|往)\\s*)*';
 const suffix = '(?!之?粮仓|之?糧倉|之?粮道|之?糧道|的粮道|的糧道|人氏|籍贯|籍貫)';
-const speculative = /尚未|未曾|未能|未准|未獲|未获|未派|未驻|未駐|未撤|没有|沒有|并未|並未|并非|並非|并不|並不|不曾|不会|不會|不准|不可|不肯|不能|打算|拟将|擬將|企图|企圖|计划|計劃|准备|準備|欲|将要|將要|即将|即將|意欲|如果|倘若|假如|设若|設若|有意|扬言|揚言|声称|聲稱|拒绝|拒絕|谣言|謠言|曾经|曾經|以前|昔日|从前|從前|过去|過去|曾驻|曾駐|原驻|原駐|原本|若|将驻|將駐|将撤|將撤|계획|예정|가정|거절|소문|과거|예전|아직|하지 않|하지 못|하려|할 생각|할 뜻|할 경우/;
+const speculative = /尚未|未曾|未能|未准|未獲|未获|未派|未驻|未駐|未撤|未分|未留|未遣|未屯|未守|没有|沒有|并未|並未|并非|並非|并不|並不|不曾|不会|不會|不准|不可|不肯|不能|打算|拟将|擬將|企图|企圖|计划|計劃|准备|準備|欲|将要|將要|即将|即將|意欲|如果|倘若|假如|设若|設若|有意|扬言|揚言|声称|聲稱|拒绝|拒絕|谣言|謠言|曾经|曾經|以前|昔日|从前|從前|过去|過去|曾驻|曾駐|原驻|原駐|原本|若|将驻|將駐|将撤|將撤|계획|예정|가정|거절|소문|과거|예전|아직|하지 않|하지 못|하려|할 생각|할 뜻|할 경우/;
 const partial = /部分|一半|半数|半數|一部(?!落)|少数|少數|一些|若干|一队|一隊|并非全部|並非全部|일부|절반|한 부대/;
 const noUnit = /未带(?:随军|兵)|未帶(?:隨軍|兵)|未携兵|未攜兵|只身|独自|獨自|혼자|병력 없이/;
 const nominalTroops = '(?:那|所辖|所轄|麾下|属下|屬下|的|之|驻防的|駐防的|驻守的|駐守的|驻扎的|駐紮的|[数數千百十万萬多余餘名些个余餘0-9])*';
-function patterns(forceNames,placeNames) {
+// A named commander of the force (or its leader in person) who leads, splits off or leaves troops
+// and has them hold a stronghold: 高顺分兵屯守小沛. The commander's own whereabouts are not tracked.
+const then = '(?:遂|乃|即|亦|复|復|又|便|因|则|則|于是|於是|随即|隨即|仍|已|另|亲自|親自|自|等)*';
+const lead = '(?:分|率|引|领|領|将|將|勒|留|遣|拨|撥|带|帶|督|统|統|以)[^，,。；;！？!?\\n]{0,10}?(?:兵|军|軍|部|众|眾|骑|騎|人|卒)';
+const compound = /^(?:夏侯|诸葛|諸葛|司马|司馬|公孙|公孫|太史|皇甫|欧阳|歐陽|令狐|淳于|上官|东方|東方|尉迟|尉遲|慕容|宇文|轩辕|軒轅|鲜于|鮮于)/u;
+const hanName = /^[㐀-鿿]{2,4}$/u;
+// 高顺 → 顺. Accepted only at the head of a clause, and only when the full name is written nearby.
+const givenName = name => hanName.test(name) ? name.slice(compound.test(name) ? 2 : 1) : '';
+// 曹操 → 曹军: the usual short name of a leader's army. Taken from the leader's own name only, never from a courtesy name or title.
+const surnames = names => [...new Set(names.filter(n => hanName.test(n)).map(n => n.slice(0, compound.test(n) ? 2 : 1)))];
+function patterns(forceNames,placeNames,commanders=[],given=[],ownNames=[]) {
   const force='(?:'+alternatives(forceNames)+')', place='(?:'+alternatives(placeNames)+')'+suffix;
-  const army=force+'\\s*(?:的|之|麾下|휘하의?|의)?\\s*'+unit;
+  const short=alternatives(surnames(ownNames));
+  const army='(?:'+force+'\\s*(?:的|之|麾下|휘하의?|의)?\\s*'+unit+(short?'|(?<![\\u3400-\\u9fff])(?:'+short+')(?:军|軍)':'')+')';
+  const head='(?:'+alternatives([...forceNames,...commanders])+(given.length?'|^(?:'+alternatives(given)+')':'')+')';
   const withArmy='(?:'+army+'|'+force+'(?:亲自|親自)?(?:率领?|率領|带领?|帶領|带|帶)(?:大军|大軍|军|軍|兵|部))';
   const at=place+'(?:城内|城內|城中|城|境内|境內)?';
   const modalKO='(?:은|는|이|가|도|에|에서|의|을|를|으로|로|에다)?\\s*';
@@ -30,6 +42,7 @@ function patterns(forceNames,placeNames) {
       inPlace+army+status+'(?:仍在|驻守本城|駐守本城|驻扎城中|駐紮城中|留守本城|驻扎$|駐紮$|驻守$|駐守$)',
       // A named body of soldiers "in Xiaopei" is affirmative even in a sentence about feeding it.
       place+force+nominalTroops+'(?:骄兵悍卒|驕兵悍卒|守军|守軍|驻军|駐軍|部队|部隊|兵马|兵馬|军队|軍隊)',
+      head+'(?:军|軍)?'+then+lead+then+'(?:'+station+'|守)'+status+at,
       koArmy+'(?:현재\\s*|계속\\s*|여전히\\s*|이미\\s*)*'+koAt+'(?:계속\\s*|여전히\\s*)*(?:주둔|배치되|남아 있|진을 쳤)',
       koAt+koArmy+'(?:계속\\s*|여전히\\s*)*(?:주둔|배치되|남아 있|진을 쳤)'
     ]),
@@ -67,7 +80,7 @@ function evidence(quote,rx,action) {
   }
   return best;
 }
-export function resolveGarrisons({claims,people=[],places=[],locate,forms,placeForms,mark,order,known}) {
+export function resolveGarrisons({claims,people=[],places=[],locate,forms,placeForms,mark,order,known,officers,before,ownName}) {
   const result=new Map(),cache=new Map(),forceNames=new Map(),sites=new Map();
   function aliases(force){
     if(!forceNames.has(force))forceNames.set(force,known(force)?[force,...forms(force)].filter(Boolean):[]);
@@ -83,8 +96,12 @@ export function resolveGarrisons({claims,people=[],places=[],locate,forms,placeF
   function accept(force,place,action,source) {
     if(!force||!place||!['station','withdraw'].includes(action)||!source?.ok||!source.quote)return;
     const names=aliases(force),stronghold=site(place);if(!names.length||!stronghold)return;
-    const {loc}=stronghold,key=JSON.stringify([force,loc.areas,loc.city]);
-    if(!cache.has(key))cache.set(key,patterns(names,stronghold.names));
+    // Commanders who served this force when the quoted event happened, as far as they are named around the quote.
+    const text=(before?String(before(source)||''):'')+source.quote;
+    const commanders=officers?[...new Set(officers(force,source,text).flat().filter(n=>hanName.test(n)))]:[];
+    const given=[...new Set(commanders.filter(n=>text.includes(n)).map(givenName).filter(Boolean))];
+    const {loc}=stronghold,key=JSON.stringify([force,loc.areas,loc.city,commanders,given]);
+    if(!cache.has(key))cache.set(key,patterns(names,stronghold.names,commanders,given,ownName?[ownName(force)].flat().filter(Boolean):[]));
     const offset=evidence(source.quote,cache.get(key),action);if(offset<0)return;
     const entry={force,place:loc.city,loc,action,quote:source.quote,at:source.at,sourceOrder:source.sourceOrder??null,ok:true};
     const seq=Number(order(source))||0,prev=result.get(key);

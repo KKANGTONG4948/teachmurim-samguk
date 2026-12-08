@@ -5,10 +5,10 @@
    · 형세도: 작중 로그 / 정사 / 연의, 큰 지도 → 지역 상세
    모델 호출은 사용자가 버튼을 눌렀을 때만 한다. 결과는 요청을 시작한 채팅·메시지·스와이프에만 붙인다. */
 
-import { resolveGarrisons } from './samguk-garrisons.js';
-
 export function initSamguk(api, D, M, pack, lex) {
   const { H, CFG } = api;
+  // 주둔 판정 모듈은 index.js가 다른 모듈처럼 버전을 붙여 불러서 넘겨준다(업데이트 뒤 예전 파일이 캐시에서 섞이지 않게)
+  const resolveGarrisons = api.resolveGarrisons;
   const ctx = api.ctx;
   const map = pack.map || null;
   const atlas = map ? D.makeAtlas(pack, map) : null;
@@ -1557,7 +1557,7 @@ export function initSamguk(api, D, M, pack, lex) {
     return null;
   }
   /** 모델 응답을 다듬는다: 이름 정리, 근거 구절 확인(at), 확실한 것(ok)만 지도에 반영하도록 표시 */
-  function normalizeLog(d, segs) {
+  function normalizeLog(d, segs, T = S.T) {
     const geo = atlas.geo;
     const locOf = s => { s = cleanNm(s); if (!s) return null; if (geo.areaById.has(s)) return { lv: 'area', areas: [s] }; return geo.locate(s) || (HAS_HAN.test(s) ? geo.locateHan(s) : null); };
     const mark = x => {
@@ -1595,13 +1595,38 @@ export function initSamguk(api, D, M, pack, lex) {
       return koName(cleanNm(raw).replace(/(?:의\s*병력|부대|군|軍|军)$/u, '').trim());
     };
     const claims = Array.isArray(d.garrisons) ? d.garrisons.filter(Boolean).map(x => ({ ...x, force: forceName(x.force) })) : undefined;
-    const garrisons = mapGarrisons(claims, people, places, mark);
-    return judgeLog({ time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) }, segs);
+    // 모델이 주둔을 따로 적어 준 경우에는 소속을 먼저 가린다(분병해 성을 지키게 한 장수가 그때 누구 휘하였는지 알아야 한다)
+    const garrisons = claims ? [] : mapGarrisons(undefined, people, places, mark);
+    const judged = {};
+    const data = judgeLog({ time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) }, segs, T, judged);
+    if (claims) data.garrisons = mapGarrisons(claims, data.people, data.places, mark, segs, judged);
+    return data;
   }
-  function mapGarrisons(claims, people, places, mark) {
+  function mapGarrisons(claims, people, places, mark, segs = [], judged = null) {
     const geo = atlas.geo;
+    // 인용 바로 앞의 글(같은 대목, 두 문장까지): 앞 문장에서 이름을 다 적고 인용에서는 ‘顺’처럼 줄여 부른 경우를 잇는다
+    const before = row => {
+      const seg = segs.find(s => s.label === row.at), q = squash(row.quote || '');
+      if (!seg || !q) return '';
+      const i = D.simp(seg.sq).lastIndexOf(D.simp(q));
+      if (i < 0) return '';
+      return seg.sq.slice(Math.max(0, i - 160), i).split(/[<>〈〉]/).pop().split(/(?<=[。！？!?])/).slice(-2).join('');
+    };
+    // 인용과 그 앞글에 이름이 나온 사람 가운데, 그 일이 있던 때 이 세력을 따르던 장수들의 한자 표기
+    const officers = (force, row, text) => {
+      if (!judged || !judged.sideAt) return [];
+      personForms('');
+      const z = D.simp(text), t = judged.time(row), out = [];
+      for (const n of new Set([...personRec.keys(), ...people.map(p => p.name)])) {
+        if (n === force) continue;
+        const fs = personForms(n).filter(f => HAS_HAN.test(f) && (text.includes(f) || z.includes(f)));
+        if (fs.length && judged.sideAt(n, t) === force) out.push(fs);
+      }
+      return out;
+    };
     return resolveGarrisons({
-      claims, people, places, mark, forms: personForms,
+      claims, people, places, mark, forms: personForms, before, officers,
+      ownName: n => { personForms(n); const h = (personRec.get(n) || {}).hanja || (lex.hanOf.get(n) || [])[0] || ''; return h ? [h, D.simp(h)] : []; },
       locate: n => geo.locate(n) || (HAS_HAN.test(n) ? geo.locateHan(n) : null),
       placeForms: l => { const n = geo.namesOf(l); return [...n.ko, ...n.han, ...n.han.map(h => D.simp(h))]; },
       known: n => {
@@ -1617,7 +1642,7 @@ export function initSamguk(api, D, M, pack, lex) {
      ① 성 하나의 일을 주 전체로 키워 적은 줄은 그 성의 일로 낮춘다.
      ② 부하 장수가 그 성에서 근무·주둔한다는 구절만으로 주군을 그 땅의 실세로 적은 줄은 지도에 반영하지 않는다.
      ③ 부하의 위치를 말하는 구절을 주군 본인의 위치 근거로 돌려 쓴 것도 반영하지 않는다. */
-  const JUDGE_V = 5;
+  const JUDGE_V = 6;
   // 땅의 주인이 바뀌었거나 누가 다스린다는 뜻이 분명한 말만 든다. 지휘·수비·주둔(指挥·守·屯)과 군량 지원은 넣지 않는다.
   // 한 글자 동사(取·据·治·领…)는 取粮·据图·治军처럼 다른 뜻이 많아, 지명 바로 앞에 붙었을 때만 인정한다(TAKE_ADJ)
   const TAKE_RE = /占领|占領|佔領|攻占|攻佔|占据|佔據|占有|佔有|占了|佔了|割据|割據|据有|據有|盘踞|盤踞|夺回|奪回|夺取|奪取|夺下|奪下|夺了|奪了|夺得|奪得|攻克|克复|克復|攻陷|陷落|失陷|失守|沦陷|淪陷|攻取|袭取|襲取|智取|取下|献城|獻城|献出|獻出|献给|獻給|献于|獻於|献与|獻與|让出|讓出|让给|讓給|让与|讓與|相让|相讓|归属|歸屬|归于|歸於|归入|歸入|尽归|盡歸|属于|屬於|隶属|隸屬|易主|入主|接管|接收|拿下|攻下|打下|攻破|落入|治理|治下|统治|統治|主政|掌管|掌控|执掌|執掌|控制|管辖|管轄|领有|領有|割让|割讓|到手|易帜|易幟|收复|收復|平定|吞并|吞併|兼并|兼併|举城|舉城|开城|開城|之主|점령|차지|함락|장악|탈취|빼앗|접수|넘겨받|넘겨주|넘겨줬|넘어갔|넘어가|바쳤|바치니|바치자|귀속|다스리|다스린|다스렸|통치|지배|손에 넣|수중에|평정|병합|의 주인|took over|seiz|captur|controls?\b|rule[sd]\b|govern|occup/gi;
@@ -1644,7 +1669,7 @@ export function initSamguk(api, D, M, pack, lex) {
   };
   /** 구절에서 그 사람이 처음 나오는 자리 → { at, form } | null */
   const mention = (q, n) => { let best = null; for (const f of personForms(n)) { const i = q.indexOf(f); if (i >= 0 && (!best || i < best.at)) best = { at: i, form: f }; } return best; };
-  function judgeLog(data, segs = []) {
+  function judgeLog(data, segs = [], T = S.T, out = null) {
     const geo = atlas.geo;
     const locOf = s => { s = cleanNm(s); if (!s) return null; if (geo.areaById.has(s)) return { lv: 'area', areas: [s] }; return geo.locate(s) || (HAS_HAN.test(s) ? geo.locateHan(s) : null); };
     // 근거 구절이 그 곳의 이름(한글·한자·간체)을 담고 있는가
@@ -1712,7 +1737,7 @@ export function initSamguk(api, D, M, pack, lex) {
     const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
     const actorPattern = new RegExp([...actorByForm.keys()].sort((a, b) => b.length - a.length).map(esc).join('|'), 'g');
     // D.simp는 지명 위주의 변환표다. 이름을 찾은 다음 판정에 쓰는 번체 동사·직함을 정규화한다.
-    const scriptPairs = '歸归屬属務务實实權权給给轄辖統统帥帅親亲領领騎骑將将舊旧聽听號号稅税賦赋糧粮徵征隊队換换獻献讓让奪夺復复佔占據据決决從从營营帳帐託托暫暂願愿傳传聞闻說说絕绝請请還还獲获準准軍军員员詔诏開开門门';
+    const scriptPairs = '歸归屬属務务實实權权給给轄辖統统帥帅親亲領领騎骑將将舊旧聽听號号稅税賦赋糧粮徵征隊队換换獻献讓让奪夺復复佔占據据決决從从營营帳帐託托暫暂願愿傳传聞闻說说絕绝請请還还獲获準准軍军員员詔诏開开門门於于與与';
     const scripts = new Map();
     for (let i = 0; i < scriptPairs.length; i += 2) scripts.set(scriptPairs[i], scriptPairs[i+1]);
     const grammar = s => Array.from(s, ch => scripts.get(ch) || ch).join('');
@@ -1734,7 +1759,9 @@ export function initSamguk(api, D, M, pack, lex) {
       // 인용에 문장 끝이 포함되지 않았을 때는 현재 문장을 먼저 마친다.
       const stops = [...following.matchAll(/[。！？.!?]+/g)];
       const end = stops[/[。！？.!?]$/.test(q) ? 0 : 1];
-      return q + (end ? following.slice(0,end.index+end[0].length) : following);
+      // 인용이 문장 가운데에서 시작하면 그 문장의 앞머리도 함께 본다(张辽与吕布不睦，[率本部数百人奔小沛，归于刘备]: 주어가 앞 마디에 있다).
+      const head = body.slice(Math.max(0, i - 120), i).split(/[<>〈〉]/).pop().split(/[。！？.!?]/).pop();
+      return head + q + (end ? following.slice(0,end.index+end[0].length) : following);
     }
     const nonEvent = /并未|尚未|未曾|未能|没有|並未|沒有|不曾|不肯|拒绝|不受|打算|企图|意图|如果|假如|倘若|将要|即将|想要|想将|欲|拟将|拟由|希望|计划|計劃|考虑|考慮|据说|據說|自称|自稱|假意|不再|提议|建议|尚待|请求|거절|거부|아직|않았|않는|못했|할\s*(?:뜻|생각|계획|예정)|하려(?:고|\s*했)|\b(?:never|not|refused?|intends?|wishes?|plans?|might|would|former(?:ly)?)\b/i;
     const pastOnly = /曾是|曾为|原是|原为|曾经|昔日|当年|예전에|과거에는|옛날|한때|\b(?:once|used to|previously)\b/i;
@@ -1744,7 +1771,7 @@ export function initSamguk(api, D, M, pack, lex) {
     const decisions = /军政|政务|郡政|统治|管辖权|治理权|县吏|官吏|官员|县令|任免|관할권|통치|군정|임면|관리.{0,4}(?:임명|해임)|civil authority|civil administration|officials/i;
     const landedResource = /^(?:了|着|的|之|了其)?(?:城[门門]|[东南西北]门|守军|军队|兵马|税收|盐税|赋税|粮草|粮仓|军粮|库房|道路|城防)/;
     function landOwner(quote, loc) {
-      let site = false, civil = false, subject = '', latest = '', ended = false, latestDay = -Infinity;
+      let site = false, civil = false, subject = '', latest = null, ended = false, latestDay = -Infinity;
       for (const c of clauses(quote)) {
         const s = D.simp(c.text), m = masked(s), ids = actorIds(m);
         const here = names(s, loc), elsewhere = otherPlace(s, loc);
@@ -1752,7 +1779,7 @@ export function initSamguk(api, D, M, pack, lex) {
         if (here || elsewhere) { site = here; civil = false; }
         const civilHere = civil || decisions.test(m) || /(?:统领|治理)全郡/.test(m);
         if (site && !nonEvent.test(m) && !pastOnly.test(m) && !/[？?]/.test(quote[c.at + c.text.length] || '')) {
-          let who = '';
+          let who = '', group = null;
           // 全权交给乙 / 皆由乙裁决 / 官员与军队听乙号令. 범위가 세금 징수·성문 수비뿐인 위임은 제외한다.
           const hand = m.match(/(?:军政(?:全权|大权)|统治权|管辖权|治权|政权|大权|全权).{0,10}(?:交给|移交给?|交予|移交予|授予|交由)(@\d+@)/)
             || m.match(/(@\d+@)(?:에게|측에).{0,20}(?:(?:통치권|군정\s*전권|지배권|통치\s*전권).{0,8})?(?:이양했|넘겨주었|넘겨줬)/);
@@ -1773,7 +1800,12 @@ export function initSamguk(api, D, M, pack, lex) {
             const indirectObject = right.match(/(?:献给|让给|让与|交给|归属|归于|归入|属于|隶属|落入|尽归|归|属|献.{1,6}于|让.{1,6}于)(@\d+@)/);
             const passive = left.match(/(?:被|由)(@\d+@)(?:率军|大军|军队)?$/);
             if (!unrelated && !NEG_BEFORE.test(s.slice(Math.max(0,takeAt-14),takeAt))) {
-              who = indirectObject?.[1] || passive?.[1] || actorIds(left).at(-1) || subject;
+              // 高顺、张辽攻破小沛: 나란히 적힌 장수는 모두 점령의 주체다(적힌 순서로 한 사람만 고르지 않는다)
+              const lead = left.match(/(@\d+@(?:(?:、|与|和|及|同|跟|并)@\d+@)*)[^@]*$/);
+              const ids2 = indirectObject ? [indirectObject[1]] : passive ? [passive[1]] : lead ? actorIds(lead[1]) : subject ? [subject] : [];
+              who = ids2.at(-1) || '';
+              // 다스린다(治理·接管…)는 말은 적힌 사람 그대로 본다. 빼앗았다·넘어갔다는 말만 그 장수들의 주군으로 가린다
+              group = localGovern ? null : ids2;
               if (elsewhere && here) {
                 const after = s.slice(takeAt+verb.length), before = s.slice(0,takeAt);
                 if (otherPlace(after,loc) && (!names(after,loc) || otherPlace(after.slice(0,placeAt(after,loc)),loc)) ||
@@ -1781,7 +1813,7 @@ export function initSamguk(api, D, M, pack, lex) {
               }
             }
           }
-          if (who && relativeDay(s) >= latestDay) { latest = actor(who); latestDay = relativeDay(s); }
+          if (who && relativeDay(s) >= latestDay) { latest = { names: [...new Set((group || [who]).map(actor))], conquest: !!group }; latestDay = relativeDay(s); }
         }
         if (ids.length) subject = ids[0];
         civil = civilHere;
@@ -1790,7 +1822,8 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       return latest;
     }
-    for (const r of data.places) {
+    // 소속을 먼저 가린 다음에 부른다(점령한 장수가 그때 누구를 따랐는지 알아야 한다)
+    const judgePlaces = () => { for (const r of data.places) {
       if (r.rulerGuess) continue;
       if (r.ruler && r.loc.lv === 'area' && r.loc.areas.length === 1) {
         const seat = locOf(r.rulerAt);
@@ -1802,14 +1835,20 @@ export function initSamguk(api, D, M, pack, lex) {
       if (/간접|추정|indirect/i.test(r.basis || '')) why = '부하의 주둔이나 군대의 위치에서 미루어 본 것이라 지도에는 반영하지 않음';
       else if (q) {
         const owner = landOwner(passage(r), r.loc);
-        if (owner && owner !== r.ruler) why = '이 거점에서 마지막으로 확인된 통치·점령 주체는 ' + owner;
-        else if (!owner) why = '이 거점과 통치 주체를 함께 확인할 수 있는 근거가 없음';
+        if (!owner) why = '이 거점과 통치 주체를 함께 확인할 수 있는 근거가 없음';
+        else if (!(owner.names.length === 1 && owner.names[0] === r.ruler)) {
+          // 성을 빼앗은 것이 부하 장수이면, 그 일이 있던 때 그 장수들이 따르던 우두머리의 땅으로 본다.
+          // 장수들의 주군이 서로 다르거나(연합) 후보와 다르면 추측하지 않고 물린다
+          const sides = owner.conquest ? [...new Set(owner.names.map(n => sideAt(n, evidenceTime(r))))] : [];
+          if (!(sides.length === 1 && sides[0] === r.ruler))
+            why = '이 거점에서 마지막으로 확인된 통치·점령 주체는 ' + owner.names.join('·') + (sides.length === 1 && !owner.names.includes(sides[0]) ? `(${sides[0]} 휘하)` : '');
+        }
       }
       if (why) { r.rulerGuess = r.ruler; r.guessWhy = why; r.ruler = ''; r.rulerAt = ''; }
-    }
+    } };
 
     const militaryTitle = /将军|都督|校尉|中郎将|司马|军侯|部曲督|骑督|统领|主将|장군|도독|교위|군후|사마|지휘관|commander|general|colonel|captain/i;
-    const uncertain = /有心|有意|愿意?|可能|或许|似乎|传闻|听说|不愿|拒不|请求|是否|犹豫|想|欲|未(?:向|能|肯|受|获|投|归|任)|예정|생각|의향|하고 싶|제의|권유|자칭|지\s*않|지\s*못|would|consider|wants? to/i;
+    const uncertain = /有心|有意|愿意?|可能|或许|似乎|传闻|听说|不愿|拒不|请求|是否|犹豫|想|欲|(?<![部降大主副偏牙裨诸众守])将(?:归|投|降)|未(?:向|能|肯|受|获|投|归|任)|예정|생각|의향|하고 싶|제의|권유|자칭|지\s*않|지\s*못|would|consider|wants? to/i;
     const imperial = /朝廷|天子|皇帝|奉诏|奉旨|诏令|名誉|虚衔|遥授|조정|황제|명의상|명예|honorary|imperial|emperor/i;
     const refuses = /不受|拒绝|拒不|回绝|谢绝|거절|거부|사양|refus|declin/i;
     const office = /任命|任为|委任|授予|임명|임관|appointed|commissioned/i;
@@ -1825,6 +1864,8 @@ export function initSamguk(api, D, M, pack, lex) {
       ]);
       const memberships = patterns([
         person + '[^@]{0,12}(?:归附|归顺|归降|投降|投奔|投靠|投效|效忠|效命于|效力于?|听命于|仍归)(?:了|于|在)?' + lord,
+        // 归于·降于는 ‘공이 누구에게 돌아갔다’(张辽之功归于刘备)에도 쓰이므로, 이름과 동사 사이에 之·的이 끼면 치지 않는다
+        person + '[^@之的]{0,12}(?:归于|归从|投归|依附于?|降于|来投|往投)(?:了)?' + lord,
         person + '[^@]{0,8}(?:向|对|为)' + lord + '(?:军)?(?:正式|已经|当场|率部)*(?:投降|归降|效力|效忠)',
         person + '(?:仍然|仍|已|现今|现在|现|乃|本|是|为|隶属|在|归属|属于|系)*' + lord + '(?:的|之)?(?:部将|麾下|帐下|部下|部属|军中)',
         lord + '(?:的|之)?(?:部将|麾下|帐下|部下)(?:的|之)?' + person,
@@ -1837,7 +1878,7 @@ export function initSamguk(api, D, M, pack, lex) {
       for (const [i,c] of list.entries()) {
         const m = masked(c.text), ids = actorIds(m);
         // 생략된 주어는 쉼표로 이어진 소속 변경 동사 앞에서만 보충한다.
-        const line = subject && /^(?:今日|当日|今晨|终于|正式|遂|现已|已经|已)*(?:被|由|向|任命|归降|归顺|归附|投奔|自立|另立)/.test(m) ? subject + m : m;
+        const line = subject && /^(?:今日|当日|今晨|终于|正式|遂|现已|已经|已)*(?:被|由|向|任命|归降|归顺|归附|归于|归从|投归|投奔|投靠|投降|投效|依附|降于|自立|另立)/.test(m) ? subject + m : m;
         const petitionMatch = line.match(petitioner);
         if (petitionMatch) petition = petitionMatch[1];
         const next = list[i+1] ? masked(list[i+1].text) : '';
@@ -1892,6 +1933,15 @@ export function initSamguk(api, D, M, pack, lex) {
         for (const row of group) if (ambiguous || evidenceTime(row) < time) reject(row);
       }
     }
+    // 그 일이 있던 때의 소속: 그때까지 작중에서 확인된 마지막 소속, 없으면 같은 시점의 정사 소속.
+    // (나중에 주군을 바꾼 장수가 그 전에 빼앗은 성은 옛 주군의 것이다)
+    let baseLords = null;
+    try { if (T && T.year) baseLords = atlas.lordIndex(atlas.fold('history', T)); } catch {}
+    const lordRows = data.people.filter(p => p.ok && p.lord != null).map(p => ({ name: p.name, lord: p.lord, t: evidenceTime(p) }));
+    const lordAt = (n, t) => { let best = null; for (const x of lordRows) if (x.name === n && x.t <= t && (!best || x.t > best.t)) best = x; return best ? best.lord : (baseLords && baseLords.get(n)) || ''; };
+    const sideAt = (n, t) => { const seen = new Set(); for (let l; !seen.has(n) && (l = lordAt(n, t));) { seen.add(n); n = l; } return n; };
+    if (out) { out.lordAt = lordAt; out.sideAt = sideAt; out.time = evidenceTime; out.baseLords = baseLords; }
+    judgePlaces();
     keepLatest(data.places, r => [r.loc.lv,r.loc.areas.join(','),r.loc.city||r.loc.region||''].join('|'), 'ruler', r => {
       r.rulerGuess = r.ruler; r.ruler = ''; r.rulerAt = ''; r.guessWhy = '해당 거점의 최신 통치 주체로 확인되지 않음';
     });
@@ -2219,7 +2269,8 @@ export function initSamguk(api, D, M, pack, lex) {
       // (정사에서도 그 사람이 쥐고 있던 땅이면 지도는 이미 그렇게 그려져 있으므로 역시 적지 않는다)
       ...d.places.filter(r => r.rulerGuess && !d.places.some(o => o !== r && o.ok && o.place === r.place && o.ruler === r.rulerGuess) && !heldInBase(r))
         .map(r => `${r.place}: 실세 ${r.rulerGuess} — ${r.guessWhy}`),
-      ...d.people.filter(p => p.lordGuess).map(p => `${p.name}: ${p.lordGuess} 휘하 — ${p.lordWhy}`),
+      // (정사에서도 그 주군을 따르던 사람이면 휘하 명단은 이미 그렇게 나오므로 적지 않는다)
+      ...d.people.filter(p => p.lordGuess && (baseLord.get(p.name) || '') !== p.lordGuess).map(p => `${p.name}: ${p.lordGuess} 휘하 — ${p.lordWhy}`),
       ...d.people.filter(p => p.whereGuess).map(p => `${p.name}: ${p.whereGuess}에 있음 — ${p.guessWhy}`),
       ...movedNo.map(t => `${short(String(t), 60)} — 근거가 확인된 항목과 이어지지 않음`)];
     return {
@@ -2298,7 +2349,7 @@ export function initSamguk(api, D, M, pack, lex) {
       if (!Array.isArray(j.d.people) && !Array.isArray(j.d.areas)) throw new Error('응답 형식 오류');
       // 요청을 시작한 채팅·시점의 것으로만 기억한다. 그 사이 다른 채팅으로 옮겼다면 화면에는 그리지 않는다
       // from·ms: 읽은 메시지 범위와 그 내용의 서명(읽은 뒤 앞쪽 메시지가 바뀌었는지 가린다). tl: 읽을 때의 작중 시점
-      logPut(chatId, point, { v: LOG_V, data: normalizeLog(j.d, input.segs), sig: input.sig, basis: input.basis, conn: connName(conn), n: input.n, upto: input.upto, fresh: input.fresh.length, chars: input.text.length,
+      logPut(chatId, point, { v: LOG_V, data: normalizeLog(j.d, input.segs, T), sig: input.sig, basis: input.basis, conn: connName(conn), n: input.n, upto: input.upto, fresh: input.fresh.length, chars: input.text.length,
         from: input.from, ms: input.ms, tl: T.year ? atlas.timeLabel(T) : '', ta: T.anchor || '', mh: input.mh, msrc: input.msrc });
     } catch (err) { if (chatIdNow() === chatId) S.logErr = { err, conn, key: logKey(chatId, point) }; }
     finally {

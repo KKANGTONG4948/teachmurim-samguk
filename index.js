@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.11-rc.1';
+  const VERSION = '1.8.1-sam.11-rc.2';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -39,9 +39,9 @@
   } catch (err) { console.warn('[무협 용어 사전] 삼국지 사전 덧붙임을 읽지 못함', err); }
   try {
     const mod = name => import(new URL(`./src/${name}.js?v=${VERSION}`, import.meta.url).href);
-    const [data, draw, ui] = await Promise.all([mod('samguk-data'), mod('mapdraw'), mod('samguk-ui')]);
+    const [data, draw, ui, garrisons] = await Promise.all([mod('samguk-data'), mod('mapdraw'), mod('samguk-ui'), mod('samguk-garrisons')]);
     const pack = await data.loadPack(VERSION);
-    SAM = { data, draw, ui, pack, lex: data.buildLexicon(pack) };
+    SAM = { data, draw, ui, garrisons, pack, lex: data.buildLexicon(pack) };
   } catch (err) {
     console.error('[무협 용어 사전] 삼국지 독해·형세도 모듈을 읽지 못함', err);
     notify('warning', '삼국지 독해·형세도 기능을 불러오지 못했습니다. 용어 사전은 그대로 쓸 수 있어요.');
@@ -1660,7 +1660,7 @@
     try {
       SAMUI = SAM.ui.initSamguk({
         VERSION, ctx, CFG, saveCfg, H, notify, ask, parse, loose: looseJson, failReason, profiles, catColor,
-        connLabel, failInfo, setMaxTokens, ensureConn, hiProfile,
+        connLabel, failInfo, setMaxTokens, ensureConn, hiProfile, resolveGarrisons: SAM.garrisons.resolveGarrisons,
         lookupWord: (text, sel) => lookupWord(text, sel, ''),
         term: k => ALL[k],
       }, SAM.data, SAM.draw, SAM.pack, SAM.lex);
