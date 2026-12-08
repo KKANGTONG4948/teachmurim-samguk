@@ -109,7 +109,7 @@ export function resolveForm(lex, form, cands, ev, tail, flags = {}) {
 }
 
 /* ───────── 메시지 본문 다듬기: 상태창·선택지·이미지 호출을 걷어낸다 ───────── */
-const META_TAGS = 'state|status|statusblock|status_block|stat|stats|info|infoblock|panel|hud|choices|choice|options|option|select|selection|branch|details|summary|updatevariable|variables?|memo|notes?|image|images|img|pic|picture|illust|gen_?image|think|thinking|reasoning|tableedit|meta|system|ooc|plot|recap';
+const META_TAGS = 'state|status|statusblock|status_block|stat|stats|info|infoblock|panel|hud|choices|choice|options|option|select|selection|branch|details|summary|updatevariable|variables?|memo|notes?|image|images|img|pic|picture|illust|gen_?image|think|thinking|reasoning|tableedit|meta|system|ooc|plot|recap|tracker|scene_?tracker|datetime|calendar|statusbar|status_bar';
 export function splitMessage(raw) {
   let s = String(raw || '');
   const status = [], choices = [];
@@ -117,7 +117,7 @@ export function splitMessage(raw) {
   s = s.replace(new RegExp(`<(${META_TAGS})\\b[^>]*>([\\s\\S]*?)<\\/\\1\\s*>`, 'gi'), (m, tag, inner) => {
     const t = tag.toLowerCase();
     if (/choice|option|select|branch/.test(t)) choices.push(inner);
-    else if (/^(state|status|stat|info|panel|hud|plot|recap|memo|note|meta|system|details|summary)/.test(t)) status.push(inner);
+    else if (/^(state|status|stat|info|panel|hud|plot|recap|memo|note|meta|system|details|summary|tracker|scene|datetime|calendar)/.test(t)) status.push(inner);
     return '\n';
   });
   s = s.replace(/```[\s\S]*?```/g, m => { status.push(m.replace(/```\w*/g, '')); return '\n'; });
@@ -271,9 +271,24 @@ export function readTime(pack, statusText, bodyText) {
   const mm = /(正|元|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})\s*月(?![亮光色下余餘])/.exec(near) || /(\d{1,2})\s*월/.exec(near) ||
     /(?:month|月份|달)\s*[:：=]\s*(正|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})/i.exec(st);
   if (mm) { const n = cnNum(mm[1]); if (n >= 1 && n <= 12) month = n; }
+  // 날짜를 따로 적는 추적 줄(예: ‘건안 2년(197년) 3월 15일 | 정오 | …’): 해를 적은 줄에서 달·날을 읽는다
+  let day = null;
+  if (out.year) for (const line of st.split(/\n/)) {
+    const ym = re.exec(line) || new RegExp('(?:^|\\D)' + out.year + '\\s*(?:年|년)').exec(line);
+    if (!ym) continue;
+    // 해 바로 뒤에 붙은 달·날만 읽는다(같은 줄의 다른 글에 섞인 ‘○월’은 지난 일을 적은 것일 수 있다)
+    const tail = line.slice(ym.index + ym[0].length, ym.index + ym[0].length + 26).replace(/^\s*[(（][^)）]{0,10}[)）]/, '');
+    const dm = /^\s*(\d{1,2})\s*월\s*(?:(\d{1,2})\s*일)?/.exec(tail) || /^\s*(正|元|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})\s*月(?![亮光色下余餘])\s*(?:([一二三四五六七八九十廿卅]{1,3}|\d{1,2})\s*[日号號])?/.exec(tail);
+    if (!dm) continue;
+    const n = cnNum(dm[1]);
+    if (!(n >= 1 && n <= 12)) continue;
+    if (!month) month = n;
+    if (month === n && dm[2]) { const dd = cnNum(dm[2]); if (dd >= 1 && dd <= 31) day = dd; }
+    break;
+  }
   if (!season) { const sm = /[春夏秋冬]|봄|여름|가을|겨울/.exec(near); if (sm) season = SEASON_WORD[sm[0]]; }
   if (!season && month) season = seasonOfMonth(month);
-  out.season = season; out.month = month;
+  out.season = season; out.month = month; out.day = day;
   const seat = /(?:seat|location|loc|place|where|地点|地點|位置|所在地?|场所|場所|现在位置|현재\s*위치|장소|위치)\s*[:：=]\s*([^\n◆|]+)/i.exec(st);
   out.seat = seat ? seat[1].trim() : '';
   return (out.year || out.seat) ? out : null;
@@ -547,7 +562,7 @@ export function makeAtlas(pack, map) {
     const n = year - e.firstEraYearCE + 1;
     return `${e.ko} ${n === 1 ? '원' : n}년(${year})`;
   };
-  const timeLabel = T => (T.year ? eraLabel(T.year, T.eraKo) + (T.month ? ` ${T.month}월` : T.season ? ' ' + T.season : '') : '시점 미상');
+  const timeLabel = T => (T.year ? eraLabel(T.year, T.eraKo) + (T.month ? ` ${T.month}월${T.day ? ` ${T.day}일` : ''}` : T.season ? ' ' + T.season : '') : '시점 미상');
 
   function fold(track, T) {
     const { evs, extra } = tracks[track];
@@ -1110,11 +1125,33 @@ export function makeAtlas(pack, map) {
     return best ? { ev: best.ev, word: best.word, phrase: best.phrase || best.word, after: best.after } : null;
   }
 
+  /** 그 시점의 정사(또는 연의)에서 누가 누구를 따르는가 → Map(사람 → 주군).
+   *  인물 카드의 휘하 명단과 사건의 ‘섬김’ 기록을 합친다. 작중 형세도가 기본값으로 쓴다. */
+  const cardPersons = uniq(cards.map(c => c.person));
+  function lordIndex(view) {
+    if (view._lords) return view._lords;
+    const out = new Map();
+    for (const L of cardPersons) {
+      if (view.isDead(L)) continue;
+      let info = null;
+      try { info = personInfo(view, L); } catch { info = null; }
+      if (info) info.subs.forEach(x => { if (x.name && x.name !== L && !out.has(x.name)) out.set(x.name, L); });
+    }
+    for (const r of view.rels) {
+      if (r.kind !== 'service') continue;
+      const lord = tokens(r.b)[0];
+      if (!lord || view.isDead(lord)) continue;
+      tokens(r.a).forEach(nm => { if (nm !== lord && !view.isDead(nm)) out.set(nm, lord); });
+    }
+    view._lords = out;
+    return out;
+  }
+
   const policies = list(pack.policies, 'policies');
   function findPolicies(text) {
     const t = String(text || '');
     return policies.filter(p => (p.keywords || []).some(k => k && t.includes(k)));
   }
 
-  return { geo, tracks, statuses, fold, areaCard, personInfo, clueFor, findPolicies, timeLabel, eraLabel, eras, policies, people, personNames, rOfH, hOfR };
+  return { geo, tracks, statuses, fold, areaCard, personInfo, lordIndex, cardPersons, clueFor, findPolicies, timeLabel, eraLabel, eras, policies, people, personNames, rOfH, hOfR };
 }

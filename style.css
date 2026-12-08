@@ -510,6 +510,30 @@ body.wx-theme-light .tm-err{color:#a8402b}
 #tm-atlas .note.dead{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(255,255,255,.06);color:#cfc7b1;font-size:12.5px}
 #tm-atlas .tm-err{margin:0 16px 12px}
 
+/* 작중 형세도: 같은 시점의 정사 형세 위에, 작중 맥락에서 확인한 것만 덮어쓴다 */
+#tm-atlas .stale.base{border-color:#b9a673;background:rgba(185,166,115,.1);color:#e3dbc6}
+#tm-atlas .stale.base b{color:#f1e2b0}
+#tm-atlas .stale small{display:block;margin-top:5px;font-size:11.5px;opacity:.8}
+#tm-atlas .stale .tm-acts{margin-top:9px}
+#tm-atlas .stale .tm-err,#tm-atlas .basis .tm-err{margin:8px 0 0}
+#tm-atlas .lg{display:inline-block;margin-left:4px;padding:0 6px;border-radius:99px;background:rgba(111,143,122,.22);font-size:10.5px;font-weight:700;color:#a9d3b6;white-space:nowrap}
+#tm-atlas .lg.chg{background:rgba(200,85,61,.22);color:#ffb8a6}
+#tm-atlas .maybe .ev small.y,#tm-atlas .maybe .ev small.q{display:block;margin-top:2px;font-size:11.5px;line-height:1.45}
+#tm-atlas .maybe .ev small.y{color:#b9b29c}
+#tm-atlas .maybe .ev small.q,#tm-atlas .tm-pop li .q{color:#8f8a78;word-break:break-all}
+#tm-atlas .maybe.same{border-color:#3a4038}
+#tm-atlas .card .maybe{margin:10px 0 0}
+#tm-atlas .note.alive{margin-top:8px;padding:9px 11px;border-radius:10px;background:rgba(111,143,122,.16);color:#cfe6d6;font-size:12.5px}
+
+/* 끊긴 응답 안내 · 다시 받기 */
+.tm-err.tm-cut{background:rgba(217,164,65,.13);color:#e9cf9a}
+.tm-err.tm-cut>b{display:block;margin-bottom:3px}
+#tm-panel .tm-redo{margin-top:6px;font-size:.84em;color:#9aa0aa;text-align:right}
+#tm-panel .tm-redo .tm-link{padding:4px 2px;border:0;background:none;color:#d9a441;font:inherit;font-weight:700;text-decoration:underline;text-underline-offset:.2em;cursor:pointer}
+body.wx-theme-light .tm-err.tm-cut{color:#7a5a12}
+/* 각주 번호·대사 번호는 길게 눌러 고를 때 글에 섞이지 않게 */
+.wx-n,.tm-un{-webkit-user-select:none;user-select:none}
+
 /* 실패 안내와 최대 토큰 칸 */
 .tm-err .tm-raw{display:block;margin-top:5px;padding:6px 8px;border-radius:8px;background:rgba(0,0,0,.22);font-family:ui-monospace,Consolas,monospace;font-size:.82em;line-height:1.45;opacity:.9;word-break:break-all;white-space:pre-wrap}
 .tm-tok,#wx-sheet .wx-tok{display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-top:9px}

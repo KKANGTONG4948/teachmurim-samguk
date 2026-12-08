@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.2';
+  const VERSION = '1.8.1-sam.3';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -74,7 +74,10 @@
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
   const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, PROFILE: '',
     // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 작중 형세도가 읽을 글자 수, 프로필 없이 본 모델 사용 허용
-    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 14000, MAIN_OK: false, MAX_TOKENS: 0 }, savedCfg);
+    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 24000, MAIN_OK: false, MAX_TOKENS: 0, THINK: 'light', LOG_V: 2 }, savedCfg);
+  // 작중 형세도가 요약 주입 내용까지 읽도록 기본 분량을 늘렸다(예전 기본값 그대로 쓰던 경우만 한 번 올린다)
+  if (savedCfg.LOG_V !== 2) { if (Number(savedCfg.LOG_CHARS) === 14000) CFG.LOG_CHARS = 24000; CFG.LOG_V = 2; }
+  if (CFG.THINK !== 'profile') CFG.THINK = 'light';
   if (!['auto', 'light', 'dark'].includes(CFG.THEME)) CFG.THEME = 'auto';
   if (CFG.MODE !== 'popup' && CFG.MODE !== 'note') CFG.MODE = 'popup';
   if (CFG.STYLE !== 'line' && CFG.STYLE !== 'color') CFG.STYLE = 'line';
@@ -670,7 +673,9 @@
   async function ask(sys, prompt, options = {}) {
     const { profile = CFG.PROFILE, strict = false } = options;
     const maxTokens = tokenCap(options.maxTokens);
-    lastAsk = { profile, maxTokens };
+    // 추론 강도: ‘가볍게’면 이 요청에만 낮은 강도를 얹어 보낸다(프로필·프리셋 자체는 바꾸지 않는다). ‘프로필 설정대로’면 아무것도 얹지 않는다
+    const effort = CFG.THINK === 'profile' ? '' : (options.effort || 'low');
+    lastAsk = { profile, maxTokens, effort };
     const c = ctx();
     const svc = c.ConnectionManagerRequestService;
     if (profile) {
@@ -678,7 +683,7 @@
         const r = await svc.sendRequest(profile, [
           { role: 'system', content: sys },
           { role: 'user', content: prompt }
-        ], maxTokens);
+        ], maxTokens, {}, effort ? { reasoning_effort: effort } : {});
         return typeof r === 'string' ? r : ((r && r.content) || '');
       }
       // 프로필을 골랐으면 그 프로필로만 보낸다. 프로필이 없어졌거나 실패해도 본 모델(다른 유료 모델)로 넘기지 않는다.
@@ -842,7 +847,7 @@
   const failInfo = err => {
     const chain = errChain(err);
     const all = chain.join(' · ');
-    const raw = chain.filter(s => !/^(API request failed|빈 응답|응답 형식 오류)$/i.test(s)).join(' · ');
+    const raw = chain.filter(s => !/^(API request failed|빈 응답|응답 형식 오류|응답이 중간에 끊겼습니다.*)$/i.test(s)).join(' · ');
     const cur = Math.round(Number(CFG.MAX_TOKENS) || 0) || (lastAsk && lastAsk.maxTokens) || 0;
     const up = Math.min(TOK_MAX, Math.max(8192, cur * 2));
     const out = (text, limit = 0, hint = '') => ({ text, raw, limit, hint });
@@ -856,7 +861,7 @@
       return out('요청한 최대 토큰이 이 모델의 한도를 넘었습니다', lim || (cur ? Math.round(cur / 2) : 0), lim ? `이 모델이 받는 한도는 ${lim.toLocaleString()}으로 보여요. 그 값 이하로 낮춰 다시 시도하세요.` : '값을 낮춰 다시 시도하세요.');
     }
     if (/candidate text empty|empty (?:response|content|message)|no candidates?|no message generated|빈 응답|finish_?reason\W+(?:length|max_tokens)|MAX_TOKENS|truncat/i.test(all))
-      return out('모델 응답이 비었거나 중간에 끊겼습니다', up, '생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가요. 한도가 작으면 생각만 하다 끝나 빈 응답이 옵니다. 값을 올려 다시 시도하세요.');
+      return out('모델 응답이 비었거나 중간에 끊겼습니다', up, '생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가요. 한도가 작으면 생각만 하다 끝나 답이 비거나 끊깁니다. 값을 올려 다시 시도하세요.' + (CFG.THINK === 'profile' ? ' 설정 › 모델의 ‘추론 강도’를 ‘가볍게’로 바꾸면 값을 올리지 않아도 되는 경우가 많아요.' : ''));
     if (/형식/.test(all)) return out('모델 응답이 JSON 형식이 아닙니다 (응답이 중간에 끊겼을 수 있음)', up, '응답이 길어서 잘렸다면 최대 토큰을 올려 다시 시도하세요.');
     if (/\b401\b|\b403\b|unauthori[sz]ed|api[ _-]?key|permission denied|forbidden/i.test(all)) return out('API 키·권한 오류입니다 (연결 프로필의 키 확인)');
     if (/\b429\b|rate limit|quota|resource[_ ]exhausted|too many requests/i.test(all)) return out('요청 한도를 넘었습니다 (잠시 뒤 다시 시도하거나 다른 프로필 사용)');
@@ -1220,7 +1225,16 @@
     if (!el || sheet.contains(el) || el.closest('.wx-set, .wx-selbtn')) return null;
     const block = el.closest('p, li, td, blockquote, .mes_text') || el.closest('div') || el;
     const full = block.textContent || '';
-    const text = sel.toString();
+    let text = sel.toString();
+    // 각주 방식에서는 고른 범위에 각주 번호 ‘(4)’나 대사 번호가 끼어든다. 본문 글자만 남긴다
+    try {
+      const frag = range.cloneContents();
+      if (frag.querySelector('.wx-n, .tm-un, .wx-fn')) {
+        frag.querySelectorAll('.wx-n, .tm-un, .wx-fn').forEach(x => x.remove());
+        frag.querySelectorAll('p, li, blockquote, br, div').forEach(x => x.after('\n'));
+        text = frag.textContent || text;
+      }
+    } catch {}
     const at = full.indexOf(text);
     const context = at < 0 ? full.slice(0, 1200) : full.slice(Math.max(0, at - 550), at + text.length + 550);
     const rects = range.getClientRects();
@@ -1470,7 +1484,7 @@
   if (SAM) {
     try {
       SAMUI = SAM.ui.initSamguk({
-        VERSION, ctx, CFG, saveCfg, H, notify, ask, parse, failReason, profiles, catColor,
+        VERSION, ctx, CFG, saveCfg, H, notify, ask, parse, loose: looseJson, failReason, profiles, catColor,
         connLabel, failInfo, setMaxTokens, ensureConn,
         lookupWord: (text, sel) => lookupWord(text, sel, ''),
         term: k => ALL[k],
@@ -1634,7 +1648,7 @@
         </div>
         <div class="wx-lab">형세도</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>작중 형세도가 읽을 분량</b><small>지금 RP에 들어가는 컨텍스트에서 읽을 글자 수 (요약 확장 주입 내용 포함)</small></div><select class="text_pole" id="wx_logchars" style="width:auto"><option value="8000">약 8천 자</option><option value="14000">약 1만4천 자</option><option value="24000">약 2만4천 자</option><option value="40000">약 4만 자</option></select></div>
+          <div class="wx-row"><div><b>작중 형세도가 읽을 분량</b><small>지금 RP 모델이 받는 맥락 가운데 최근 대화와, 요약 확장이 넣은 줄거리 기억에서 삼국지 인물·지명이 나오는 대목을 골라 읽어요. 규칙·설정 글은 보내지 않습니다.</small></div><select class="text_pole" id="wx_logchars" style="width:auto"><option value="8000">약 8천 자</option><option value="14000">약 1만4천 자</option><option value="24000">약 2만4천 자</option><option value="40000">약 4만 자</option><option value="60000">약 6만 자</option></select></div>
           <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>꺼 두면, 분석용 프로필을 고르지 않은 상태에서 쉬운 풀이·추가 해설·작중 형세도를 부를 때마다 먼저 물어봐요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
         </div>
         <button type="button" class="wx-btn wx-primary" id="wx_atlas" style="margin-top:10px"><i class="fa-solid fa-map"></i> 형세도 열기</button>
@@ -1655,7 +1669,8 @@
         <p class="wx-tip"><i class="fa-solid fa-shield-halved"></i> 연결 프로필을 고르면 <b>그 프로필로만</b> 요청해요. 프로필이 실패하거나 없어져도 다른 모델(본 모델)로 대신 보내지 않고, 실패했다고 알려 줍니다.</p>
         <div class="wx-lab">응답 길이</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>응답 최대 토큰</b><small>비워 두면 기능마다 정해 둔 값(풀이 3천 · 해설·형세도 8천 안팎)을 써요. 숫자를 적으면 모든 요청에 그 값을 그대로 보냅니다. 생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가서, 값이 작으면 빈 응답이 올 수 있어요. 반대로 모델이 받는 한도보다 크면 요청이 거절됩니다.</small></div><input type="number" class="text_pole wx-num wx-numwide" id="wx_maxtok" min="64" max="200000" step="1" inputmode="numeric" placeholder="자동"></div>
+          <div class="wx-row"><div><b>응답 최대 토큰</b><small>비워 두면 기능마다 정해 둔 값(풀이·낱말 4천 · 책략 8천 · 해설·형세도 1만)을 써요. 숫자를 적으면 모든 요청에 그 값을 그대로 보냅니다. 생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가서, 값이 작으면 답이 비거나 중간에 끊겨요. 끊긴 답은 끊겼다고 알려 주고 값을 올려 다시 시도할 수 있게 합니다. 모델이 받는 한도보다 크면 요청이 거절됩니다.</small></div><input type="number" class="text_pole wx-num wx-numwide" id="wx_maxtok" min="64" max="200000" step="1" inputmode="numeric" placeholder="자동"></div>
+          <div class="wx-row"><div><b>추론(생각) 강도</b><small><b>가볍게</b>: 이 확장의 요청에만 낮은 추론 강도를 얹어 보내요. 프리셋이 ‘추론 높음’이어도 풀이가 빨리 오고 토큰이 덜 들며, 답이 끊기는 일이 줄어요(프로필·프리셋 자체는 바꾸지 않음). <b>프로필 설정대로</b>: 아무것도 얹지 않고 프로필의 프리셋 그대로 보냅니다.</small></div><select class="text_pole" id="wx_think" style="width:auto"><option value="light">가볍게</option><option value="profile">프로필 설정대로</option></select></div>
         </div>
         <div class="wx-lab">자동 분석</div>
         <div class="wx-card">
@@ -1714,7 +1729,8 @@
       q('wx_utter').checked = CFG.UTTER !== false;
       q('wx_prev').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_PREV) || 0)));
       q('wx_next').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_NEXT) || 0)));
-      q('wx_logchars').value = ['8000', '14000', '24000', '40000'].includes(String(CFG.LOG_CHARS)) ? String(CFG.LOG_CHARS) : '14000';
+      q('wx_logchars').value = ['8000', '14000', '24000', '40000', '60000'].includes(String(CFG.LOG_CHARS)) ? String(CFG.LOG_CHARS) : '24000';
+      q('wx_think').value = CFG.THINK === 'profile' ? 'profile' : 'light';
       q('wx_mainok').checked = !!CFG.MAIN_OK;
       q('wx_maxtok').value = Number(CFG.MAX_TOKENS) > 0 ? String(CFG.MAX_TOKENS) : '';
       q('wx_once').checked = !!CFG.ONCE;
@@ -2011,7 +2027,8 @@
     const numSetting = (id, key) => { q(id).onchange = e => { CFG[key] = Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)); saveCfg(); sync(); }; };
     numSetting('wx_prev', 'CTX_PREV');
     numSetting('wx_next', 'CTX_NEXT');
-    q('wx_logchars').onchange = e => { CFG.LOG_CHARS = Number(e.target.value) || 14000; saveCfg(); };
+    q('wx_logchars').onchange = e => { CFG.LOG_CHARS = Number(e.target.value) || 24000; saveCfg(); };
+    q('wx_think').onchange = e => { CFG.THINK = e.target.value === 'profile' ? 'profile' : 'light'; saveCfg(); };
     q('wx_mainok').onchange = e => { CFG.MAIN_OK = e.target.checked; saveCfg(); };
     q('wx_maxtok').onchange = e => { setMaxTokens(parseInt(e.target.value, 10)); };
     // 풀이 창·확인창에서 바꾼 값(최대 토큰·분석용 프로필)을 설정 화면에도 반영. 최대 토큰만 바꿨을 때는 고르던 프로필을 건드리지 않는다
