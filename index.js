@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.4';
+  const VERSION = '1.8.1-sam.5';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -197,10 +197,12 @@
       for (const [form, cands] of SAM.lex.koForms) {
         const live = cands.filter(k => ALL[k] && !HIDDEN.has(k));
         if (!live.length || HIDDEN.has(form)) continue;
+        // 꺼 둔 사전·숨긴 용어에만 있는 같은 표기(삼국지만 켰을 때의 官道): 원문 한자가 그쪽이면 켜 둔 후보로 칠하지 않는다
+        const rivals = cands.filter(k => !live.includes(k));
         const commonish = COMMON.has(form) || lookupOnly.has(form);
-        if (live.length === 1 && live[0] === form && !commonish) continue;
+        if (live.length === 1 && live[0] === form && !commonish && !rivals.length) continue;
         if (src[form] && src[form] !== D[form]) continue; // 내 용어·학습 용어로 직접 넣은 말은 그 뜻을 따른다
-        samSurf.set(form, { cands: live, common: commonish });
+        samSurf.set(form, { cands: live, common: commonish, rivals });
       }
     }
     const keySet = new Set(keys);
@@ -258,17 +260,17 @@
         let alt = null;
         const surf = !pending && !uncertain && pattern === re ? samSurf.get(m[0]) : null;
         if (surf) {
-          const picked = SAM.data.resolveForm(SAM.lex, m[0], surf.cands, SAMUI ? SAMUI.evidence(root, n, start) : null, tail, { common: surf.common });
-          if (!picked) continue;
+          const picked = SAM.data.resolveForm(SAM.lex, m[0], surf.cands, SAMUI ? SAMUI.evidence(root, n, start) : null, tail, { common: surf.common, rivals: surf.rivals });
+          if (!picked || picked.rival) continue; // 원문 한자가 꺼 둔 사전의 말이면 칠하지 않는다
           key = picked.key;
-          if (picked.others.length) alt = { others: picked.others, why: picked.why || '' };
+          if (picked.others.length || picked.why === 'order' || picked.rivals) alt = { others: picked.others, why: picked.why || '', rv: picked.rivals || [] };
         }
         if (!pending && !ALL[key]) continue; // 사전에서 못 찾는 매치는 건너뜀 (예외로 전체가 멈추지 않게)
         if (start > last) f.append(t.slice(last, start));
         const s = document.createElement('span');
         s.className = uncertain ? 'wx-ambiguous' : pending ? 'wx-candidate' : 'wx';
         s.dataset.k = key;
-        if (alt) { s.classList.add('wx-multi'); s.dataset.alt = alt.others.join('|'); s.dataset.why = alt.why; }
+        if (alt) { if (alt.others.length) s.classList.add('wx-multi'); s.dataset.alt = alt.others.join('|'); s.dataset.why = alt.why; if (alt.rv.length) s.dataset.rv = alt.rv.join('|'); }
         if (pending) {
           s.dataset.k = m[0];
           s.tabIndex = 0;
@@ -427,10 +429,11 @@
     }
     // 같은 표기에 다른 뜻 후보가 있으면(오장 = 伍長·五將·吳將 등) 고른 뜻 아래에 나머지 후보를 함께 보여 준다
     const alts = (el.dataset.alt || '').split('|').filter(k => k && ALL[k]);
-    if (alts.length && ALL[key]) {
-      const why = el.dataset.why;
-      show(key, ALL[key], why === 'both' ? '원문에 이 표기의 후보가 여럿 나와, 이 자리의 뜻은 문맥으로 확인해야 함.' : why === 'none' ? '원문에서 이 말의 한자를 찾지 못해 후보를 모두 보여 줌.' : why === 'nohan' ? '원문에 한자가 없어 표기만으로는 뜻을 가릴 수 없음.' : '', true);
-      sheet.insertAdjacentHTML('beforeend', '<div class="wx-alts"><b>같은 표기의 다른 말</b>' + alts.map(k => `<button type="button" class="wx-altbtn" data-k="${H(k)}">${H(k)}${ALL[k][1] ? ' ' + H(ALL[k][1]) : ''}<small>${H(ALL[k][2])}</small></button>`).join('') + '</div>');
+    const why = el.dataset.why || '', rv = (el.dataset.rv || '').split('|').filter(Boolean);
+    if ((alts.length || why === 'order' || rv.length) && ALL[key]) {
+      // 드래그해서 ‘뜻 보기’로 열 때와 같은 안내를 붙인다(순서로 골랐으면 그렇다고 밝힌다)
+      show(key, ALL[key], [WHY_TEXT[why] || '', rivalNote(rv)].filter(Boolean).join(' '), true);
+      if (alts.length) sheet.insertAdjacentHTML('beforeend', '<div class="wx-alts"><b>같은 표기의 다른 말</b>' + alts.map(k => `<button type="button" class="wx-altbtn" data-k="${H(k)}">${H(k)}${ALL[k][1] ? ' ' + H(ALL[k][1]) : ''}<small>${H(ALL[k][2])}</small></button>`).join('') + '</div>');
       return;
     }
     // 각주 모드여도 옅게 표시된 용어(각주가 없음)는 눌러서 풀이를 본다
@@ -508,7 +511,9 @@
   document.addEventListener('scroll', e => { if (!sheet.contains(e.target)) hideSoon(); }, true);
   const yearHtml = (k, link) => {
     // 연표는 삼국지 사건이므로 삼국지 분류의 말에만 붙인다 (큰길을 뜻하는 ‘관도 官道’에 관도 대전이 붙지 않게)
-    const y = timelineOn() && (!ALL[k] || ALL[k][0] === '삼국지') && TL_YEAR.get(k);
+    // 꺼 둔 분류의 말(ALL에는 없고 사전에는 있음)을 보여 줄 때도 그 말의 분류로 가린다
+    const row = ALL[k] || src0(k);
+    const y = timelineOn() && (!row || row[0] === '삼국지') && TL_YEAR.get(k);
     return y ? `<div class="wx-year"><span>📅 <b>${y[0]}년${y[3] ? ' ' + y[3] + '월' : ''}</b> ${H(y[1])}</span>${link ? `<button type="button" class="wx-tllink" data-i="${y[2]}">연표에서 보기 ›</button>` : ''}</div>` : '';
   };
   const editIcon = k => `<button type="button" class="wx-hidebtn wx-ctxbtn" data-k="${H(k)}" title="이 문맥으로 다시 풀이" aria-label="이 문맥으로 다시 풀이"><i class="fa-solid fa-rotate"></i></button>` +
@@ -1158,8 +1163,8 @@
       }
       const core = coreTerm(typed);
       let k = core.k;
+      if (core.known) { display(k); return; } // 등록된 말은 한 글자(糴)여도 바로 보여 준다
       if (k.length < 2) { result.textContent = '용어를 2글자 이상 입력해 주세요.'; return; }
-      if (core.known) { display(k); return; }
       result.classList.remove('wx-err');
       const copy = message.cloneNode(true);
       copy.querySelectorAll('.wx-lookup,.wx-n,.wx-fn').forEach(el => el.remove());
@@ -1297,7 +1302,10 @@
       const mes = f.closest('#chat .mes[mesid]')?.getAttribute('mesid') ?? null;
       // 선택지 한 칸은 ‘번호·꼬리표·글’이 형제로 나뉘어 있곤 하다. 원문 줄을 찾을 때는 그 칸 전체의 글을 쓴다
       const up = block.parentElement, rowText = up && up !== f.contentDocument.body ? (up.textContent || '').replace(/\s+/g, ' ').trim() : '';
-      return { text, context, mes, el: f, range: null, frame: f, block: rowText && rowText.length <= 600 ? rowText : full, rect };
+      // ftext: 그 칸 전체의 글. 선택지 칸인지 상태창 칸인지를 원문과 견주어 가리는 데 쓴다
+      const ftext = (f.contentDocument.body.textContent || '').replace(/\s+/g, ' ').trim().slice(0, 4000);
+      // block: 고른 글이 든 가장 안쪽 칸의 글. row: 그 칸을 감싼 줄의 글(번호·꼬리표가 형제로 나뉜 선택지 칸에 쓴다. 상태창에서는 여러 칸이 한데 묶여 있을 수 있다)
+      return { text, context, mes, el: f, range: null, frame: f, block: full, row: rowText && rowText.length <= 600 ? rowText : '', ftext, rect };
     } catch { return null; }
   };
   /** 고른 글이 열려 있는 창(풀이 창·형세도·뜻 카드·확인창)에 가려져 있는가. 가려진 선택에는 단추를 띄우지 않는다 */
@@ -1319,7 +1327,7 @@
     // 채팅 메시지 안에서 골랐으면 그 자리에 대응하는 원문(대사·문단)을 함께 찾아 둔다. 낱말인지 문장인지는 글자 수가 아니라 생김새로 가른다
     let sel = null;
     if (SAMUI && info.range && info.mes != null) { try { sel = SAMUI.selectionInfo(info.range); } catch (err) { console.warn('[무협 용어 사전] 선택 범위의 원문 찾기 실패', err); } }
-    else if (SAMUI && info.frame && info.mes != null) sel = SAMUI.frameSelection(Number(info.mes), t, info.block);
+    else if (SAMUI && info.frame && info.mes != null) sel = SAMUI.frameSelection(Number(info.mes), t, info.block, info.ftext, info.row);
     const kind = SAMUI ? SAMUI.selectionKind(t, sel) : (t.length > WORD_MAX ? 'sentence' : 'word');
     selInfo = { ...info, text: t, sel, kind };
     const sentence = kind === 'sentence';
@@ -1328,13 +1336,22 @@
       selBtn.innerHTML = '<b>俠</b> ' + (sentence ? (t.length > 120 ? '문단 풀이' : '문장 풀이') : '뜻 보기');
     } else if (sentence) selBtn.lastChild.textContent = ' ' + (t.length > 120 ? '문단 풀이' : '문장 풀이');
     selBtn.hidden = false;
-    const r = info.rect, bw = selBtn.offsetWidth || 96, bh = selBtn.offsetHeight || 34;
+    // 화면 배율(CSS zoom·글자 배율)이 걸려 있으면 단추에 적는 px와 화면에 실제로 놓이는 자리가 그 배율만큼 어긋난다.
+    // 고른 글의 자리(info.rect)와 보이는 영역은 화면 좌표이므로, 단추도 화면 좌표로 자리를 잡은 뒤 배율로 나눠 적는다
+    const br = selBtn.getBoundingClientRect(), ow = selBtn.offsetWidth || 96;
+    const k = br.width > 0 && ow > 0 ? br.width / ow : 1;
+    const r = info.rect, bw = br.width || ow, bh = br.height || selBtn.offsetHeight || 34;
     let x = info.field ? r.right - bw - 10 : r.right - bw / 2;
     let y = info.field ? r.top + 10 : r.bottom + 10;
-    x = Math.max(8, Math.min(window.innerWidth - bw - 8, x));
-    if (y + bh > window.innerHeight - 8) y = r.top - bh - 10;
-    selBtn.style.left = x + 'px';
-    selBtn.style.top = Math.max(8, y) + 'px';
+    // 화면을 확대해 쓰는 경우에는 창 크기보다 실제로 보이는 영역이 작다. 그 안에 들어오게 놓는다
+    const de = document.documentElement, vv = window.visualViewport;
+    const vw = Math.min(window.innerWidth, de.clientWidth || Infinity, (vv && vv.width) || Infinity);
+    const vh = Math.min(window.innerHeight, de.clientHeight || Infinity, (vv && vv.height) || Infinity);
+    x = Math.max(8, Math.min(vw - bw - 8, x));
+    if (y + bh > vh - 8) y = r.top - bh - 10;
+    y = Math.max(8, Math.min(vh - bh - 8, y));
+    selBtn.style.left = (x / k) + 'px';
+    selBtn.style.top = (y / k) + 'px';
   };
   let selTimer = null;
   const queueSel = () => { clearTimeout(selTimer); selTimer = setTimeout(placeSelBtn, 220); };
@@ -1445,6 +1462,23 @@
   const JOSA_TAIL = /(이라는|이라고|이라면|이라서|이란|이라|라는|라고|란|에서는|에서도|에서|에게서|에게|한테|으로는|으로|로는|로|까지|부터|처럼|보다|이며|이고|이나|이든|에는|에도|에|의|을|를|이|가|은|는|와|과|도|만|랑|이랑|하고)$/;
   const cleanPick = raw => String(raw || '').replace(/['"“”‘’「」『』《》〈〉()（）\[\]<>.,!?…·:;~]/g, ' ').trim().replace(/\s+/g, ' ');
   const coreTerm = raw => {
+    // 사전에 적힌 표제어 그대로(괄호가 든 ‘적(곡물 매입)’, 가운뎃점이 든 ‘제·노’)나 등록된 한 글자 표기(糴)는
+    // 다듬기 전에 먼저 찾는다. 다듬으면 괄호가 빠져 다른 말이 되거나 사전에 없는 말로 보여 모델을 부르게 된다
+    const whole = String(raw || '').trim().replace(/\s+/g, ' ');
+    // (한 글자는 한자일 때만: 한글 한 글자 ‘적’은 뜻이 너무 많아 등록된 말로 단정하지 않는다)
+    if (whole.length >= 2 || /^[㐀-鿿]$/.test(whole)) {
+      if (ALL[whole]) return { k: whole, known: true, clean: whole };
+      if (SAM && CFG.SAM) {
+        const ks = SAM.lex.koForms.get(whole) || SAM.lex.hanIndex.get(whole) || SAM.lex.hanIndex.get(SAM.data.simp(whole));
+        const k = ks && ks.find(x => ALL[x]);
+        if (k) return { k, known: true, clean: whole, via: whole };
+        // 한자 한 글자(糴·籴·州)는 본문 표시용 색인에는 없으므로(한 글자는 오인이 많아 뺌) 표제어의 한자 표기에서 직접 찾는다
+        if (whole.length === 1) {
+          const s1 = SAM.data.simp(whole);
+          for (const [key, hs] of SAM.lex.hanOf) if (ALL[key] && (hs.has(whole) || hs.has(s1))) return { k: key, known: true, clean: whole, via: whole };
+        }
+      }
+    }
     const clean = cleanPick(raw);
     const tries = [clean, clean.replace(/\s+/g, '')];
     clean.split(' ').forEach(w => { tries.push(w); let x = w; for (let i = 0; i < 2 && JOSA_TAIL.test(x); i++) { x = x.replace(JOSA_TAIL, ''); tries.push(x); } });
@@ -1479,6 +1513,11 @@
     none: '원문에서 이 말의 한자를 찾지 못해 후보를 모두 보여 줌.',
     nohan: '원문에 한자가 없어 표기만으로는 뜻을 가릴 수 없음.',
   };
+  // 같은 범위의 원문에 꺼 둔 사전의 같은 표기(官道)도 함께 나올 때 덧붙이는 말
+  const rivalNote = keys => {
+    const hs = (keys || []).map(k => [...((SAM && SAM.lex.hanOf.get(k)) || [])][0]).filter(Boolean);
+    return hs.length ? `이 대목의 원문에는 같은 표기의 다른 말 ‘${hs.join('·')}’(지금 꺼 둔 사전의 말)도 나와요.` : '';
+  };
   const VIA_TEXT = { paren: '옆에 함께 적힌 한자로 뜻을 골랐어요.', quote: '이 대사의 원문에서 한자를 확인했어요.', narr: '이 문단 원문의 지문에서 한자를 확인했어요.', para: '이 문단의 원문에서 한자를 확인했어요.', full: '이 메시지의 원문에서 한자를 확인했어요.' };
   const altsHtml = alts => (alts.length ? '<div class="wx-alts"><b>같은 표기의 다른 말</b>' + alts.map(k => `<button type="button" class="wx-altbtn" data-k="${H(k)}">${H(k)}${ALL[k][1] ? ' ' + H(ALL[k][1]) : ''}<small>${H(ALL[k][2])}</small></button>`).join('') + '</div>' : '');
   let wordPick = null; // 지금 뜻 보기 창이 다루는 드래그 선택 (문장으로 바꿔 보기·모델로 뜻 찾기에 씀)
@@ -1496,10 +1535,13 @@
       core.clean.split(' ').forEach(w => { tries.push(w); let x = w; for (let i = 0; i < 2 && JOSA_TAIL.test(x); i++) { x = x.replace(JOSA_TAIL, ''); tries.push(x); } });
       for (const form of tries) {
         if (form.length < 2 || (src0(form) && src0(form) !== D[form])) continue; // 내 용어·학습 용어로 직접 넣은 말은 그 뜻을 따른다
-        const cands = (SAM.lex.koForms.get(form) || []).filter(k => ALL[k]);
+        const forms = SAM.lex.koForms.get(form) || [];
+        const cands = forms.filter(k => ALL[k]);
         if (!cands.length) continue;
+        // 표기는 같지만 꺼 둔 사전에만 있는 말(삼국지만 켰을 때의 官道). 원문 한자가 그쪽이면 그 뜻을 보여 준다
+        const rivals = forms.filter(k => !ALL[k]);
         // 후보가 하나뿐이고 일상어와 겹치지도 않는 표기는 가릴 것이 없다
-        if (cands.length === 1 && cands[0] === form && !COMMON.has(form) && !lookupOnly.has(form)) {
+        if (cands.length === 1 && cands[0] === form && !COMMON.has(form) && !lookupOnly.has(form) && !rivals.length) {
           show(form, ALL[form], '', true);
           sheet.insertAdjacentHTML('beforeend', sentenceBtn());
           return;
@@ -1510,13 +1552,27 @@
         // koQuote·koPara: 그 대사·문단의 번역문에서 이 낱말이 놓인 자리(같은 표기가 여러 번 나오면 원문의 순서와 맞춘다)
         const shift = k => (k ? { text: k.text, at: k.at + Math.max(0, at) } : null);
         const ev = sel ? { han: sel.han, quote: sel.quote || sel.narr || '', para: sel.para, full: sel.full, koQuote: sel.quote ? shift(sel.koQ) : null, koPara: shift(sel.koL) } : null;
-        const picked = SAM.data.resolveForm(SAM.lex, form, cands, ev, tail, {});
+        const picked = SAM.data.resolveForm(SAM.lex, form, cands, ev, tail, { rivals });
+        if (picked && picked.rival) {
+          // 이 자리의 원문 한자는 꺼 둔 사전의 말이다: 켜 둔 후보의 뜻으로 단정하지 않고 그 말을 보여 준다
+          const rk = picked.rival, row = src0(rk), han = [...(SAM.lex.hanOf.get(rk) || [])][0] || '';
+          const where = picked.via === 'quote' && sel && sel.quote ? '이 대사' : picked.via === 'paren' ? '옆에 적힌 한자' : picked.via === 'full' ? '이 메시지' : '이 대목';
+          const head = picked.via === 'paren' ? `옆에 적힌 한자가 ‘${han}’예요.` : `${where}의 원문은 ‘${han}’예요.`;
+          const order = picked.why === 'order' ? ' 같은 표기가 여러 번 나와 원문에 나온 순서로 가렸어요.' : '';
+          if (row) show(rk, row, `${head}${order} 지금 꺼 둔 ‘${row[0]}’ 분류의 말이라 본문에는 표시하지 않아요.`, false);
+          else {
+            showSheet(`<div class="wx-head"><span class="wx-term">${H(form)}</span><span class="wx-hanja">${H(han)}</span></div><div class="wx-caution">${H(head + order)} 켜 둔 사전에는 이 한자의 풀이가 없어요. 아래 후보와는 다른 말일 수 있어요.</div>`, 'term');
+            sheet.dataset.term = '';
+          }
+          sheet.insertAdjacentHTML('beforeend', altsHtml(cands) + sentenceBtn());
+          return;
+        }
         const key = picked ? picked.key : cands[0];
         const others = (picked ? picked.others : cands.slice(1)).filter(k => ALL[k]);
         const why = picked ? (picked.why || '') : 'none';
         let via = picked && picked.sure ? (picked.via || (/^\s*[(（\[]\s*[㐀-鿿]{1,8}\s*[)）\]]/.test(tail) ? 'paren' : '')) : (picked && picked.via) || '';
         if (via === 'quote' && sel && !sel.quote) via = 'narr';
-        show(key, ALL[key], WHY_TEXT[why] || commonCaution(key), true);
+        show(key, ALL[key], [WHY_TEXT[why] || commonCaution(key), rivalNote(picked && picked.rivals)].filter(Boolean).join(' '), true);
         sheet.insertAdjacentHTML('beforeend', (via && VIA_TEXT[via] && !WHY_TEXT[why] ? `<div class="wx-via"><i class="fa-solid fa-language"></i> ${VIA_TEXT[via]}</div>` : '') + altsHtml(others) + sentenceBtn());
         return;
       }
@@ -1680,7 +1736,7 @@
         </div>
         <div class="wx-card">
           <div class="wx-row"><div><b>글자를 골라서 뜻 보기·문장 풀이</b><small>채팅 로그와 이 확장의 창(풀이 창·형세도)에서 글자를 고르면 ‘俠 뜻 보기 · 문장 풀이’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
-          <div class="wx-row"><div><b>채팅 밖에서도 버튼 띄우기</b><small>요약 창·입력칸·다른 확장 창에서 고른 글자에도 버튼을 띄워요 (원작 방식). 끄면 로그와 이 확장의 창에서만 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_selectall"><i></i></label></div>
+          <div class="wx-row"><div><b>채팅 밖에서도 버튼 띄우기</b><small>요약 창·입력칸·다른 확장 창에서 고른 글자에도 버튼을 띄워요 (원작 방식). 켜도 이 확장의 설정 화면·뜻 쪽지와, 다른 확장이 따로 띄운 프레임 안에서는 뜨지 않아요. 끄면 로그와 이 확장의 풀이 창·형세도에서만 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_selectall"><i></i></label></div>
           <div class="wx-row"><div><b>앞에 나온 용어는 옅게</b><small>앞에 이미 나온 용어는 옅은 점선으로만 (누르면 뜻이 뜸, 각주 생략)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
           <div class="wx-row wx-sub-row" id="wx_oncewin_row"><div><b>살펴볼 범위</b><small>이보다 오래전에 나왔으면 다시 진하게</small></div><select class="text_pole wx-mini" id="wx_oncewin"><option value="0">채팅 전체</option><option value="20">최근 20개</option><option value="10">최근 10개</option><option value="5">최근 5개</option></select></div>
           <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
@@ -1743,7 +1799,7 @@
           <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>꺼 두면, 분석용 프로필을 고르지 않은 상태에서 쉬운 풀이·추가 해설·작중 형세도를 부를 때마다 먼저 물어봐요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
         </div>
         <button type="button" class="wx-btn wx-primary" id="wx_atlas" style="margin-top:10px"><i class="fa-solid fa-map"></i> 형세도 열기</button>
-        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도는 메시지 연필(✎) 바로 옆의 <b class="wx-hanzi">圖</b> 버튼, 왼쪽 아래 ☰ 메뉴와 마법봉 메뉴의 <b>삼국지 형세도</b>, 입력창의 <b>/samguk</b>으로도 열 수 있어요. 정사·연의 지도와 용어 풀이는 동봉한 자료에서 바로 열리고, 모델은 쉬운 풀이·추가 해설·작중 형세도를 누를 때만 불러요.</p>
+        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도는 메시지 연필(✎) 바로 옆의 <b class="wx-hanzi">圖</b> 버튼, 왼쪽 아래 ☰ 메뉴의 <b>삼국지 형세도</b>, 입력창의 <b>/samguk</b>으로도 열 수 있어요. 정사·연의 지도와 용어 풀이는 동봉한 자료에서 바로 열리고, 모델은 쉬운 풀이·추가 해설·작중 형세도를 누를 때만 불러요.</p>
         <p class="wx-credit">원작 확장: <b>teachmurim</b> v1.8.1 by <b>Myo</b> (github.com/lolopresent/teachmurim)<br>삼국지 사전·사건·지역 자료: 삼국지 확장 자료집 v2.0.0<br>지도: 이 확장을 위해 새로 그린 개략도 (기존 지도 그림을 옮겨 쓰지 않음)</p>
       </section>
 

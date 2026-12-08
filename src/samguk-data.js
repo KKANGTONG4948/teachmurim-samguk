@@ -100,17 +100,33 @@ function pickByOrder(lex, form, m, text, ko) {
  *  그리고 그 대사·문단의 번역문에서 이 표기가 놓인 자리(같은 표기가 여러 번 나올 때 순서로 가리는 데 쓴다) */
 export function resolveForm(lex, form, cands, ev, tail, flags = {}) {
   if (!cands || !cands.length) return null;
-  const hit = text => !text ? [] : cands.filter(k => { const hs = lex.hanOf.get(k); if (hs) for (const h of hs) if (text.includes(h)) return true; return false; });
+  const inText = (keys, text) => !text ? [] : keys.filter(k => { const hs = lex.hanOf.get(k); if (hs) for (const h of hs) if (text.includes(h)) return true; return false; });
+  const hit = text => inText(cands, text);
+  // flags.rivals: 표기는 같지만 지금 꺼 둔 사전·숨긴 용어라 후보에서 빠진 말(삼국지만 켰을 때의 官道 = 무협 사전의 ‘큰길’).
+  // 이 자리의 원문 한자가 그쪽이면 켜 둔 후보로 단정하지 않고 { rival: 그 열쇠 }를 돌려준다
+  const rivals = (flags.rivals || []).filter(k => !cands.includes(k) && lex.hanOf.get(k));
   const paren = /^\s*[(（\[]\s*([㐀-鿿]{1,8})\s*[)）\]]/.exec(tail || '');
   if (paren) {
-    const m = cands.filter(k => { const hs = lex.hanOf.get(k); return hs && (hs.has(paren[1]) || hs.has(simp(paren[1]))); });
+    const has = k => { const hs = lex.hanOf.get(k); return hs && (hs.has(paren[1]) || hs.has(simp(paren[1]))); };
+    const m = cands.filter(has);
     if (m.length) return { key: m[0], others: [], sure: true };
+    const r = rivals.find(has);
+    if (r) return { rival: r, others: cands.slice(), sure: true, via: 'paren' };
   }
   const exact = cands.includes(form) ? form : null;
   if (ev && ev.han) {
-    // 고른 자리에 가까운 원문부터 본다: 그 대사 → 그 문단 → 메시지 전체
-    let m = [], via = '', src = '', ko = null;
-    for (const [name, text, k] of [['quote', ev.quote, ev.koQuote], ['para', ev.para, ev.koPara], ['full', ev.full, null]]) { if (!text) continue; m = hit(text); if (m.length) { via = name; src = text; ko = k || null; break; } }
+    // 고른 자리에 가까운 원문부터 본다: 그 대사 → 그 문단 → 메시지 전체. 켜 둔 후보든 꺼 둔 말이든 한자가 처음 나오는 범위에서 멈춘다
+    let m = [], rv = [], via = '', src = '', ko = null;
+    for (const [name, text, k] of [['quote', ev.quote, ev.koQuote], ['para', ev.para, ev.koPara], ['full', ev.full, null]]) { if (!text) continue; m = hit(text); rv = inText(rivals, text); if (m.length || rv.length) { via = name; src = text; ko = k || null; break; } }
+    if (rv.length) {
+      if (!m.length) return { rival: rv[0], others: cands.slice(), sure: true, via };
+      // 같은 범위에 켜 둔 후보와 꺼 둔 말의 한자가 함께 나온다: 순서로 가리고, 못 가리면 확정하지 않는다
+      const byOrder = pickByOrder(lex, form, [...m, ...rv], src, ko);
+      if (byOrder && rv.includes(byOrder)) return { rival: byOrder, others: m.slice(), sure: false, why: 'order', via };
+      if (byOrder) return { key: byOrder, others: m.filter(k => k !== byOrder), rivals: rv, sure: false, why: 'order', via };
+      const key = exact && m.includes(exact) ? exact : m[0];
+      return { key, others: m.filter(k => k !== key), rivals: rv, sure: false, why: 'both', via };
+    }
     if (m.length === 1) return { key: m[0], others: [], sure: true, via };
     if (m.length > 1) {
       // 한 대목에 官渡·官道처럼 후보가 둘 다 나온다: 번역문에서 몇 번째 ‘관도’인지와 원문의 순서를 맞춰 고른다
@@ -538,7 +554,8 @@ export function makeAtlas(pack, map) {
       const ch = (u && u.chapter) || m.data.chapter, yr = m.data.year;
       let host = null;
       for (const e of evs) {
-        if (track === 'romance' && ch != null ? (e.chapter != null && e.chapter <= ch) : (yr != null && e.year != null && e.year <= yr)) host = e;
+        // 같은 회차라도 그 지도의 해보다 뒤에 일어난 사건에는 붙이지 않는다(제119회 264년 개관이 265년 진 건국 뒤로 밀려 건국을 덮어쓰던 문제)
+        if (track === 'romance' && ch != null ? (e.chapter != null && e.chapter <= ch && (yr == null || e.year == null || e.year <= yr)) : (yr != null && e.year != null && e.year <= yr)) host = e;
       }
       if (host) attach(host.id, m);
     }
@@ -680,8 +697,10 @@ export function makeAtlas(pack, map) {
       });
       (ev.changes || []).forEach(c => applyChange(c, ord, srcOf(ev)));
       for (const m of extra.get(ev.id) || []) {
-        const src = srcOf(ev, m);
-        for (const r of m.data.regions || []) {
+        const src0 = srcOf(ev, m);
+        for (const r0 of m.data.regions || []) {
+          // 권역 개관은 출전을 칸마다 따로 적는다. 그 칸의 출전을 그대로 들고 간다
+          const r = r0, src = r.sources && r.sources.length ? { ...src0, sources: r.sources } : src0;
           const loc = geo.locate(r.place);
           if (r.controller && /주둔/.test(r.scope || '') && m.type === 'overview') { if (loc) tokens(r.controller).forEach(n => stations.set(n, { name: n, where: r.place, loc, ord: ord + 0.5, src, note: r.scope || '', fac: factionOf(n) })); }
           else if (r.controller) setCtrl(loc, r.controller, ord + 0.5, src, r.note, r.scope);
@@ -721,7 +740,7 @@ export function makeAtlas(pack, map) {
         const sc = g.fac.def && SUCC[g.fac.key];
         if (!sc || year <= sc[1]) break;
         const def = FACS.find(d => d.key === sc[0]);
-        g = { ...g, fac: { key: def.key, def }, holder: def.key === '서진' ? '서진' : '위', inherited: true };
+        g = { ...g, fac: { key: def.key, def }, holder: def.key === '서진' ? '서진' : '위', inherited: true, from: g.from || g.holder };
       }
       return g;
     };
@@ -873,7 +892,8 @@ export function makeAtlas(pack, map) {
       const where = uniq(facts.map(f => (f.loc.lv === 'area' ? '' : f.loc.city || f.loc.region)).filter(Boolean));
       // 나라 이름(위·촉한·오·서진)으로 묶인 땅은 그때의 임금을 함께 적는다
       const head = /^(위|촉한|오|서진)$/.test(h.name) && view.headOf ? view.headOf(h.f) : null;
-      return { name: h.name, f: h.f, head, where: where.join('·'), when: facts[0].src.year, chapter: facts[0].src.chapter, basis: facts[0].scope || '' };
+      // orig: 그 기록에 적힌 그때의 주인(예: 200년의 조조, 나라가 바뀌기 전의 위). 지금 임금(head)과 다르면 화면에서 ‘○○ 때 기록’이라고 밝힌다
+      return { name: h.name, f: h.f, head, orig: cleanName(tokens(facts[0].from || facts[0].holder)[0] || ''), inherited: !!facts[0].inherited, where: where.join('·'), when: facts[0].src.year, chapter: facts[0].src.chapter, basis: facts[0].scope || '' };
     };
     if (snapValid) {
       out.basis = snap.src.when;
@@ -1032,7 +1052,7 @@ export function makeAtlas(pack, map) {
     { id: 'battle', on: ev => /전투|기습|함락|격파|패해|패하|물리|대파|평정|빼앗|차지하|공격|포위|무너지|싸우/.test(ev.name || ''), anchor: 'place',
       koNoun: '전투|싸움|전쟁|교전|대전|기습|습격|야습|함락|패전|패배|대패|참패|승전|대첩|포위전|공방전|공성전|결전|변란|난리',
       koDone: '패한|패하고|패했|패배한|패배했|이긴|이겼|승리한|승리했|함락된|함락됐|함락되었|함락한|함락했|함락시킨|함락시켰|무너진|무너졌|빼앗긴|빼앗겼|빼앗은|빼앗았|깨진|깨졌|격파한|격파했|격파된|격파됐|기습당한|기습당했|기습한|기습했|기습을 당한|기습을 당했|기습을 받은|기습을 받았',
-      zhNoun: '之[战戰役败敗变變乱亂围圍]|一[战戰役败敗]|[那这這]一?[场場仗]|[战戰]役|大[战戰]|血[战戰]|[战戰]事|夜[袭襲]|偷[袭襲]|突[袭襲]|奇[袭襲]|[战戰](?=之?[后後])',
+      zhNoun: '之[战戰役败敗变變乱亂围圍]|一[战戰役败敗]|[那这這]一?[场場仗]|[战戰]役|大[战戰]|血[战戰]|[战戰]事|夜[袭襲]|偷[袭襲]|突[袭襲]|奇[袭襲]|[战戰][斗鬥鬪]|交[战戰锋鋒兵]|激[战戰]|鏖[战戰]|混[战戰]|[恶惡][战戰]|苦[战戰]|[厮廝][杀殺]|[战戰](?=之?[后後])',
       zhDone: '新[败敗]|兵[败敗]|大[败敗]|[战戰][败敗]|[败敗][于於北走退]|[败敗]了|失利|失陷|陷落|城破|被破|攻破|破了|失守|大[胜勝]|大捷|吃了[败敗]仗' },
     { id: 'death', on: ev => nounsOf(ev).deads.length > 0, anchor: 'dead',
       koNoun: '죽음|사망|전사|최후',
