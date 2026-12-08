@@ -196,7 +196,8 @@ export function initSamguk(api, D, M, pack, lex) {
       const hanLines = (s, min) => [...new Set(String(s || '').split('\n').map(x => x.trim()).filter(x => (x.match(HAN_RE) || []).length >= min))];
       const cLines = hanLines(sp.choices, 4);
       // 상태창 원문은 한 줄에 여러 칸이 붙어 있곤 하다(◆era: 建安二年◆season: 春◆seat: …). 칸마다 나누어 견준다
-      const sLines = hanLines(sp.status.replace(/[◆◇■□▪●•｜|]+/g, '\n'), 2);
+      // 값이 한자 한 글자인 칸(season: 春)도 후보로 둔다
+      const sLines = hanLines(sp.status.replace(/[◆◇■□▪●•｜|]+/g, '\n'), 1);
       // 고른 글이 든 칸이 선택지 칸인지 상태창 칸인지: 칸 전체의 글을 두 원문과 견주어 더 잘 맞는 쪽으로 본다.
       // 상태창에서 고른 글에 행동 선택지를 원문 후보로 내밀지 않는다
       // inner: 고른 글이 든 가장 안쪽 칸. one: 그 칸을 감싼 줄(선택지의 번호·꼬리표가 형제로 나뉘어 있을 때 그것까지 든 한 줄).
@@ -412,6 +413,16 @@ export function initSamguk(api, D, M, pack, lex) {
     failBox(d, cutError(), conn, retry);
     const e = d.querySelector('.tm-err');
     if (e) { e.classList.add('tm-cut'); e.insertAdjacentHTML('afterbegin', `<b>${H(lead)}</b>`); }
+  }
+
+  /** 확인창에서 취소했을 때: 부르지 않았다고 알린다. keep이면 이미 보이던 결과는 그대로 두고 그 아래에 한 줄만 붙인다 */
+  function cancelled(box, retry, keep) {
+    box.querySelectorAll('.tm-cancel').forEach(x => x.remove());
+    const d = document.createElement('div');
+    d.className = 'tm-note tm-cancel';
+    d.innerHTML = '취소했어요. 모델을 부르지 않았습니다.' + (keep ? '' : ' <button type="button" class="tm-link">다시 묻기</button>');
+    if (keep) box.append(d); else { box.innerHTML = ''; box.append(d); d.querySelector('button').onclick = retry; }
+    try { d.scrollIntoView({ block: 'nearest' }); } catch {}
   }
 
   /* ───────── 결과를 붙일 자리: 요청을 시작한 채팅·메시지·스와이프 ───────── */
@@ -639,8 +650,8 @@ export function initSamguk(api, D, M, pack, lex) {
     // 같은 풀이 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 기다린다
     let job = flyingOf(b, key);
     if (!job) {
-      const c = await api.ensureConn({ title: '쉬운 풀이', what: '고른 대목만 보내 쉬운 한국어로 다시 씁니다.' });
-      if (!c.ok) return;
+      const c = await api.ensureConn({ title: '쉬운 풀이', what: '고른 대목만 보내 쉬운 한국어로 다시 씁니다. 요청은 한 번이에요.' });
+      if (!c.ok) { cancelled(box, redo, !!box.querySelector('.tm-para')); return; }
       job = flyingOf(b, key) || fly(b, key, c, async () => {
         const r = await callModel(SYS_READ, paraPrompt(src), 4000, c, 'low');
         // 문장 중간에서 끊긴 답은 온전한 풀이로 저장하지 않는다
@@ -688,7 +699,10 @@ export function initSamguk(api, D, M, pack, lex) {
     // 모델이 ‘자료’에서 왔다고 적어도 그대로 믿지 않는다. 이 요청에 내장 자료를 실제로 붙였고, 그 전례의 이름·출전이 그 자료와 이어질 때만 자료집 기록으로 표시한다
     const pol = meta.policy || null;
     const packText = pol ? [pol.title, pol.reader_meaning, ...arr(pol.versions).flatMap(v => [v.setting, v.outcome, ...arr(v.proposers), ...arr(v.decision_makers), ...arr(v.implementers), ...arr(v.sources).map(x => x && x.title)])].filter(Boolean).join(' ') : '';
-    const fromPack = x => !!pol && /자료/.test(x.from || '') && [x.title, x.source].filter(Boolean).some(t => (String(t).match(/[가-힣]{2,}|[㐀-鿿]{2,}/g) || []).some(w => packText.includes(w)));
+    // 이름에 같은 낱말이 들었다는 것만으로는 치지 않는다. 출전(책 이름)이 붙인 자료의 출전과 이어져야 한다
+    const packSrc = pol ? arr(pol.versions).flatMap(v => arr(v.sources).map(x => x && x.title)).filter(Boolean).join(' ') : '';
+    const wordsOf = t => String(t || '').match(/[가-힣]{2,}|[㐀-鿿]{2,}/g) || [];
+    const fromPack = x => !!pol && /자료/.test(x.from || '') && wordsOf(x.source).some(w => packSrc.includes(w)) && wordsOf(x.title).some(w => packText.includes(w));
     let h = '';
     plans.forEach(pl => {
       const st = stageOf(pl.stage), at = STAGES.indexOf(st);
@@ -735,7 +749,7 @@ export function initSamguk(api, D, M, pack, lex) {
     let job = flyingOf(b, key);
     if (!job) {
       const c = await api.ensureConn({
-        title: '책략 분석', always: !pol && !opt.force,
+        title: '책략 분석',
         headline: pol ? '' : '이 방안은 내장 자료에 없습니다.',
         question: name => (pol ? `${name}(으)로 이 장면에서의 의미를 분석할까요?` : `${name}(으)로 분석할까요?`),
         what: '이 메시지의 원문과 고른 방안을 보내 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.',
@@ -874,8 +888,8 @@ export function initSamguk(api, D, M, pack, lex) {
     // 같은 해설 요청이 이미 가고 있으면(단추를 연달아 누름) 새로 보내지 않고 그 답을 기다린다
     let job = flyingOf(b, key);
     if (!job) {
-      const c = await api.ensureConn({ title: '추가 해설', what: `이 메시지의 원문 전체${meta.prev || meta.next ? `와 앞 ${meta.prev}개 · 뒤 ${meta.next}개 메시지` : ''}를 보내 인물별 해설과 질문·답을 받습니다.` });
-      if (!c.ok) return;
+      const c = await api.ensureConn({ title: '추가 해설', what: `이 메시지의 원문 전체${meta.prev || meta.next ? `와 앞 ${meta.prev}개 · 뒤 ${meta.next}개 메시지` : ''}를 보내 인물별 해설과 질문·답을 받습니다. 요청은 한 번이에요.` });
+      if (!c.ok) { cancelled(box, again, !!box.querySelector('[data-redo]')); return; }
       job = flyingOf(b, key) || fly(b, key, c, () => ask(c));
     }
     const conn = job.conn, mine = claim(box);
@@ -1419,7 +1433,7 @@ export function initSamguk(api, D, M, pack, lex) {
      ① 성 하나의 일을 주 전체로 키워 적은 줄은 그 성의 일로 낮춘다.
      ② 부하 장수가 그 성에서 근무·주둔한다는 구절만으로 주군을 그 땅의 실세로 적은 줄은 지도에 반영하지 않는다.
      ③ 부하의 위치를 말하는 구절을 주군 본인의 위치 근거로 돌려 쓴 것도 반영하지 않는다. */
-  const JUDGE_V = 3;
+  const JUDGE_V = 4;
   // 땅의 주인이 바뀌었거나 누가 다스린다는 뜻이 분명한 말만 든다. 지휘·수비·주둔(指挥·守·屯)과 군량 지원은 넣지 않는다.
   // 한 글자 동사(取·据·治·领…)는 取粮·据图·治军처럼 다른 뜻이 많아, 지명 바로 앞에 붙었을 때만 인정한다(TAKE_ADJ)
   const TAKE_RE = /占领|占領|佔領|攻占|攻佔|占据|佔據|占有|佔有|占了|佔了|割据|割據|据有|據有|盘踞|盤踞|夺取|奪取|夺下|奪下|夺了|奪了|夺得|奪得|攻克|克复|克復|攻陷|陷落|失陷|失守|沦陷|淪陷|攻取|袭取|襲取|智取|取下|献城|獻城|献出|獻出|献给|獻給|献于|獻於|献与|獻與|让出|讓出|让给|讓給|让与|讓與|相让|相讓|归属|歸屬|归于|歸於|归入|歸入|尽归|盡歸|属于|屬於|隶属|隸屬|易主|入主|接管|接收|拿下|攻下|打下|攻破|落入|治理|治下|统治|統治|主政|掌管|掌控|执掌|執掌|控制|管辖|管轄|领有|領有|割让|割讓|到手|易帜|易幟|收复|收復|平定|吞并|吞併|兼并|兼併|举城|舉城|开城|開城|之主|점령|차지|함락|장악|탈취|빼앗|접수|넘겨받|넘겨주|넘겨줬|넘어갔|넘어가|바쳤|바치니|바치자|귀속|다스리|다스린|다스렸|통치|지배|손에 넣|수중에|평정|병합|의 주인|took over|seiz|captur|controls?\b|rule[sd]\b|govern|occup/gi;
@@ -1463,11 +1477,33 @@ export function initSamguk(api, D, M, pack, lex) {
     // 구절에서 그 곳의 이름이 처음 나오는 자리(없으면 -1)
     const placeAt = (q, l) => { const n = geo.namesOf(l), z = D.simp(q); let at = -1; const see = i => { if (i >= 0 && (at < 0 || i < at)) at = i; }; n.ko.forEach(k => see(q.indexOf(k))); n.han.forEach(h => see(z.indexOf(D.simp(h)))); return at; };
     // 구절이 땅을 차지했다·다스린다고 말하는가. 부정·의사·가정으로 쓰인 말은 치지 않는다
+    // 구절을 쉼표·마침표로 나눈 마디 가운데 i번째 글자가 든 마디
+    const clauseOf = (s, i) => { const cut = /[，。；！？,.;!?\n]/; let a = i, b = i; while (a > 0 && !cut.test(s[a - 1])) a--; while (b < s.length && !cut.test(s[b])) b++; return { text: s.slice(a, b), start: a }; };
+    // 자료집이 아는 모든 곳의 이름(한 번만 만든다)
+    let placeAll = null;
+    const otherPlace = (text, l) => {
+      if (!placeAll) {
+        placeAll = [];
+        const add = loc => { try { const n = geo.namesOf(loc); placeAll.push({ loc, list: [...n.ko, ...n.han.map(h => D.simp(h))].filter(x => x && x.length >= 2) }); } catch {} };
+        (map.overview.areas || []).forEach(a => { add({ lv: 'area', areas: [a.id] }); geo.citiesOf(a.id).forEach(c => { const x = geo.locate(c.name); if (x && x.lv !== 'area') add(x); }); });
+      }
+      const mine = new Set((() => { const n = geo.namesOf(l); return [...n.ko, ...n.han.map(h => D.simp(h))]; })());
+      const z = D.simp(text);
+      return placeAll.some(p => p.list.some(x => !mine.has(x) && (text.includes(x) || z.includes(x))));
+    };
+    let takeAt = -1; // 마지막으로 받아들인 ‘차지했다’는 말의 자리
     const takeHit = (q, l) => {
+      takeAt = -1;
       const s = String(q || ''), z = D.simp(s);
       const real = (i, len) => !NEG_BEFORE.test(s.slice(Math.max(0, i - 14), i)) && !NEG_AFTER.test(s.slice(i + len, i + len + 18));
       TAKE_RE.lastIndex = 0;
-      for (let m; (m = TAKE_RE.exec(s));) if (real(m.index, m[0].length)) return true;
+      for (let m; (m = TAKE_RE.exec(s));) {
+        if (!real(m.index, m[0].length)) continue;
+        // 한 문장에 두 곳이 나오면(下邳에 군량을 대고 小沛를 점령) 차지했다는 말이 든 마디가 가리키는 곳만 친다
+        if (l) { const c = clauseOf(s, m.index); if (!names(c.text, l) && otherPlace(c.text, l)) continue; }
+        takeAt = m.index;
+        return true;
+      }
       if (!l) return false;
       for (const h0 of new Set(geo.namesOf(l).han.map(h => D.simp(h)))) {
         for (let i = z.indexOf(h0); i >= 0; i = z.indexOf(h0, i + h0.length)) {
@@ -1503,6 +1539,16 @@ export function initSamguk(api, D, M, pack, lex) {
           else if (SUPPLY_RE.test(q)) why = `근거 구절은 군량·보급을 말할 뿐, ${not}`;
           else if (STATION_RE.test(q)) why = `근거 구절은 주둔·수비를 말할 뿐, ${not}`;
           else why = `근거 구절에 ${r.ruler}${iga(r.ruler)} 이곳을 차지했다거나 다스린다는 말이 없음`;
+        } else if (me && takeAt >= 0 && !/[献獻让讓]/.test(q.slice(takeAt, takeAt + 2))) {
+          // 구절에 이 사람도 나오지만, 차지했다는 마디의 주어는 다른 사람인 경우(유비가 군량을 대고 조조가 성을 함락)
+          const c = clauseOf(q, takeAt), upto = takeAt - c.start;
+          const inC = n => { const m = mention(c.text.slice(0, upto), n); return m ? m.at : -1; };
+          if (inC(r.ruler) < 0) {
+            personForms(r.ruler);
+            let act = null;
+            for (const x of new Set([...data.people.map(p => p.name), ...personRec.keys()])) { if (x === r.ruler || lordOf.get(x) === r.ruler) continue; const at = inC(x); if (at >= 0 && (!act || at > act.at)) act = { name: x, at }; }
+            if (act && !subIn(c.text.slice(0, upto), r.ruler)) why = `근거 구절에서 이곳을 차지한 쪽은 ${act.name}`;
+          }
         } else if (!me && !sub) {
           // 자료집이 아는 사람이 실세로 적혔는데 구절에는 다른 사람만 나오면 그 사람의 일이다(작중에만 있는 인물은 한자 표기를 몰라 가릴 수 없으므로 뺀다)
           const o = otherIn(q, r.ruler) || (personForms(r.ruler) && personRec.has(r.ruler) ? (anyoneElse(q, r.ruler) || {}).name : '');
@@ -1510,6 +1556,27 @@ export function initSamguk(api, D, M, pack, lex) {
         }
       }
       if (why) { r.rulerGuess = r.ruler; r.guessWhy = why; r.ruler = ''; r.rulerAt = ''; }
+    }
+    // 소속: 귀순할 뜻·권유·부정(有心归附·并未投降)이나 예전 소속·자칭(曾是·former)만 말하는 구절로는 주군을 바꾸지 않는다
+    const JOIN_RE = /归附|歸附|归顺|歸順|归降|歸降|投降|投奔|投靠|投效|受降|请降|請降|效力|效忠|归于|歸於|귀순|항복|투항|귀부|의탁|섬기|surrender|defect|join|pledge/gi;
+    const WISH_BEFORE = /(?:有心|有意|愿意?|願意?|考虑|考慮|或许|或許|可能|似乎|据说|據說|传闻|傳聞|听说|聽說|拒绝|拒絕|不愿|不願|假意|诈|詐|not\s|never\s|yet to\s|wants? to\s|considering\s|refus\w*\s(?:to\s)?)[^，。；！？,.;!?\n]{0,6}$/i;
+    const FORMER_RE = /自称|自稱|曾是|曾为|曾為|曾在|原是|原为|原為|旧部|舊部|昔日|当年|當年|자칭|옛\s|전직|출신|former|self-described|ex-|once\s|used to/i;
+    const STILL_RE = /(?:仍|依旧|依舊|还是|還是|仍然|여전히|still)[^，。；！？,.;!?\n]{0,8}/;
+    for (const p of data.people) {
+      if (!p.lord || p.lordGuess || !p.quote) continue;
+      const q = String(p.quote);
+      let hits = 0, realHits = 0;
+      JOIN_RE.lastIndex = 0;
+      for (let m; (m = JOIN_RE.exec(q));) {
+        hits++;
+        const pre = q.slice(Math.max(0, m.index - 14), m.index), post = q.slice(m.index + m[0].length, m.index + m[0].length + 18);
+        if (!NEG_BEFORE.test(pre) && !WISH_BEFORE.test(pre) && !NEG_AFTER.test(post) && !/^[^，。；！？,.;!?\n]{0,8}(?:할 뜻|할 마음|할 생각|하고 싶|하지 않|하지 못)/.test(post)) realHits++;
+      }
+      let why = '';
+      if (hits && !realHits) why = '근거 구절은 귀순할 뜻이나 아직 이루어지지 않은 일을 말할 뿐, 귀순이 이루어졌다는 말이 아님';
+      else if (!realHits && FORMER_RE.test(q)) why = '근거 구절은 예전 소속이나 스스로 한 말일 뿐, 지금 소속이라는 말이 아님';
+      else if (!realHits) { const st = q.match(STILL_RE), o = st && otherIn(q.slice(st.index), p.lord); if (o && o !== p.name && !mention(q.slice(st.index), p.lord)) why = `근거 구절은 아직 ${o} 쪽에 있다고 말함`; }
+      if (why) { p.lordGuess = p.lord; p.lordWhy = why; p.lord = null; }
     }
     for (const p of data.people) {
       if (!p.where || p.whereGuess || !p.quote) continue;
@@ -1757,14 +1824,15 @@ export function initSamguk(api, D, M, pack, lex) {
         const mv = moved.get(p.name), l = mv && !mv.seat ? mv.loc : null;
         if (!l || l.areas[0] !== a) continue;
         // 세력에 속하지 않은 사람(평민·가족·소속 모름)은 주둔 칸에 올리지 않고 이름만 모아 적는다
-        if (!isForce(p.name)) { others.push(p.name); continue; }
+        // 주둔 칸에는 삼국지에 원래 나오는 인물만 올린다(그 부대를 대표하는 이름). 작중에만 있는 인물·수행원·손님은 개인별로 늘어놓지 않는다
+        if (!isForce(p.name) || !(personForms(p.name) && personRec.has(p.name))) { others.push(p.name); continue; }
         if (!have.has(p.name)) {
           const b = (l.city && out.blocks.find(x => x.place && x.place.includes(l.city))) || out.blocks[0];
           b.stationed.push({ ...person(p.name), where: p.where, why: p.why || p.rel || '', log: true, quote: p.quote, at: srcTag(p) });
         }
         out.logs.push({ text: `${p.name}: ${p.where}에 있음${lordNow(p.name) ? ` · ${lordNow(p.name)} 휘하` : ''}`, quote: p.quote, at: srcTag(p) });
       }
-      if (others.length) out.logs.push({ text: `이 지역에 있는 것으로 나온 다른 인물(세력 소속은 확인되지 않음): ${others.slice(0, 12).join(', ')}`, quote: '', at: '' });
+      if (others.length) out.logs.push({ text: `이 지역에 있는 것으로 나온 다른 인물(주둔 명단에는 올리지 않음):${others.slice(0, 12).join(', ')}`, quote: '', at: '' });
       out.blocks = out.blocks.filter((b, i) => i === 0 || b.officers.length || b.deFacto.length || b.stationed.length || b.support.length || b.coop.length);
       return out;
     }
@@ -1812,6 +1880,7 @@ export function initSamguk(api, D, M, pack, lex) {
       // (정사에서도 그 사람이 쥐고 있던 땅이면 지도는 이미 그렇게 그려져 있으므로 역시 적지 않는다)
       ...d.places.filter(r => r.rulerGuess && !d.places.some(o => o !== r && o.ok && o.place === r.place && o.ruler === r.rulerGuess) && !heldInBase(r))
         .map(r => `${r.place}: 실세 ${r.rulerGuess} — ${r.guessWhy}`),
+      ...d.people.filter(p => p.lordGuess).map(p => `${p.name}: ${p.lordGuess} 휘하 — ${p.lordWhy}`),
       ...d.people.filter(p => p.whereGuess).map(p => `${p.name}: ${p.whereGuess}에 있음 — ${p.guessWhy}`),
       ...movedNo.map(t => `${short(String(t), 60)} — 근거가 확인된 항목과 이어지지 않음`)];
     return {
@@ -1857,7 +1926,8 @@ export function initSamguk(api, D, M, pack, lex) {
       point = input.point;
       phase('ask');
       conn = await api.ensureConn({ title: '작중 형세도', what: `${input.basis} — 약 ${input.text.length.toLocaleString()}자를 보내 작중에서 정사와 달라진 점을 확인합니다. 요청은 한 번이에요.` });
-      if (!conn.ok || chatIdNow() !== chatId) return;
+      if (!conn.ok) { try { toastr.info('취소했어요. 모델을 부르지 않았습니다.'); } catch {} return; }
+      if (chatIdNow() !== chatId) return;
       phase('call');
       const geo = atlas.geo;
       const T = S.T || emptyT();
@@ -2072,6 +2142,7 @@ export function initSamguk(api, D, M, pack, lex) {
         if (entry) {
           if (view.moved.length) h += `<div class="maybe moved"><b>가장 최근 답변에서 달라진 점</b>${view.moved.map(plain).join('')}</div>`;
           if (view.changes.length) h += `<div class="maybe diff"><b>정사와 달라진 점 — 작중 전개를 따랐어요</b>${view.changes.map(evHtml).join('')}</div>`;
+          else if (view.added.length) h += '<div class="maybe"><b>정사 자료와 견줄 수 있는 변화는 없어요</b><div class="ev"><span>이 시점의 정사 자료에 실린 사람·땅 가운데 달라졌다고 확인된 것은 없습니다. 작중에서 확인된 소속은 바로 아래에 따로 적었어요.</span></div></div>';
           else h += '<div class="maybe"><b>정사와 달라진 점을 찾지 못했어요</b><div class="ev"><span>읽은 맥락에서 소속·실세·생사가 정사와 다르다고 확인된 것이 없어, 지도는 같은 시점의 정사 그대로입니다.</span></div></div>';
           if (view.added.length) h += `<div class="maybe"><b>작중에서 확인된 소속 — 정사 자료에는 따로 없는 사람</b>${view.added.slice(0, 16).map(evHtml).join('')}</div>`;
           if (view.same.length) h += `<div class="maybe same"><b>작중에서도 정사와 같다고 확인된 것</b><div class="ev"><span>${H(view.same.slice(0, 16).join(' · '))}${view.same.length > 16 ? ' …' : ''}</span></div></div>`;

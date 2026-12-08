@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.5';
+  const VERSION = '1.8.1-sam.6';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -544,7 +544,7 @@
     const around = contextFor(k);
     if (!around) { try { toastr.info('문맥을 찾지 못했어요. 본문에서 그 말을 골라 다시 눌러 주세요.'); } catch {} return; }
     const conn = await ensureConn({ title: '이 문맥으로 다시 풀이', what: `‘${k}’와 앞뒤 글(최대 1,200자)을 보내 이 자리의 뜻을 다시 풉니다. 요청은 한 번이에요.` });
-    if (!conn.ok) return;
+    if (!conn.ok) { cancelNote(); return; }
     const old = ALL[k];
     showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">이 문맥으로 다시 풀이</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문장을 읽는 중…</div>`, 'lookup');
     sheet.style.setProperty('--wx-cat', catColor(old?.[0]));
@@ -898,8 +898,10 @@
     const list = profiles();
     const saved = CFG.PROFILE && list.some(p => p.id === CFG.PROFILE) ? CFG.PROFILE : '';
     const missing = !!CFG.PROFILE && !saved;
-    const needPick = missing || (!saved && !CFG.MAIN_OK);
-    if (!needPick && !opts.always) return Promise.resolve({ ok: true, profile: saved });
+    // fixed: 설정 화면의 연결·테스트처럼 보낼 연결이 이미 정해진 요청 (고르는 칸 없이 확인만 받는다)
+    const fixed = opts.fixed !== undefined;
+    const needPick = !fixed && (missing || (!saved && !CFG.MAIN_OK));
+    // 모델을 부르는 요청은 연결이 정해져 있어도 매번 여기서 확인을 받는다. 확인 전에는 아무것도 보내지 않는다
     if (askOpen) askOpen({ ok: false });
     return new Promise(resolve => {
       const box = document.createElement('div');
@@ -907,18 +909,19 @@
       box.setAttribute('role', 'dialog');
       box.setAttribute('aria-modal', 'true');
       const options = [{ id: '', name: connLabel('') }, ...list.map(p => ({ id: p.id, name: `연결 프로필 ‘${p.name || p.id}’` }))];
-      let pick = needPick ? (options.length === 1 ? '' : null) : saved;
+      let pick = fixed ? opts.fixed : needPick ? (options.length === 1 ? '' : null) : saved;
       const ask0 = name => (opts.question ? opts.question(name) : `${name}(으)로 요청할까요?`);
       box.innerHTML = '<div class="tm-askbox">' +
         `<b class="tm-askt">${H(opts.title || '모델 요청')}</b>` +
         (opts.headline ? `<p class="tm-askh">${H(opts.headline)}</p>` : '') +
-        (missing ? '<p class="tm-askw">저장해 둔 분석용 프로필을 찾을 수 없습니다. 다른 모델로 몰래 넘기지 않으니 아래에서 다시 골라 주세요.</p>' : '') +
+        (missing && !fixed ? '<p class="tm-askw">저장해 둔 분석용 프로필을 찾을 수 없습니다. 다른 모델로 몰래 넘기지 않으니 아래에서 다시 골라 주세요.</p>' : '') +
         '<p class="tm-askq"></p>' +
         (opts.what ? `<p class="tm-askd">${H(opts.what)}</p>` : '') +
+        '<p class="tm-askn">누르면 모델을 1회 호출합니다. 취소하면 아무것도 보내지 않아요.</p>' +
         `<div class="tm-askl"${needPick ? '' : ' hidden'}>` + options.map((o, i) =>
           `<label class="tm-asko"><input type="radio" name="tm_ask_conn" value="${i}"${pick === o.id ? ' checked' : ''}><span>${H(o.name)}${o.id ? '' : '<small>지금 채팅에 쓰는 모델 그대로 — 비용이 클 수 있어요</small>'}</span></label>`).join('') +
         '<label class="tm-askk"><input type="checkbox" class="tm-askkeep"><span></span></label></div>' +
-        (needPick ? '' : '<button type="button" class="tm-askchg">다른 연결로 보내기</button>') +
+        (needPick || fixed ? '' : '<button type="button" class="tm-askchg">다른 연결로 보내기</button>') +
         `<div class="tm-askb"><button type="button" class="tm-askno">취소</button><button type="button" class="tm-askgo">${H(opts.go || '요청')}</button></div></div>`;
       const qEl = box.querySelector('.tm-askq'), go = box.querySelector('.tm-askgo'), keep = box.querySelector('.tm-askkeep');
       const listEl = box.querySelector('.tm-askl');
@@ -955,9 +958,24 @@
       document.addEventListener('keydown', onKey, true);
       document.body.append(box);
       paint();
+      // 화면을 확대해 쓰는 폰에서는 CSS 길이가 배율만큼 커져 창 아래쪽(취소·요청 단추)이 화면 밖으로 밀린다. 실제 보이는 크기에 맞춘다
+      const fitBox = () => {
+        try {
+          const k = box.offsetWidth ? box.getBoundingClientRect().width / box.offsetWidth : 1;
+          const vv = window.visualViewport;
+          const w = Math.min(window.innerWidth, document.documentElement.clientWidth || Infinity, vv ? vv.width : Infinity);
+          const h = Math.min(window.innerHeight, document.documentElement.clientHeight || Infinity, vv ? vv.height : Infinity);
+          if (!(k > 0) || Math.abs(k - 1) < 0.01) return;
+          box.style.width = w / k + 'px';
+          box.style.height = h / k + 'px';
+          box.querySelector('.tm-askbox').style.maxHeight = Math.max(160, h / k - 24) + 'px';
+        } catch {}
+      };
+      fitBox();
       (go.disabled ? box.querySelector('input[type=radio]') : go)?.focus();
     });
   }
+  const cancelNote = () => { try { toastr.info('취소했어요. 모델을 부르지 않았습니다.'); } catch {} };
   const askJson = async (prompt, open, close, options) => {
     const reply = await ask(SYS, prompt, options);
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('빈 응답');
@@ -1389,7 +1407,7 @@
     const text = String(raw || '').trim();
     const para = text.length > 120;
     const conn = await ensureConn({ title: para ? '문단 풀이' : '문장 풀이', what: '고른 글만 보내 쉬운 한국어로 다시 씁니다. 요청은 한 번이에요.' });
-    if (!conn.ok) return;
+    if (!conn.ok) { cancelNote(); return; }
     termContext = String(context || ''); termMessage = null;
     showSheet(`<div class="wx-head"><span class="wx-term">${para ? '문단 풀이' : '문장 풀이'}</span></div>` +
       `<div class="wx-sq" title="눌러서 펼치기">${H(text)}</div><div class="wx-lookup-result" role="status">모델이 쉬운 말로 풀어 쓰는 중…</div>`, 'lookup');
@@ -1600,7 +1618,7 @@
     const core = coreTerm(pick.text);
     let k = core.k;
     const conn = await ensureConn({ title: '낱말 뜻 찾기', what: `‘${k}’와 앞뒤 글(최대 1,300자)을 보내 뜻을 풉니다. 요청은 한 번이에요.` });
-    if (!conn.ok) return;
+    if (!conn.ok) { cancelNote(); return; }
     showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문맥을 읽고 풀이하는 중… (${H(connLabel(conn.profile))})</div>`, 'lookup');
     sheet.style.setProperty('--wx-cat', '#b5473a');
     sheet.dataset.term = '';
@@ -1934,6 +1952,8 @@
     const checkModel = async saveSelection => {
       const profile = profileSelect.value;
       const label = profileSelect.selectedOptions[0].textContent;
+      const okGo = await ensureConn({ fixed: profile, title: saveSelection ? '연결 확인' : '연결 테스트', what: '‘OK라고 답하라’는 짧은 글만 보내 응답이 오는지 확인합니다. 채팅 내용은 보내지 않아요. 요청은 한 번이에요.', go: '확인' });
+      if (!okGo.ok) { profileMsg.textContent = '취소했어요. 모델을 부르지 않았습니다.'; profileMsg.dataset.state = ''; return; }
       profileSelect.disabled = connectBtn.disabled = testBtn.disabled = true;
       profileMsg.textContent = `${label} 응답 확인 중…`;
       profileMsg.dataset.state = 'busy';

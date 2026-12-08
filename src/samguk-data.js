@@ -697,6 +697,8 @@ export function makeAtlas(pack, map) {
       });
       (ev.changes || []).forEach(c => applyChange(c, ord, srcOf(ev)));
       for (const m of extra.get(ev.id) || []) {
+        // 사건보다 뒤 해의 지도(263년 항복 사건에 붙은 264년 개관)는 보는 시점이 그 해에 이르기 전에는 쓰지 않는다
+        if (m.data.year != null && ev.year != null && m.data.year > ev.year && T.year && T.year < m.data.year) continue;
         const src0 = srcOf(ev, m);
         for (const r0 of m.data.regions || []) {
           // 권역 개관은 출전을 칸마다 따로 적는다. 그 칸의 출전을 그대로 들고 간다
