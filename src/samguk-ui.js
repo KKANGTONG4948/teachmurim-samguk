@@ -1209,6 +1209,7 @@ export function initSamguk(api, D, M, pack, lex) {
   const atBox = at.firstChild;
   // latest: 가장 최근 답변까지를 기준으로 보는가(참) / 예전 메시지 하나의 시점을 보는가(거짓)
   const S = { open: false, mode: 'history', T: null, area: null, mesId: 0, latest: true, manual: false, edit: false, clue: null, logBusy: null, logPhase: '', logErr: null, pop: null, status: '', readErr: '', pushed: false };
+  let colorPoint = null, lastAreaTap = null;
   const emptyT = () => ({ year: null, month: null, day: null, season: null, eraKo: '', anchor: null, here: null, seat: '', src: '' });
   const okMsg = m => !!m && !m.is_system && typeof m.mes === 'string' && !!m.mes.trim();
   const lastOk = () => { const chat = ctx().chat || []; for (let i = chat.length - 1; i >= 0; i--) if (okMsg(chat[i])) return i; return Math.max(0, chat.length - 1); };
@@ -1284,6 +1285,96 @@ export function initSamguk(api, D, M, pack, lex) {
     .replace(/```(?:html|css|js|javascript|xml|svg)\b[\s\S]*?```/gi, '')
     .replace(/!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>/gi, '').trim();
   const pointKey = () => (S.latest ? 'now' : 'm' + S.mesId);
+
+  function controlAnchor(msg) {
+    if (!msg || typeof msg.mes !== 'string') return '';
+    return D.hash53(JSON.stringify([msg.send_date || msg.mes, msg.name, !!msg.is_user, msg.swipe_id ?? 0]));
+  }
+  function controlIndices(chat) {
+    const indices = new Map();
+    chat.forEach((msg, i) => {
+      const anchor = controlAnchor(msg);
+      if (anchor) indices.set(anchor, indices.has(anchor) ? -1 : i);
+    });
+    return indices;
+  }
+  function controlPoint() {
+    const mesId = S.latest ? lastOk() : S.mesId;
+    const c = ctx(), msg = (c.chat || [])[mesId], chatId = chatIdNow();
+    if (!msg || !c.chatMetadata) return null;
+    return { chatId, metadata: c.chatMetadata, mesId, anchor: controlAnchor(msg), textHash: D.hash53(msg.mes || '') };
+  }
+  function controlPointIsCurrent(point) {
+    if (!S.open || S.mode !== 'log' || !point?.anchor) return false;
+    const current = controlPoint();
+    return !!current && point.chatId === current.chatId && point.metadata === current.metadata &&
+      point.mesId === current.mesId && point.anchor === current.anchor && point.textHash === current.textHash;
+  }
+  const savingTerritory = new WeakMap();
+  function manualTerritory(factions, areas) {
+    const point = controlPoint(), chat = ctx().chat || [];
+    const records = point?.metadata.tm_samguk?.territory, pending = point && savingTerritory.get(point.metadata);
+    const indices = records && controlIndices(chat);
+    const owners = Object.create(null), palette = new Map();
+    const used = new Set(Object.values(areas).flat().map(holder => holder.f));
+    for (const [key, item] of Object.entries(factions)) {
+      if (used.has(key)) palette.set(key, { key, name: item.name, hue: item.hue });
+    }
+    for (const area of map.overview.areas) {
+      const rows = records?.[area.id];
+      if (!point || !Array.isArray(rows)) continue;
+      let latest = null, latestIndex = -1;
+      for (const stored of rows) {
+        const row = pending && stored === pending.edit ? pending.previous : stored;
+        if (!row || !Number.isInteger(row.mesId) || row.mesId < 0) continue;
+        const index = indices.get(row.anchor);
+        // 날짜가 없는 옛 메시지는 같은 자리에 같은 본문이 있을 때에만 신뢰한다.
+        if (index == null || index < 0 || index > point.mesId || (index !== row.mesId && !chat[index].send_date)) continue;
+        if (row.key && typeof row.key === 'string' && typeof row.name === 'string' && typeof row.hue === 'string' && !palette.has(row.key)) {
+          const item = factions[row.key] || row;
+          palette.set(row.key, { key: row.key, name: item.name, hue: item.hue });
+        }
+        if (index >= latestIndex) { latest = row; latestIndex = index; }
+      }
+      if (latest?.key && palette.has(latest.key)) owners[area.id] = latest.key;
+    }
+    return { point, choices: [...palette.values()], owners };
+  }
+  async function setManualControl(point, area, key) {
+    if (!controlPointIsCurrent(point) || !map.overview.areas.some(a => a.id === area)) return false;
+    const c = ctx(), md = point.metadata, save = c.saveMetadata || c.saveChat;
+    if (savingTerritory.has(md) || (point.chatId && typeof save !== 'function')) return false;
+    if (controlIndices(c.chat || []).get(point.anchor) !== point.mesId) return false;
+    const manual = currentView().manualControl;
+    const choice = manual.choices.find(item => item.key === key);
+    if (key !== '' && !choice) return false;
+    if ((manual.owners[area] || '') === key) return true;
+    const box = md.tm_samguk ||= {}, records = box.territory ||= {};
+    const rows = Array.isArray(records[area]) ? records[area] : [];
+    const { mesId, anchor } = point;
+    const dated = !!c.chat[mesId].send_date;
+    const atPoint = row => row?.anchor === anchor && (row.mesId === mesId || dated);
+    const previous = rows.find(atPoint);
+    const edit = { mesId, anchor, key, ...(choice && { name: choice.name, hue: choice.hue }) };
+    records[area] = [...rows.filter(row => !atPoint(row)), edit];
+    if (!point.chatId) return true;
+    savingTerritory.set(md, { edit, previous });
+    try {
+      if (await save.call(c) !== false) return true;
+    } catch (error) {
+      console.warn('[삼국지 형세도] 직접 지정한 지배 세력 저장 실패', error);
+    } finally {
+      savingTerritory.delete(md);
+    }
+    // 처음 잡은 채팅에서 이 요청이 추가한 항목만 되돌린다.
+    if (Array.isArray(records[area]) && records[area].includes(edit)) {
+      const remaining = records[area].filter(row => row !== edit);
+      if (previous && !remaining.some(atPoint)) remaining.push(previous);
+      if (remaining.length) records[area] = remaining;
+      else delete records[area];
+    }
+    return false;
+  }
 
   /* 요약·주입 글에서 줄거리 기억만 고른다.
      RP 요청문에는 규칙·설정·인물 사전이 훨씬 많다(수십만 자). 분석 모델에는 삼국지 인물·지명이 실제로 나오는 대목만 보낸다. */
@@ -1487,14 +1578,11 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       const saved = md && md.tm_samguk && md.tm_samguk.log && md.tm_samguk.log[point];
       if (okEntry(saved)) {
-        // 예전 판이 저장한 결과는 지금의 판정 기준(성 하나를 주 전체로 키우지 않기, 부하의 근무지를 주군의 영토로 보지 않기)으로 다시 가린다. 모델은 부르지 않는다
+        // 예전 판이 저장한 소속과 주둔 기록을 현재 기준으로 다시 가린다. 모델은 부르지 않는다
         if (saved.data.jv !== JUDGE_V) {
           try {
             // Only retry claims with their original evidence. Old maps may have no recoverable troop evidence.
             const data = JSON.parse(JSON.stringify(saved.data));
-            for (const r of data.places) {
-              if (r.rulerGuess) { r.ruler = r.rulerGuess; delete r.rulerGuess; delete r.guessWhy; }
-            }
             for (const p of data.people) {
               if (p.lordGuess) { p.lord = p.lordGuess; delete p.lordGuess; delete p.lordWhy; }
             }
@@ -1580,9 +1668,8 @@ export function initSamguk(api, D, M, pack, lex) {
       const placeName = cleanNm(a && (a.place || a.area));
       const loc = locOf(placeName);
       if (!loc) continue;
-      const ruler = cleanNm(a.ruler), officer = cleanNm(a.officer);
+      const officer = cleanNm(a.officer);
       places.push(mark({ place: placeName, loc: { lv: loc.lv, areas: loc.areas.slice(), city: loc.city || '', region: loc.region || '' },
-        ruler: NONE_RE.test(ruler) || UNKNOWN_RE.test(ruler) ? '' : koName(ruler), rulerAt: cleanNm(a.ruler_at), basis: String(a.basis || '').trim(),
         officer: NONE_RE.test(officer) || UNKNOWN_RE.test(officer) ? '' : koName(officer), title: String(a.title || '').trim(),
         coop: arr(a.coop).map(x => ({ who: koName(nameOf(x)), withWhom: koName(x && (x.with || x.whom)), what: String((x && x.what) || '').trim() })).filter(x => x.who),
         support: arr(a.support).map(x => ({ who: cleanNm(x && x.who), whom: koName(x && x.whom), what: String((x && x.what) || '').trim() })).filter(x => x.who && x.whom),
@@ -1598,7 +1685,7 @@ export function initSamguk(api, D, M, pack, lex) {
     // 모델이 주둔을 따로 적어 준 경우에는 소속을 먼저 가린다(분병해 성을 지키게 한 장수가 그때 누구 휘하였는지 알아야 한다)
     const garrisons = claims ? [] : mapGarrisons(undefined, people, places, mark);
     const judged = {};
-    const data = judgeLog({ time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) }, segs, T, judged);
+    const data = judgeLog({ manualTerritory: true, time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) }, segs, T, judged);
     if (claims) data.garrisons = mapGarrisons(claims, data.people, data.places, mark, segs, judged);
     return data;
   }
@@ -1696,9 +1783,7 @@ export function initSamguk(api, D, M, pack, lex) {
       const z = D.simp(text);
       return placeAll.some(p => p.list.some(x => !mine.has(x) && (text.includes(x) || z.includes(x))));
     };
-    let takeAt = -1; // 마지막으로 받아들인 ‘차지했다’는 말의 자리
     const takeHit = (q, l) => {
-      takeAt = -1;
       const s = String(q || ''), z = D.simp(s);
       const real = (i, len) => !NEG_BEFORE.test(s.slice(Math.max(0, i - 14), i)) && !NEG_AFTER.test(s.slice(i + len, i + len + 18));
       TAKE_RE.lastIndex = 0;
@@ -1706,7 +1791,6 @@ export function initSamguk(api, D, M, pack, lex) {
         if (!real(m.index, m[0].length)) continue;
         // 한 문장에 두 곳이 나오면(下邳에 군량을 대고 小沛를 점령) 차지했다는 말이 든 마디가 가리키는 곳만 친다
         if (l) { const c = clauseOf(s, m.index); if (!names(c.text, l) && otherPlace(c.text, l)) continue; }
-        takeAt = m.index;
         return true;
       }
       if (!l) return false;
@@ -1719,9 +1803,9 @@ export function initSamguk(api, D, M, pack, lex) {
           let j = i;
           if (j > 0 && '了有'.includes(z[j - 1])) j--;
           if (j > 1 && z[j - 1] === '得' && TAKE_ADJ.includes(z[j - 2]) && z[j - 2] !== '得') j--;
-          if (j > 0 && TAKE_ADJ.includes(z[j - 1]) && !(z[j - 1] === '得' && GET_NOT.includes(z[j - 2] || ' ')) && real(j - 1, end - j + 1)) { takeAt = j - 1; return true; }
+          if (j > 0 && TAKE_ADJ.includes(z[j - 1]) && !(z[j - 1] === '得' && GET_NOT.includes(z[j - 2] || ' ')) && real(j - 1, end - j + 1)) return true;
           // 지명 바로 뒤: 徐州已归刘备 · 下邳遂陷 (下邳归营·归来처럼 ‘돌아간다’는 말은 아니다)
-          if (/^(?:城|郡|一带)?(?:已经?|遂|便|就|终于?|又|也|皆|尽|都|全|复)?(?:归(?![营營来來去还還途程乡鄉家队隊国國])|属(?![下官吏僚])|陷(?![阱害入于於])|易手)/.test(z.slice(end, end + 7)) && real(i, h0.length + 6)) { takeAt = i; return true; }
+          if (/^(?:城|郡|一带)?(?:已经?|遂|便|就|终于?|又|也|皆|尽|都|全|复)?(?:归(?![营營来來去还還途程乡鄉家队隊国國])|属(?![下官吏僚])|陷(?![阱害入于於])|易手)/.test(z.slice(end, end + 7)) && real(i, h0.length + 6)) return true;
         }
       }
       return false;
@@ -1729,7 +1813,7 @@ export function initSamguk(api, D, M, pack, lex) {
     // 사람 이름을 역할 자리에서만 비교한다. 같은 문장에 등장한 목격자·수비대·전임자와 구별한다.
     personForms('');
     const actorByForm = new Map();
-    const actors = [...new Set([...personRec.keys(), ...data.people.flatMap(p => [p.name, p.lord]), ...data.places.map(r => r.ruler)].filter(Boolean))];
+    const actors = [...new Set([...personRec.keys(), ...data.people.flatMap(p => [p.name, p.lord])].filter(Boolean))];
     actors.forEach((n, i) => personForms(n).forEach(f => {
       const form = D.simp(f);
       if (!actorByForm.has(form) || n === f) actorByForm.set(form, '@' + i + '@');
@@ -1748,7 +1832,7 @@ export function initSamguk(api, D, M, pack, lex) {
       text: m[0].replace(/[，。；！？,.;!?\n]+$/, '').trim(),
       end: /[。；！？.;!?\n]/.test(m[0].slice(-1)), at: m.index
     }));
-    // 짧은 인용 직후에 같은 임명의 거부나 성의 재탈환이 적힌 경우도 근거에 포함한다.
+    // 짧은 인용 직후에 같은 임명의 거부가 적힌 경우도 근거에 포함한다.
     // 원문에서 정확히 찾은 인용에 이어지는 문장까지만 살피고 선택지·상태창 경계를 넘지 않는다.
     function passage(row) {
       const q = String(row.quote || ''), seg = segs.find(s => s.label === row.at);
@@ -1767,86 +1851,6 @@ export function initSamguk(api, D, M, pack, lex) {
     const pastOnly = /曾是|曾为|原是|原为|曾经|昔日|当年|예전에|과거에는|옛날|한때|\b(?:once|used to|previously)\b/i;
     // 같은 근거에서 '오늘' 다음에 '어제'를 회고하면 뒤에 적힌 회고가 현재를 덮지 않는다.
     const relativeDay = s => /昨日|昨天|前日|前天|어제|그제|\byesterday\b/i.test(s) ? -1 : 0;
-    const delegated = /受托|委托|受命.{0,4}(?:守|代)|代收|协守|协防|대리\s*징수|수비.{0,5}위임|위탁|on behalf of|delegated/i;
-    const decisions = /军政|政务|郡政|统治|管辖权|治理权|县吏|官吏|官员|县令|任免|관할권|통치|군정|임면|관리.{0,4}(?:임명|해임)|civil authority|civil administration|officials/i;
-    const landedResource = /^(?:了|着|的|之|了其)?(?:城[门門]|[东南西北]门|守军|军队|兵马|税收|盐税|赋税|粮草|粮仓|军粮|库房|道路|城防)/;
-    function landOwner(quote, loc) {
-      let site = false, civil = false, subject = '', latest = null, ended = false, latestDay = -Infinity;
-      for (const c of clauses(quote)) {
-        const s = D.simp(c.text), m = masked(s), ids = actorIds(m);
-        const here = names(s, loc), elsewhere = otherPlace(s, loc);
-        if (ended && !/^(?:自此|从此|全城|城中|城内|守将|县令|郡县)/.test(m)) site = false;
-        if (here || elsewhere) { site = here; civil = false; }
-        const civilHere = civil || decisions.test(m) || /(?:统领|治理)全郡/.test(m);
-        if (site && !nonEvent.test(m) && !pastOnly.test(m) && !/[？?]/.test(quote[c.at + c.text.length] || '')) {
-          let who = '', group = null;
-          // 全权交给乙 / 皆由乙裁决 / 官员与军队听乙号令. 범위가 세금 징수·성문 수비뿐인 위임은 제외한다.
-          const hand = m.match(/(?:军政(?:全权|大权)|统治权|管辖权|治权|政权|大权|全权).{0,10}(?:交给|移交给?|交予|移交予|授予|交由)(@\d+@)/)
-            || m.match(/(@\d+@)(?:에게|측에).{0,20}(?:(?:통치권|군정\s*전권|지배권|통치\s*전권).{0,8})?(?:이양했|넘겨주었|넘겨줬)/);
-          const decide = m.match(/(?:由|归|报|听|遵|奉)(@\d+@)(?:之|的)?(?:最终|全权|亲自)?(?:任免|裁决|裁定|决定|号令|政令|命令|统领全郡)/)
-            || m.match(/奉(@\d+@)(?:之|的)?命(?:令)?(?:任免|撤换|更换|免去|任用)(?:郡县|城中)?(?:官吏|官员|县吏|县令)/)
-            || m.match(/(@\d+@)(?:가|이|의)?\s*(?:최종\s*)?(?:결정에\s*따|재가|명령에\s*따|관리를\s*임면)/)
-            || m.match(/(?:governed by|under the (?:rule|civil authority) of)\s*(@\d+@)/i);
-          if (!delegated.test(s) && civilHere && (hand || decide)) who = (hand || decide)[1];
-          if (!who && !delegated.test(s) && takeHit(s, loc) && takeAt >= 0) {
-            const left = masked(s.slice(0, takeAt)), right = masked(s.slice(takeAt));
-            const verb = right.match(TAKE_RE)?.[0] || right[0];
-            const obj = right.slice(right.indexOf(verb) + verb.length);
-            const localGovern = /(?:管理|控制|接管|治理|管辖|执掌|掌控)/.test(verb);
-            const at = placeAt(s, loc);
-            const siteName = at < 0 ? '' : [...geo.namesOf(loc).ko,...geo.namesOf(loc).han.map(D.simp)].filter(n => s.startsWith(n,at)).sort((a,b) => b.length-a.length)[0] || '';
-            const siteObject = siteName && landedResource.test(grammar(s.slice(at+siteName.length)).replace(/^(?:城内|城外)(?:的|之)?/,''));
-            const unrelated = landedResource.test(obj) || (siteObject && !civilHere) || (localGovern && !here && !civilHere);
-            const indirectObject = right.match(/(?:献给|让给|让与|交给|归属|归于|归入|属于|隶属|落入|尽归|归|属|献.{1,6}于|让.{1,6}于)(@\d+@)/);
-            const passive = left.match(/(?:被|由)(@\d+@)(?:率军|大军|军队)?$/);
-            if (!unrelated && !NEG_BEFORE.test(s.slice(Math.max(0,takeAt-14),takeAt))) {
-              // 高顺、张辽攻破小沛: 나란히 적힌 장수는 모두 점령의 주체다(적힌 순서로 한 사람만 고르지 않는다)
-              const lead = left.match(/(@\d+@(?:(?:、|与|和|及|同|跟|并)@\d+@)*)[^@]*$/);
-              const ids2 = indirectObject ? [indirectObject[1]] : passive ? [passive[1]] : lead ? actorIds(lead[1]) : subject ? [subject] : [];
-              who = ids2.at(-1) || '';
-              // 다스린다(治理·接管…)는 말은 적힌 사람 그대로 본다. 빼앗았다·넘어갔다는 말만 그 장수들의 주군으로 가린다
-              group = localGovern ? null : ids2;
-              if (elsewhere && here) {
-                const after = s.slice(takeAt+verb.length), before = s.slice(0,takeAt);
-                if (otherPlace(after,loc) && (!names(after,loc) || otherPlace(after.slice(0,placeAt(after,loc)),loc)) ||
-                    !names(after,loc) && otherPlace(before.slice(Math.max(0,placeAt(before,loc)+1)),loc)) who = '';
-              }
-            }
-          }
-          if (who && relativeDay(s) >= latestDay) { latest = { names: [...new Set((group || [who]).map(actor))], conquest: !!group }; latestDay = relativeDay(s); }
-        }
-        if (ids.length) subject = ids[0];
-        civil = civilHere;
-        ended = c.end;
-        if (ended) { civil = false; subject = ''; }
-      }
-      return latest;
-    }
-    // 소속을 먼저 가린 다음에 부른다(점령한 장수가 그때 누구를 따랐는지 알아야 한다)
-    const judgePlaces = () => { for (const r of data.places) {
-      if (r.rulerGuess) continue;
-      if (r.ruler && r.loc.lv === 'area' && r.loc.areas.length === 1) {
-        const seat = locOf(r.rulerAt);
-        if (seat && seat.lv !== 'area' && seat.areas[0] === r.loc.areas[0] && !names(r.quote, r.loc) && names(r.quote, seat)) { r.loc = { lv: seat.lv, areas: seat.areas.slice(), city: seat.city || '', region: seat.region || '' }; r.place = cleanNm(r.rulerAt); }
-      }
-      if (!r.ruler) continue;
-      const q = String(r.quote || '');
-      let why = '';
-      if (/간접|추정|indirect/i.test(r.basis || '')) why = '부하의 주둔이나 군대의 위치에서 미루어 본 것이라 지도에는 반영하지 않음';
-      else if (q) {
-        const owner = landOwner(passage(r), r.loc);
-        if (!owner) why = '이 거점과 통치 주체를 함께 확인할 수 있는 근거가 없음';
-        else if (!(owner.names.length === 1 && owner.names[0] === r.ruler)) {
-          // 성을 빼앗은 것이 부하 장수이면, 그 일이 있던 때 그 장수들이 따르던 우두머리의 땅으로 본다.
-          // 장수들의 주군이 서로 다르거나(연합) 후보와 다르면 추측하지 않고 물린다
-          const sides = owner.conquest ? [...new Set(owner.names.map(n => sideAt(n, evidenceTime(r))))] : [];
-          if (!(sides.length === 1 && sides[0] === r.ruler))
-            why = '이 거점에서 마지막으로 확인된 통치·점령 주체는 ' + owner.names.join('·') + (sides.length === 1 && !owner.names.includes(sides[0]) ? `(${sides[0]} 휘하)` : '');
-        }
-      }
-      if (why) { r.rulerGuess = r.ruler; r.guessWhy = why; r.ruler = ''; r.rulerAt = ''; }
-    } };
-
     const militaryTitle = /将军|都督|校尉|中郎将|司马|军侯|部曲督|骑督|统领|主将|장군|도독|교위|군후|사마|지휘관|commander|general|colonel|captain/i;
     const uncertain = /有心|有意|愿意?|可能|或许|似乎|传闻|听说|不愿|拒不|请求|是否|犹豫|想|欲|(?<![部降大主副偏牙裨诸众守])将(?:归|投|降)|未(?:向|能|肯|受|获|投|归|任)|예정|생각|의향|하고 싶|제의|권유|자칭|지\s*않|지\s*못|would|consider|wants? to/i;
     const imperial = /朝廷|天子|皇帝|奉诏|奉旨|诏令|名誉|虚衔|遥授|조정|황제|명의상|명예|honorary|imperial|emperor/i;
@@ -1921,7 +1925,7 @@ export function initSamguk(api, D, M, pack, lex) {
     function keepLatest(rows, key, field, reject) {
       const groups = new Map();
       for (const row of rows) {
-        if (!row.ok || row[field] == null || (field === 'ruler' && !row[field])) continue;
+        if (!row.ok || row[field] == null) continue;
         const k = key(row);
         if (!groups.has(k)) groups.set(k, []);
         groups.get(k).push(row);
@@ -1934,17 +1938,12 @@ export function initSamguk(api, D, M, pack, lex) {
       }
     }
     // 그 일이 있던 때의 소속: 그때까지 작중에서 확인된 마지막 소속, 없으면 같은 시점의 정사 소속.
-    // (나중에 주군을 바꾼 장수가 그 전에 빼앗은 성은 옛 주군의 것이다)
     let baseLords = null;
     try { if (T && T.year) baseLords = atlas.lordIndex(atlas.fold('history', T)); } catch {}
     const lordRows = data.people.filter(p => p.ok && p.lord != null).map(p => ({ name: p.name, lord: p.lord, t: evidenceTime(p) }));
     const lordAt = (n, t) => { let best = null; for (const x of lordRows) if (x.name === n && x.t <= t && (!best || x.t > best.t)) best = x; return best ? best.lord : (baseLords && baseLords.get(n)) || ''; };
     const sideAt = (n, t) => { const seen = new Set(); for (let l; !seen.has(n) && (l = lordAt(n, t));) { seen.add(n); n = l; } return n; };
     if (out) { out.lordAt = lordAt; out.sideAt = sideAt; out.time = evidenceTime; out.baseLords = baseLords; }
-    judgePlaces();
-    keepLatest(data.places, r => [r.loc.lv,r.loc.areas.join(','),r.loc.city||r.loc.region||''].join('|'), 'ruler', r => {
-      r.rulerGuess = r.ruler; r.ruler = ''; r.rulerAt = ''; r.guessWhy = '해당 거점의 최신 통치 주체로 확인되지 않음';
-    });
     keepLatest(data.people, p => p.name, 'lord', p => {
       p.lordGuess = p.lord; p.lord = null; p.lordWhy = '이 인물의 최신 소속으로 확인되지 않음';
     });
@@ -2050,55 +2049,13 @@ export function initSamguk(api, D, M, pack, lex) {
     const historicalForce = n => D.factionOf(baseTop(n)).key;
     const withdrawn = (site, n) => deployments.some(g => g.action === 'withdraw' &&
       sameSite(g.loc, site) && D.factionOf(g.force).key === historicalForce(n));
-    // 땅: 실세·관리가 확인된 곳. 성, 군, 주의 실권과 병력의 주둔은 각각 다른 기록이다.
+    // 세력의 지배권은 정사와 직접 지정한 값만 쓴다. 종전 캐시의 점령 후보도 적용하지 않는다.
     const rowsByArea = new Map();
-    const sameControlScope = (left, right, a) => !!left && !!right && left.lv === right.lv && (
-      left.lv === 'city' ? left.city === right.city :
-      left.lv === 'region' ? left.region === right.region : left.areas.includes(a) && right.areas.includes(a)
-    );
-    const landRows = d.places.filter(r => r.ok && (r.ruler || r.officer || r.coop.length || r.support.length));
-    // 같은 범위 안의 변화 순서는 유지하고, 넓은 범위 위에 더 구체적인 거점을 표시한다.
-    for (const r of landRows.sort((x, y) => geo.RANK[x.loc.lv] - geo.RANK[y.loc.lv])) {
-      for (const a of r.loc.areas) {
-        const row = { ...r, changed: false };
-        if (!rowsByArea.has(a)) rowsByArea.set(a, []);
-        rowsByArea.get(a).push(row);
-        if (!r.ruler) continue;
-
-        const f = facKey(r.ruler);
-        const holders = base?.areas[a]?.holders.filter(h => !h.nominal) || [];
-        const at = test => holders.find(h => h.facts.some(fact => test(fact.loc)));
-        const exact = at(loc => sameControlScope(loc, r.loc, a));
-        const regional = r.loc.lv === 'city' && at(loc => loc.lv === 'region' && loc.region === r.loc.region);
-        const hit = exact || regional || at(loc => loc.lv === 'area' && loc.areas.includes(a));
-        const bKey = hit && (lordChanged(cleanNm(hit.name)) ? facKey(hit.name) : hit.f);
-        row.changed = bKey !== f;
-        if (row.changed) {
-          const ruler = top(r.ruler) === r.ruler ? r.ruler : `${r.ruler}(${top(r.ruler)} 휘하)`;
-          changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note,
-            text: `${r.place}: ${hit ? `정사 ${hit.name} → ` : ''}작중 ${ruler}` });
-        } else {
-          same.push(`${r.place} — ${r.ruler}`);
-        }
-
-        if (r.loc.lv === 'city') {
-          // 성의 지배는 그 성의 표식에만 반영한다. 같은 군의 경계와 주 전체 색은 유지한다.
-          const marks = cities[r.loc.city] || [];
-          cities[r.loc.city] = [{ f, kind: 'hold' }, ...marks.filter(x => x.kind !== 'hold')];
-        } else if (r.loc.lv === 'region') {
-          delete hatch[r.loc.region];
-          fills[r.loc.region] = { f, lv: 'solid' };
-        } else {
-          for (const rg of geo.regionsOf(a)) {
-            if (at(loc => loc.lv === 'region' && loc.region === rg)) continue;
-            delete hatch[rg];
-            fills[rg] = { f, lv: 'light' };
-          }
-          const old = ov.areas[a] || [];
-          // 지역 대표 표식만 바꾼다. 개별 성의 실세와 주둔 표식은 그 성의 자료에 남는다.
-          ov.areas[a] = [{ f, name: r.ruler }, ...old.filter(x => x.f !== f && (x.st ||
-            holders.some(h => h.f === x.f && h.facts.some(fact => fact.loc.lv !== 'area'))))].slice(0, 3);
-        }
+    for (const row of d.places) {
+      if (!row.ok || !(row.officer || row.coop.length || row.support.length)) continue;
+      for (const area of row.loc.areas) {
+        if (!rowsByArea.has(area)) rowsByArea.set(area, []);
+        rowsByArea.get(area).push(row);
       }
     }
     for (const g of deployments) {
@@ -2131,6 +2088,23 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     Object.keys(cities).forEach(c => { if (!cities[c].length) delete cities[c]; });
 
+    const manualControl = manualTerritory(factions, ov.areas);
+    for (const [area, key] of Object.entries(manualControl.owners)) {
+      const choice = manualControl.choices.find(item => item.key === key);
+      factions[key] ||= { name: choice.name, hue: choice.hue };
+      ov.areas[area] = [{ f: key, name: choice.name }, ...(ov.areas[area] || []).filter(x => x.st && x.f !== key)];
+      for (const region of geo.regionsOf(area)) {
+        fills[region] = { f: key, lv: 'solid' };
+        delete hatch[region];
+      }
+      for (const city of geo.citiesOf(area)) {
+        const marks = cities[city.name];
+        if (marks?.some(mark => mark.kind === 'hold')) {
+          cities[city.name] = [{ f: key, kind: 'hold' }, ...marks.filter(mark => mark.kind !== 'hold')];
+        }
+      }
+    }
+
     const person = (n, extra = {}) => { n = cleanNm(n); return { name: n, f: facKey(n), lord: lordNow(n), chg: lordChanged(n), ...extra }; };
     function card(a) {
       const bc = base ? atlas.areaCard(base, a) : null;
@@ -2139,7 +2113,7 @@ export function initSamguk(api, D, M, pack, lex) {
       if (!out.blocks.length) out.blocks.push({ place: '', officers: [], deFacto: [], stationed: [], support: [], coop: [] });
       // 1) 정사 칸의 사람들: 작중에서 죽었거나 다른 곳으로 옮겼으면 빼고, 소속이 달라졌으면 색과 꼬리표를 고친다
       for (const b of out.blocks) {
-        for (const key of ['officers', 'deFacto', 'stationed']) {
+        for (const key of ['officers', 'stationed']) {
           b[key] = b[key].filter(o => {
             const n = cleanNm(o.name);
             if (key === 'stationed') return !withdrawn(whereLoc(o.where) || whereLoc(b.place), n);
@@ -2151,9 +2125,13 @@ export function initSamguk(api, D, M, pack, lex) {
       // 2) 이 지역에서 확인된 실세·관리·협력·지지
       for (const r of rowsByArea.get(a) || []) {
         const scope = r.loc;
-        const matches = name => sameControlScope(whereLoc(name), scope, a);
         const siteName = scope.city || (scope.lv === 'area' ? a : r.place);
-        let b = out.blocks.find(block => block.place === siteName || matches(block.place));
+        let b = out.blocks.find(block => {
+          if (block.place === siteName) return true;
+          const loc = whereLoc(block.place);
+          return loc?.lv === scope.lv && (scope.lv === 'city' ? loc.city === scope.city :
+            scope.lv === 'region' ? loc.region === scope.region : loc.areas.includes(a));
+        });
         if (!b && scope.lv === 'area') b = out.blocks.find(block => !block.place);
         if (!b) {
           b = { place: siteName, officers: [], deFacto: [], stationed: [], support: [], coop: [] };
@@ -2162,27 +2140,6 @@ export function initSamguk(api, D, M, pack, lex) {
 
         const coopFor = n => r.coop.filter(c => !c.withWhom || c.withWhom === n).map(c => ({ name: c.who, role: c.what }));
         const tag = { log: true, quote: r.quote, at: srcTag(r) };
-        if (r.ruler) {
-          // 일부 정사 카드는 한 사람의 거점을 where에 여럿 모아 둔다. 바뀐 거점만 떼어 낸다.
-          const rulesHere = o => cleanNm(o.name) === r.ruler || o.head?.name === r.ruler;
-          let keep;
-          for (const block of out.blocks) {
-            block.deFacto = block.deFacto.filter(o => {
-              const sites = (o.where || '').split('·').map(x => x.trim()).filter(Boolean);
-              const remaining = sites.filter(s => !matches(s));
-              if (sites.length ? remaining.length === sites.length : block !== b) return true;
-              if (remaining.length) { o.where = remaining.join('·'); return true; }
-              if (block === b && !keep && rulesHere(o)) { keep = o; return true; }
-              return false;
-            });
-          }
-          if (keep) {
-            keep.okLog = true;
-            if (coopFor(r.ruler).length) keep.coop = coopFor(r.ruler);
-          } else {
-            b.deFacto.unshift({ ...person(r.ruler), where: siteName, coop: coopFor(r.ruler), ...tag, chg: r.changed });
-          }
-        }
         if (r.officer) {
           const keep = b.officers.find(o => cleanNm(o.name) === r.officer);
           if (keep) { keep.okLog = true; if (r.title && !keep.title) keep.title = r.title; }
@@ -2193,9 +2150,9 @@ export function initSamguk(api, D, M, pack, lex) {
             b.officers = [{ ...person(r.officer), title: r.title || '', coop: coopFor(r.officer), ...tag, chg: b.officers.some(samePost) }, ...b.officers.filter(o => !samePost(o))];
           }
         }
-        r.coop.filter(c => c.withWhom && c.withWhom !== r.ruler && c.withWhom !== r.officer).forEach(c => { if (!b.coop.some(x => x.a === c.who && x.b === c.withWhom)) b.coop.push({ a: c.who, b: c.withWhom, role: c.what, log: true }); });
+        r.coop.filter(c => c.withWhom && c.withWhom !== r.officer).forEach(c => { if (!b.coop.some(x => x.a === c.who && x.b === c.withWhom)) b.coop.push({ a: c.who, b: c.withWhom, role: c.what, log: true }); });
         r.support.forEach(s => { if (!b.support.some(x => x.who === s.who && x.whom === s.whom)) b.support.push({ who: s.who, whom: s.whom, note: s.what, log: true }); });
-        out.logs.push({ text: `${r.place}: ${[r.ruler ? `실세 ${r.ruler}` : '', r.officer ? `관리 ${r.officer}${r.title ? `(${r.title})` : ''}` : '', r.coop.length ? `협력 ${r.coop.map(c => c.who).join('·')}` : '', r.support.length ? `지지 ${r.support.map(s => `${s.who}→${s.whom}`).join('·')}` : ''].filter(Boolean).join(' · ') || '확인됨'}${r.note ? ` — ${r.note}` : ''}`, quote: r.quote, at: srcTag(r) });
+        out.logs.push({ text: `${r.place}: ${[r.officer ? `관리 ${r.officer}${r.title ? `(${r.title})` : ''}` : '', r.coop.length ? `협력 ${r.coop.map(c => c.who).join('·')}` : '', r.support.length ? `지지 ${r.support.map(s => `${s.who}→${s.whom}`).join('·')}` : ''].filter(Boolean).join(' · ') || '확인됨'}`, quote: r.quote, at: srcTag(r) });
       }
       for (const g of deployments.filter(x => x.loc.areas[0] === a && x.action === 'station')) {
         const site = g.loc.city;
@@ -2208,6 +2165,20 @@ export function initSamguk(api, D, M, pack, lex) {
           out.blocks.push(b);
         }
         b.stationed.push({ name: g.force, f: D.factionOf(g.force).key, where: site, log: true, quote: g.quote, at: srcTag(g) });
+      }
+      if (manualControl.owners[a]) {
+        const f = manualControl.owners[a];
+        for (const block of out.blocks) {
+          // 기존 실세에 달린 협력자도 관계로 보존한다.
+          for (const holder of block.deFacto) for (const ally of holder.coop || []) {
+            if (!block.coop.some(x => x.a === ally.name && x.b === holder.name)) {
+              block.coop.push({ a: ally.name, b: holder.name, role: ally.role || '' });
+            }
+          }
+          block.deFacto = [];
+        }
+        out.blocks.unshift({ place: a, officers: [], deFacto: [{ name: factions[f].name, f, where: a, manual: true }],
+          stationed: [], support: [], coop: [] });
       }
       const seenStations = new Set();
       for (const block of out.blocks) {
@@ -2254,32 +2225,23 @@ export function initSamguk(api, D, M, pack, lex) {
       return out;
     }
     const why = x => (x.quote && !x.at ? '근거 구절을 보낸 글에서 찾지 못함' : '불확실하다고 표시됨');
-    const heldInBase = r => { const A = base && base.areas[r.loc.areas[0]], f = facKey(r.rulerGuess); return !!A && A.holders.some(h => !h.nominal && (h.f === f || facKey(h.name) === f)); };
-    // ‘가장 최근 답변에서 달라진 점’은 모델이 자유롭게 적는 글이라, 근거가 확인된 사람·땅을 말하는 줄만 보여 준다
-    const okNames = new Set();
-    d.people.forEach(p => { if (p.ok) personForms(p.name).forEach(f => okNames.add(f)); });
-    d.places.forEach(r => { if (r.ok && (r.ruler || r.officer || r.coop.length || r.support.length)) { okNames.add(r.place); const n = geo.namesOf(r.loc); n.ko.forEach(k => okNames.add(k)); n.han.forEach(k => okNames.add(k)); } });
-    const movedOk = [], movedNo = [];
-    (d.moved || []).forEach(t => ([...okNames].some(n => n && String(t).includes(n)) ? movedOk : movedNo).push(t));
     const unsure = [
       ...d.people.filter(p => !p.ok && (p.lord != null || /사망|전사|처형|자결|죽/.test(p.state))).map(p => `${p.name}: ${p.lord ? p.lord + ' 휘하' : p.lord === '' ? '따르는 주군 없음' : p.where ? p.where + '에 있음' : p.state} — ${why(p)}`),
-      ...d.places.filter(r => !r.ok && (r.ruler || r.officer)).map(r => `${r.place}: ${r.ruler ? '실세 ' + r.ruler : '관리 ' + r.officer} — ${why(r)}`),
-      // 근거 구절이 그 주장의 주어를 받치지 못해 지도에 올리지 않은 것
-      // (같은 곳·같은 실세가 다른 근거로 이미 확인됐으면 다시 적지 않는다)
-      // (정사에서도 그 사람이 쥐고 있던 땅이면 지도는 이미 그렇게 그려져 있으므로 역시 적지 않는다)
-      ...d.places.filter(r => r.rulerGuess && !d.places.some(o => o !== r && o.ok && o.place === r.place && o.ruler === r.rulerGuess) && !heldInBase(r))
-        .map(r => `${r.place}: 실세 ${r.rulerGuess} — ${r.guessWhy}`),
+      ...d.places.filter(r => !r.ok && r.officer).map(r => `${r.place}: 관리 ${r.officer} — ${why(r)}`),
       // (정사에서도 그 주군을 따르던 사람이면 휘하 명단은 이미 그렇게 나오므로 적지 않는다)
       ...d.people.filter(p => p.lordGuess && (baseLord.get(p.name) || '') !== p.lordGuess).map(p => `${p.name}: ${p.lordGuess} 휘하 — ${p.lordWhy}`),
       ...d.people.filter(p => p.whereGuess).map(p => `${p.name}: ${p.whereGuess}에 있음 — ${p.guessWhy}`),
-      ...movedNo.map(t => `${short(String(t), 60)} — 근거가 확인된 항목과 이어지지 않음`)];
+    ];
+    // 이전 프롬프트의 자유 서술에는 실세 추정도 포함돼 있다. 새 형식의 불확실한 점만 표시한다.
+    const unclear = d.manualTerritory ? d.unclear || [] : [];
     return {
-      log: true, pending: !entry, base, track: 'history', T,
+      log: true, manualControl, pending: !entry, base, track: 'history', T,
       label: base ? base.label : (d.time || '시점 미상'),
       factions, ov, detail: { factions, fills, hatch, cities, courtCities: base ? base.detail.courtCities.slice() : [] },
       card, person: personView, topOf: top, baseTop,
       maybe: base ? base.maybe : [], anchor: base ? base.anchor : null, lastPast: base ? base.lastPast : null, next: base ? base.next : null,
-      changes, added, same, unsure, unclear: d.unclear, moved: movedOk, timeText: d.time,
+      // 자유 서술에는 폐기한 점령·지배 후보가 섞일 수 있어, 채택한 구조화 항목만 개관에 표시한다.
+      changes, added, same, unsure, unclear, moved: [...changes, ...added].filter(x => /최근 답변/.test(x.at)).map(x => x.text), timeText: d.time,
     };
   }
 
@@ -2325,24 +2287,24 @@ export function initSamguk(api, D, M, pack, lex) {
       const digest = baseDigest(T);
       const prompt = (input.point === 'now' ? '[읽을 글 — 지금 RP 모델이 이야기의 맥락으로 받는 내용]\n' : '[읽을 글 — 이야기의 이 시점까지의 대화]\n') + input.text +
         (digest ? '\n\n[같은 시점의 정사 형세 — 비교용 기본값. 위 글에 나오지 않는 것은 지도에서 이대로 둔다]\n' + digest : '') +
-        '\n\n위 [읽을 글]에서 확실히 확인되는 작중 상황만 뽑는다. 지도는 정사 형세를 바탕으로 그리고, 네가 뽑은 것만 그 위에 덮어쓴다. ' +
+        '\n\n위 [읽을 글]에서 확실히 확인되는 작중 상황만 뽑는다. 지도는 정사 형세를 바탕으로 그리고, 인물·주둔·관계에서 확인한 차이를 표시한다. ' +
         (point === 'now'
-          ? '기준 시점은 [가장 최근 답변]이 끝난 때다. 줄거리 기억에 적힌 일이라도 그 뒤 대화에서 뒤집혔으면(귀순했다가 떠남, 차지했다가 잃음, 죽음) 가장 나중 상태를 쓴다.'
+          ? '기준 시점은 [가장 최근 답변]이 끝난 때다. 줄거리 기억에 적힌 일이라도 그 뒤 대화에서 뒤집혔으면(귀순했다가 떠남, 주둔했다가 철수함, 죽음) 가장 나중 상태를 쓴다.'
           : '기준 시점은 여기 실린 마지막 메시지가 끝난 때다. 그 뒤에 일어날 일은 모르는 것으로 본다.') +
         '\n규칙:\n' +
         '1. [읽을 글]에 직접 적힌 것만 쓴다. [정사 형세]에만 있고 글에 나오지 않는 사람·지역은 쓰지 않는다. 정사나 연의에서 원래 어땠는지로 빈칸을 채우지 않는다. 규칙·설정 설명이나 예시로 든 문장은 사건으로 보지 않는다.\n' +
         '2. 지도 시점의 정사 형세에 그때까지 확인된 로그의 차이를 반영한다. 소속은 한 장수가 현재 따르는 한 세력이다. 처음 확인된 소속이 정사와 다르거나 정사에 기록이 없으면 반영한다. 이후 확인된 실제 변경 중 작중 시간상 마지막 값을 쓴다. 현재 소속의 직접 근거를 인용한다. 귀순 수락이나 실제 자군 지휘관 임명을 확인하고, 거절·바람·제안·옛 소속·명예관직만으로 옮기지 않는다. 스스로 섰으면 lord는 빈 문자열, 소속을 모르면 null이다.\n' +
         '3. 주둔은 거점에 배치된 세력의 병력이다. 지배권과 소속은 별개다. 같은 세력의 병력이 여러 거점에 있으면 garrisons에 거점마다 적는다. 주둔이 확인되면 station, 해당 거점의 그 병력이 모두 철수한 것이 확인되면 withdraw다. 분견이나 증원은 원래 거점의 철수가 아니다. force에는 실제 삼국지 세력을 대표하는 이름을 적는다. 개인의 위치는 people.where이며, 개인 방문이나 군량의 발송지·수령지만으로 군대를 배치하지 않는다. 주둔이 확인되지 않으면 빈 배열로 둔다.\n' +
-        '4. areas.ruler는 거점을 실질적으로 통제하는 세력의 우두머리다. 최종 결정이 누구의 뜻대로 집행됐는지, 관리·군대가 누구의 명령을 따르는지, 관리 임면과 세금·군량의 징수 및 사용을 누가 결정하는지 본다. 점령·수복·발효된 전권 인계나 확인된 통치 실권만 근거로 삼는다. 기존 지배권은 실권이 넘어간 범위에서만 고치고 한 성의 변화로 주 전체를 바꾸지 않는다. officer에는 관직상 관리, coop에는 협력, support에는 지원을 적는다. 수비 위탁, 한시적 징세나 타 세력 주둔만으로 실세를 바꾸지 않는다. 우호·적대·협력은 관계이며 소속·주둔·지배권을 바꾸는 증거가 아니다. 직접 근거는 basis에 "직접"으로 표시하고 ruler_at은 실세 본인의 소재가 명시된 때만 적는다.\n' +
+        '4. 지역의 실세와 영토는 독자가 직접 정한다. areas에는 글에 적힌 관직상 관리(officer), 협력(coop), 지원(support)만 적고, 해당 사항이 없으면 빈 배열로 둔다. 점령·수복·영토의 주인에 관한 판정은 moved, unclear, note에도 쓰지 않는다. 우호·적대·협력은 소속이나 주둔과 별도로 기록한다.\n' +
         '5. quote에는 [읽을 글]에 있는 구절을 글자 그대로 옮긴다(8~40자. 번역하거나 고치지 않는다. 글이 중국어·영어면 그 언어 그대로). 근거를 댈 수 없으면 그 항목을 쓰지 않는다. 글이 엇갈리거나 추측이 섞이면 sure를 false로 두거나 unclear에 적는다. quote는 그 항목의 사람·땅을 직접 말하는 구절이어야 한다. 한 사람의 위치나 소속을 말하는 구절을 다른 사람의 위치·지배의 근거로 돌려 쓰지 않는다(부하가 어느 성에 있다는 구절은 주군이 그 성에 있다는 근거가 아니다).\n' +
         '6. 이름은 한국어 한자음으로 적는다(张辽 → 장료, 曹昂 → 조앙, 徐州 → 서주, 小沛 → 소패). 자(字)·별명·가명으로 불리면 본명으로 적는다. place는 다음 지역 이름이거나 그 안의 성 이름이다: ' + areaList +
         '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지). 어느 세력에도 속하지 않은 평민·가족은 lord를 null로 둔다. 같은 이름으로 두 사람을 적지 않는다.' +
-        '\n8. moved에는 [가장 최근 답변]에서 새로 벌어진 형세의 변화만 적는다: 소속이 바뀜(귀순·이탈), 성이나 땅의 주인이 바뀜, 죽음·생환, 군대의 거점 이동. 누가 누구를 만났다, 무엇을 조사했다 같은 장면 내용은 적지 않는다. 그런 변화가 없으면 빈 배열로 둔다.' +
+        '\n8. moved에는 [가장 최근 답변]에서 새로 벌어진 형세의 변화만 적는다: 소속이 바뀜(귀순·이탈), 죽음·생환, 군대의 거점 이동. 누가 누구를 만났다, 무엇을 조사했다 같은 장면 내용은 적지 않는다. 그런 변화가 없으면 빈 배열로 둔다.' +
         '\nJSON만 출력:\n{"time":"작중 시점(예: 건안 2년 3월)","here":"주인공이 지금 있는 지역",' +
         '"people":[{"name":"인물","lord":"지금 따르는 주군(스스로 섰으면 빈 문자열, 모르면 null)","rel":"휘하 장수|책사|관리|가족|객장|포로|독립 등","where":"지금 있는 성·지역(글에 있을 때만)","state":"생존|사망|행방불명(글에 있을 때만)","why":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
         '"garrisons":[{"force":"세력의 대표 이름","place":"병력이 배치된 거점 성","action":"station 또는 withdraw","sure":true,"quote":"시점과 세력·병력·거점이 드러나는 원문"}],' +
-        '"areas":[{"place":"지역 또는 성","ruler":"실제로 장악한 우두머리","basis":"직접|간접","ruler_at":"ruler 본인이 있는 거점 성(글에 있을 때만)","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
-        '"moved":["가장 최근 답변에서 새로 벌어진 소속·지배·생사·거점의 변화. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
+        '"areas":[{"place":"지역 또는 성","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
+        '"moved":["가장 최근 답변에서 새로 벌어진 소속·생사·주둔의 변화. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
       const r = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 확인하는 분석가다. 글에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 10000, conn, 'medium');
       const j = readJson(r.text);
       if (!j.d || !j.whole) throw (j.d || !r.done ? cutError() : new Error('응답 형식 오류'));
@@ -2391,7 +2353,10 @@ export function initSamguk(api, D, M, pack, lex) {
     if (card) card.blocks.forEach(b => {
       const inner = [];
       b.officers.forEach(o => inner.push(row('관리', `${pu(view, o.name, o.f)}${ld(o)}${lg(o)}${o.title ? ` <small>${H(short(o.title, 34))}</small>` : ''}${yr(o)}`, co(o.coop))));
-      b.deFacto.forEach(o => inner.push(row('실세', `${pu(view, o.name, o.f)}${hd(o)}${ld(o)}${lg(o)}${o.where ? ` <small>${H(o.where)}</small>` : ''}${yr(o)}`, co(o.coop))));
+      b.deFacto.forEach(o => {
+        const owner = o.manual ? `${dot(view, o.f)}<b>${H(o.name)}</b> <small class="lg">직접 지정</small>` : `${pu(view, o.name, o.f)}${hd(o)}${ld(o)}${lg(o)}`;
+        inner.push(row('실세', `${owner}${o.where ? ` <small>${H(o.where)}</small>` : ''}${yr(o)}`, co(o.coop)));
+      });
       b.stationed.forEach(o => {
         const unit = o.forceLabel ? `${dot(view, o.f)}<u data-p="${H(o.name)}">${H(o.forceLabel)}</u>` : pu(view, o.name, o.f) + ld(o);
         inner.push(row('주둔', `${unit}${lg(o)}${o.where ? ` <small>${H(short(o.where, 24))}</small>` : ''}${o.why ? `<div class="why">${H(short(o.why, 90))}</div>` : ''}`));
@@ -2406,7 +2371,7 @@ export function initSamguk(api, D, M, pack, lex) {
     if (view.log) {
       const logs = (card && card.logs) || [];
       if (logs.length) h += `<div class="maybe diff logs"><b>작중 맥락에서 확인한 것</b>${logs.map(evHtml).join('')}</div>`;
-      else h += `<div class="note">${view.pending ? '아직 작중 맥락을 읽지 않았어요. 아래는 같은 시점의 정사 기록입니다.' : '작중 맥락에 이 지역 이야기가 없어, 같은 시점의 정사 기록을 그대로 보여 줍니다.'}</div>`;
+      else if (!view.manualControl?.owners[a]) h += `<div class="note">${view.pending ? '아직 작중 맥락을 읽지 않았어요. 아래는 같은 시점의 정사 기록입니다.' : '작중 맥락에 이 지역 이야기가 없어, 같은 시점의 정사 기록을 그대로 보여 줍니다.'}</div>`;
     }
     if (card) {
       card.lost.forEach(l => { h += `<div class="note">지난 기록: ${H(l.name)} (${l.when ? l.when + '년' : l.chapter ? '제' + l.chapter + '회' : ''} ${H(l.what || '')}) — 그 뒤 세력이 사라져 지금 주인으로 보지 않음.</div>`; });
@@ -2450,6 +2415,24 @@ export function initSamguk(api, D, M, pack, lex) {
     return h;
   }
   const barHtml = areaMeta => `<div class="bar">${areaMeta ? '<button type="button" class="back" data-a="back">‹ 전체 지도</button>' : ''}<span class="t">${areaMeta ? `${H(areaMeta.id.replace(/\(.*\)/, ''))}<small>${H(areaMeta.hanja)}</small>` : '형세도'}</span><button type="button" class="x" data-a="close" aria-label="닫기">✕</button></div>`;
+  function colorControls(control, area) {
+    if (!control?.point?.anchor) return '';
+    const owner = control.owners[area];
+    const current = control.choices.find(f => f.key === owner);
+    const title = `${H(area)} 지배 세력`;
+    const status = current ? `직접 지정 · ${H(current.name)}` : '정사 기준';
+    let html = `<section class="tm-area-color" aria-label="${title}"><div class="color-head"><div><b>${title}</b><small>${status}</small></div><button type="button" class="tm-btn tm-ghost" data-a="color-edit" aria-label="${H(area)} ${colorPoint ? '색 선택 닫기' : '색 바꾸기'}" aria-expanded="${!!colorPoint}" aria-controls="tm-area-palette">${colorPoint ? '닫기' : '색 바꾸기'}</button></div>`;
+    html += `<div id="tm-area-palette"${colorPoint ? '' : ' hidden'}>`;
+    if (colorPoint) {
+      const message = colorPoint.saving ? '저장하고 있어요…' : colorPoint.error || '이 지역을 지배하는 세력의 색을 고르세요.';
+      html += `<p role="status">${H(message)}</p><div class="facs color-choices">`;
+      for (const f of control.choices) {
+        html += `<button type="button" data-faction="${H(f.key)}" aria-pressed="${owner === f.key}"${colorPoint.saving ? ' disabled' : ''}><i style="background:${hueColor(f.hue)}"></i>${H(f.name)}</button>`;
+      }
+      html += `</div><button type="button" class="tm-btn tm-ghost" data-a="color-clear"${current && !colorPoint.saving ? '' : ' disabled'}>직접 지정 해제 · 정사 기준으로</button>`;
+    }
+    return html + '</div></section>';
+  }
   /** 그리다 오류가 나도 빈 화면으로 두지 않는다: 닫기 단추와 오류 글귀를 보여 준다 */
   function renderAtlas() {
     if (!S.open) return;
@@ -2507,7 +2490,7 @@ export function initSamguk(api, D, M, pack, lex) {
       const anchored = isLog && !!entry && !stale && !shifted && entry.ta != null && (T.anchor || '') !== entry.ta;
       const memoed = isLog && !!entry && !stale && !!input && entry.mh != null && input.mh != null && entry.msrc === input.msrc && entry.mh !== input.mh;
       if (isLog && !entry) {
-        h += `<div class="stale base"><b>아직 작중 맥락을 읽지 않았어요.</b> 지금 보이는 것은 같은 시점의 정사 형세입니다. 단추를 누르면 ${S.latest ? '지금 RP 모델이 받는 맥락(요약 확장이 넣은 줄거리 기억 · 최근 대화 · 방금 나온 답변)을' : `메시지 #${S.mesId}까지의 대화를`} 분석 모델이 한 번 읽고, 정사와 달라진 곳만 바꿔 그립니다.` +
+        h += `<div class="stale base"><b>아직 작중 맥락을 읽지 않았어요.</b> 단추를 누르면 분석 모델이 ${S.latest ? '줄거리 기억과 최근 대화, 방금 나온 답변' : `메시지 #${S.mesId}까지의 대화`}에서 소속·주둔·협력의 변화를 읽습니다. 지역의 지배 세력은 정사를 따르며 직접 바꿀 수 있어요.` +
           (input ? `<small>읽을 분량: 약 ${input.text.length.toLocaleString()}자 · ${H(api.connLabel(api.hiProfile ? api.hiProfile() : CFG.PROFILE))}</small>` : '') + errHtml + runBtn('작중 맥락 읽기 (모델 1회 호출)', false) + '</div>';
       } else if (stale) {
         h += `<div class="stale"><b>이 그림은 예전에 읽은 것입니다.</b> 그 뒤 ${S.latest ? '새 답변이 왔거나 마지막 메시지가 바뀌었어요' : '이 메시지의 내용이 바뀌었어요'}. 다시 읽으면 지금 내용으로 고쳐 그립니다.${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', false)}</div>`;
@@ -2519,7 +2502,7 @@ export function initSamguk(api, D, M, pack, lex) {
           (memoed ? ' 요약 확장이 넣어 주는 줄거리 기억이 읽을 때와 다릅니다.' : '') +
           ` 다시 읽으면 지금 내용으로 고쳐 그립니다.${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', false)}</div>`;
       }
-      h += `<div class="map">${M.renderOverview(map, view.ov, { k: W / map.overview.w, ts: 1, idp: 'tmov' })}</div><div class="hint">지역을 누르면 그 지역의 상세 지도가 열립니다</div>`;
+      h += `<div class="map">${M.renderOverview(map, view.ov, { k: W / map.overview.w, ts: 1, idp: 'tmov' })}</div><div class="hint">${isLog && view.manualControl?.point?.anchor ? '지역을 한 번 누르면 확대하고, 다시 누르면 지배 세력의 색을 바꿀 수 있어요.' : '지역을 누르면 그 지역의 상세 지도가 열립니다'}</div>`;
       const used = new Set();
       Object.values(view.ov.areas).forEach(hs => hs.forEach(x => used.add(x.f)));
       let leg = Object.keys(view.factions).filter(f => used.has(f)).map(f => `<span><i style="background:${hueColor(view.factions[f].hue)}"></i>${H(view.factions[f].name)}</span>`).join('');
@@ -2536,13 +2519,13 @@ export function initSamguk(api, D, M, pack, lex) {
           if (view.moved.length) h += `<div class="maybe moved"><b>가장 최근 답변에서 달라진 점</b>${view.moved.map(plain).join('')}</div>`;
           if (view.changes.length) h += `<div class="maybe diff"><b>정사와 달라진 점 — 작중 전개를 따랐어요</b>${view.changes.map(evHtml).join('')}</div>`;
           else if (view.added.length) h += '<div class="maybe"><b>정사 자료와 견줄 수 있는 변화는 없어요</b><div class="ev"><span>이 시점의 정사 자료에 실린 사람·땅 가운데 달라졌다고 확인된 것은 없습니다. 작중에서 확인된 소속은 바로 아래에 따로 적었어요.</span></div></div>';
-          else h += '<div class="maybe"><b>정사와 달라진 점을 찾지 못했어요</b><div class="ev"><span>읽은 맥락에서 소속·실세·생사가 정사와 다르다고 확인된 것이 없어, 지도는 같은 시점의 정사 그대로입니다.</span></div></div>';
+          else h += '<div class="maybe"><b>읽은 대목에서 새로 반영할 변화가 없어요</b><div class="ev"><span>이 대목에서는 소속·주둔·관계·생사의 변화가 확인되지 않았어요.</span></div></div>';
           if (view.added.length) h += `<div class="maybe"><b>작중에서 확인된 소속 — 정사 자료에는 따로 없는 사람</b>${view.added.slice(0, 16).map(evHtml).join('')}</div>`;
           if (view.same.length) h += `<div class="maybe same"><b>작중에서도 정사와 같다고 확인된 것</b><div class="ev"><span>${H(view.same.slice(0, 16).join(' · '))}${view.same.length > 16 ? ' …' : ''}</span></div></div>`;
           if (view.unsure.length) h += `<div class="maybe"><b>확인하지 못해 지도에 반영하지 않은 것</b>${view.unsure.slice(0, 8).map(plain).join('')}</div>`;
           if (view.unclear.length) h += `<div class="maybe"><b>글에서 엇갈리거나 불분명한 점</b>${view.unclear.map(plain).join('')}</div>`;
         }
-        h += `<div class="basis">바탕: 같은 시점의 정사 형세${view.lastPast ? ` (마지막으로 반영한 사건: ${H(view.lastPast.name)})` : ''}. 작중 맥락에 나오지 않는 지역·인물은 정사 그대로입니다.` +
+        h += `<div class="basis">바탕: 같은 시점의 정사 형세${view.lastPast ? ` (마지막으로 반영한 사건: ${H(view.lastPast.name)})` : ''}. 지배 세력에는 정사 기록과 직접 지정한 값을 표시합니다.` +
           (entry ? `<br>읽은 것: ${H(entry.basis)} · 약 ${(entry.chars || 0).toLocaleString()}자 · ${H(entry.conn)}` : '') +
           (entry && !stale && !edited && !shifted && !anchored && !memoed ? errHtml + runBtn('다시 읽기 (모델 1회 호출)', true) : '') + '</div>';
       }
@@ -2554,6 +2537,7 @@ export function initSamguk(api, D, M, pack, lex) {
         court: courts.find(c => { const l = atlas.geo.locate(c); return l && l.areas[0] === S.area; }) || courts[0] || null,
         here: view.ov.here ? { regions: atlas.geo.regionsOf(view.ov.here), label: '' } : null };
       h += `<div class="map">${M.renderMap(map, state, { theme: 'ink', view: vw, k: W / vw[2], detail: 1, ts: 0.92, focus, provLabels: false, idp: 'tmdt' })}</div>`;
+      if (isLog) h += colorControls(view.manualControl, S.area);
       const sw = inner => `<svg width="22" height="14" viewBox="0 0 22 14">${inner}</svg>`;
       const ex = hueColor('purple');
       h += '<div class="keys">' + [
@@ -2569,9 +2553,20 @@ export function initSamguk(api, D, M, pack, lex) {
     if (S.pop && view) h += `<div class="tm-pop">${popHtml(view, S.pop)}</div>`;
     const top = at.scrollTop;
     atBox.innerHTML = h;
+    const overview = atBox.querySelector('.tm-overview');
+    if (overview) {
+      overview.setAttribute('role', 'group');
+      for (const path of overview.querySelectorAll('path[data-a]')) {
+        path.setAttribute('tabindex', '0');
+        path.setAttribute('role', 'button');
+        path.setAttribute('aria-label', path.dataset.a + ' 상세 지도');
+      }
+    }
     at.scrollTop = top;
   }
   function readScene() {
+    colorPoint = null;
+    lastAreaTap = null;
     S.readErr = '';
     try {
       const tf = timeFor(S.mesId);
@@ -2607,14 +2602,79 @@ export function initSamguk(api, D, M, pack, lex) {
   function closeAtlas(fromPop) {
     if (!S.open) return;
     S.open = false;
+    colorPoint = null;
+    lastAreaTap = null;
     at.classList.remove('show');
     at.remove();
     atBox.innerHTML = '';
     if (S.pushed) { S.pushed = false; if (fromPop !== true) { try { if (history.state && history.state.tmAtlas) history.back(); } catch {} } }
   }
   window.addEventListener('popstate', () => { if (S.open) { S.pushed = false; closeAtlas(true); } });
+  function toggleColorEditor(keyboard, open = !colorPoint) {
+    if (S.mode !== 'log' || !atBox.querySelector('[data-a="color-edit"]')) return;
+    if (open && colorPoint) return;
+    colorPoint = open ? { point: currentView().manualControl.point, saving: false, error: '' } : null;
+    renderAtlas();
+    const toggle = atBox.querySelector('[data-a="color-edit"]');
+    if (!toggle) return;
+    if (colorPoint) {
+      const first = atBox.querySelector('[data-faction][aria-pressed="true"]') || atBox.querySelector('[data-faction]');
+      (first || toggle).scrollIntoView({ block: 'nearest' });
+      if (keyboard) (first || toggle).focus({ preventScroll: true });
+    } else if (keyboard) toggle.focus({ preventScroll: true });
+  }
+  async function saveColor(key, keyboard) {
+    const editor = colorPoint, area = S.area;
+    if (!editor || editor.saving) return;
+    editor.saving = true;
+    renderAtlas();
+    let saved = false;
+    try { saved = await setManualControl(editor.point, area, key); }
+    catch (error) { console.error('[삼국지 형세도] 지배 세력 저장 실패', error); }
+    if (editor !== colorPoint || !S.open || S.mode !== 'log' || S.area !== area || editor.point.chatId !== chatIdNow()) return;
+    if (!controlPointIsCurrent(editor.point)) {
+      colorPoint = null;
+      renderAtlas();
+      return;
+    }
+    editor.saving = false;
+    if (saved) toggleColorEditor(keyboard, false);
+    else {
+      editor.error = '저장하지 못했어요. 연결과 보고 있는 시점을 확인해 주세요.';
+      renderAtlas();
+      if (keyboard) atBox.querySelector('[data-faction]')?.focus({ preventScroll: true });
+    }
+  }
+  function openArea(id, e) {
+    colorPoint = null;
+    S.area = id;
+    at.scrollTop = 0;
+    renderAtlas();
+    if (e.detail === 0) {
+      const button = atBox.querySelector('[data-a="color-edit"]') || atBox.querySelector('[data-a="back"]');
+      button?.focus({ preventScroll: true });
+    } else if (S.mode === 'log') {
+      // 확대하면 SVG와 화면 좌표 아래의 지역이 바뀐다. 빠른 두 번째 탭은 처음 고른 지역에 보낸다.
+      lastAreaTap = { x: e.clientX, y: e.clientY, time: e.timeStamp, area: id, scroll: at.scrollTop };
+    }
+  }
+  at.addEventListener('pointercancel', () => { lastAreaTap = null; });
+  at.addEventListener('keydown', e => {
+    const area = e.target.closest('path.tm-area[data-a]');
+    if (!area || (e.key !== 'Enter' && e.key !== ' ')) return;
+    e.preventDefault();
+    if (!e.repeat) openArea(area.dataset.a, e);
+  });
   at.addEventListener('click', e => {
     const t = e.target;
+    const previousTap = lastAreaTap;
+    lastAreaTap = null;
+    if (previousTap && !S.pop && previousTap.area === S.area && previousTap.scroll === at.scrollTop &&
+        e.detail > 0 && e.timeStamp - previousTap.time <= 500 &&
+        Math.hypot(e.clientX - previousTap.x, e.clientY - previousTap.y) <= 18) {
+      toggleColorEditor(false, true);
+      return;
+    }
     if (S.pop && !t.closest('.tm-pop')) { S.pop = null; renderAtlas(); return; }
     if (t.closest('.tm-popx')) { S.pop = null; renderAtlas(); return; }
     const tok = t.closest('[data-tok]');
@@ -2623,16 +2683,22 @@ export function initSamguk(api, D, M, pack, lex) {
     const p = t.closest('u[data-p]');
     if (p) { S.pop = p.dataset.p; renderAtlas(); return; }
     const m = t.closest('[data-m]');
-    if (m) { S.mode = m.dataset.m; S.edit = false; renderAtlas(); return; }
+    if (m) { colorPoint = null; S.mode = m.dataset.m; S.edit = false; renderAtlas(); return; }
     const an = t.closest('[data-anchor]');
-    if (an) { S.T = { ...S.T, anchor: an.dataset.anchor }; S.manual = true; renderAtlas(); return; }
+    if (an) { colorPoint = null; S.T = { ...S.T, anchor: an.dataset.anchor }; S.manual = true; renderAtlas(); return; }
+    const faction = t.closest('button[data-faction], button[data-a="color-clear"]');
+    if (faction && colorPoint) {
+      void saveColor(faction.dataset.faction || '', e.detail === 0);
+      return;
+    }
     const a = t.closest('[data-a]');
     if (a && a.tagName !== 'path') {
       const act = a.dataset.a;
       if (act === 'close') closeAtlas();
-      else if (act === 'back') { S.area = null; at.scrollTop = 0; renderAtlas(); }
-      else if (act === 'edit') { S.edit = !S.edit; renderAtlas(); }
-      else if (act === 'unanchor') { S.T = { ...S.T, anchor: null }; S.manual = true; renderAtlas(); }
+      else if (act === 'back') { colorPoint = null; S.area = null; at.scrollTop = 0; renderAtlas(); }
+      else if (act === 'color-edit') toggleColorEditor(e.detail === 0);
+      else if (act === 'edit') { colorPoint = null; S.edit = !S.edit; renderAtlas(); }
+      else if (act === 'unanchor') { colorPoint = null; S.T = { ...S.T, anchor: null }; S.manual = true; renderAtlas(); }
       else if (act === 'reread') { readScene(); S.edit = false; renderAtlas(); }
       else if (act === 'tolatest') { S.latest = true; S.mesId = lastOk(); S.logErr = null; readScene(); renderAtlas(); }
       else if (act === 'runlog') runLog();
@@ -2640,17 +2706,18 @@ export function initSamguk(api, D, M, pack, lex) {
         const g = k => { const el = atBox.querySelector(`[data-e="${k}"]`); return el ? el.value : ''; };
         const y = parseInt(g('year'), 10);
         S.T = { ...S.T, year: y >= 150 && y <= 300 ? y : S.T.year, season: g('season') || null, month: null, day: null, here: g('here') || null, anchor: g('anchor') || null, eraKo: y === S.T.year ? S.T.eraKo : '' };
-        S.manual = true; S.edit = false; renderAtlas();
+        colorPoint = null; S.manual = true; S.edit = false; renderAtlas();
       }
       return;
     }
     const area = t.closest('path[data-a]');
-    if (area) { S.area = area.getAttribute('data-a'); at.scrollTop = 0; renderAtlas(); return; }
+    if (area) { openArea(area.dataset.a, e); return; }
     const reg = t.closest('[data-r]');
     if (reg && S.area) {
-      const r = map.regions.find(x => x.id === reg.getAttribute('data-r'));
-      const to = r ? map.overview.areas[r.macro].id : null;
-      if (to && to !== S.area) { S.area = to; at.scrollTop = 0; renderAtlas(); }
+      const r = map.regions[Number(reg.dataset.r)];
+      const to = r && map.overview.areas[r.macro]?.id;
+      if (to && to !== S.area) openArea(to, e);
+      else if (to === S.area && S.mode === 'log') toggleColorEditor(false, true);
     }
   });
   window.addEventListener('resize', () => { if (S.open) renderAtlas(); });
@@ -2716,7 +2783,7 @@ export function initSamguk(api, D, M, pack, lex) {
   });
   document.addEventListener('keydown', e => {
     if (document.getElementById('tm-ask')) return; // 확인창이 떠 있을 때는 확인창이 먼저 받는다
-    if (e.key === 'Escape') { if (S.pop) { S.pop = null; renderAtlas(); } else if (S.open) closeAtlas(); else closePanel(); }
+    if (e.key === 'Escape') { if (S.pop) { S.pop = null; renderAtlas(); } else if (colorPoint) toggleColorEditor(true, false); else if (S.open) closeAtlas(); else closePanel(); }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches) {
       if (e.target.matches('#chat .tm-un')) { e.preventDefault(); openUtterance(e.target); }
       else if (e.target.matches('.tm-mes-btn')) { e.preventDefault(); openAtlas(e.target.closest('.mes')); }
