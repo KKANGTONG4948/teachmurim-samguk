@@ -531,22 +531,26 @@ export function initSamguk(api, D, M, pack, lex) {
     };
     job.p = (async () => {
       if (!chan || !b) return run();
-      let other = lockOf(kk);
-      if (!other || other.tab === TAB) {
-        try { localStorage.setItem(lk, JSON.stringify({ tab: TAB, t: Date.now() })); mine.add(kk); } catch { return run(); }
-        // 두 탭이 거의 동시에 승인한 경우: 잠깐 뒤 다시 읽어, 나중에 적은 탭이 보내고 다른 탭은 기다린다
-        await new Promise(r => setTimeout(r, 40 + Math.random() * 80));
-        other = lockOf(kk);
-        if (!other || other.tab === TAB) return own();
-        mine.delete(kk);
+      for (;;) {
+        let other = lockOf(kk);
+        if (!other || other.tab === TAB) {
+          try { localStorage.setItem(lk, JSON.stringify({ tab: TAB, t: Date.now() })); mine.add(kk); } catch { return run(); }
+          // 두 탭이 거의 동시에 승인한 경우: 잠깐 뒤 다시 읽어, 나중에 적은 탭이 보내고 다른 탭은 기다린다
+          await new Promise(r => setTimeout(r, 40 + Math.random() * 80));
+          other = lockOf(kk);
+          if (!other || other.tab === TAB) return own();
+          mine.delete(kk);
+        }
+        // 다른 탭의 답을 기다린다. 그 탭이 닫혔거나(gone) 3분 동안 답이 없으면 위로 돌아가 열쇠를 다시 다툰다.
+        // 넘겨받는 탭도 열쇠를 잡고 보내므로 요청은 한 번만 나가고, 기다리던 탭이 여럿이어도 한 탭만 보낸다
+        const got = await new Promise((ok, no) => {
+          let t = 0;
+          const w = { ok: v => { clearTimeout(t); ok({ v }); }, no: e => { clearTimeout(t); no(e); }, self: () => { clearTimeout(t); ok(null); } };
+          (waiters.get(kk) || waiters.set(kk, []).get(kk)).push(w);
+          t = setTimeout(() => { const l = waiters.get(kk) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); ok(null); }, LOCK_MS);
+        });
+        if (got) return got.v;
       }
-      return new Promise((ok, no) => {
-        const w = { ok: v => { clearTimeout(t); ok(v); }, no: e => { clearTimeout(t); no(e); } };
-        w.self = () => { try { localStorage.removeItem(lk); } catch {} own().then(ok, no); };
-        (waiters.get(kk) || waiters.set(kk, []).get(kk)).push(w);
-        // 그 탭이 닫혔거나 답이 오지 않으면 이 탭에서 보낸다
-        const t = setTimeout(() => { const l = waiters.get(kk) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); try { localStorage.removeItem(lk); } catch {} own().then(ok, no); }, LOCK_MS);
-      });
     })();
     const done = () => { if (flying.get(k) === job) flying.delete(k); };
     job.p.then(done, done);
@@ -791,8 +795,12 @@ export function initSamguk(api, D, M, pack, lex) {
       return packSrcs.some(p => {
         // 『삼국지』 자료에 『삼국지연의』 출전을 대지 않는다
         const koHit = p.bookKo && t.includes(p.bookKo) && !t.includes(p.bookKo + '연의');
+        // 한자로 적은 연의(三國志演義·三国志演义·三國志通俗演義)도 같다. 자료 자체가 연의일 때만 연의 출전을 받는다
+        const yanyi = /演[義义]/.test(z) && !/演[義义]/.test(p.bookHan + (p.bookS || ''));
         // hanS: 자료에 적어 둔 간체 표기(史记 货殖列传). 모델이 간체로 출전을 적는 경우
-        if (!(koHit || (p.bookHan && z.includes(p.bookHan)) || (p.bookS && t.includes(p.bookS)))) return false;
+        // 자료가 연의이면 三國志演義·三國志通俗演義도 三國演義와 같은 책으로 읽는다
+        const yn = s => s.replace(/志(?:通俗)?演(?=[義义])/g, '演'), zn = yn(z), tn = yn(t);
+        if (!(koHit || (!yanyi && ((p.bookHan && (z.includes(p.bookHan) || zn.includes(p.bookHan))) || (p.bookS && (t.includes(p.bookS) || tn.includes(p.bookS))))))) return false;
         if (!p.chKo && !p.chHan && !p.num) return true;
         const nums = [...(t.match(/\d+/g) || []).map(Number), ...(z.match(/[第卷][零〇一二两兩三四五六七八九十百]+/g) || []).map(m => hanNum(m.slice(1)))];
         // 편·권 번호를 적었는데 자료와 다르면 다른 대목이다

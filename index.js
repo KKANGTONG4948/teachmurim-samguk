@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.8';
+  const VERSION = '1.8.1-sam.9';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -956,7 +956,9 @@
         if (e.target.closest('.tm-askchg')) { listEl.hidden = false; e.target.closest('.tm-askchg').remove(); return; }
         if (e.target.closest('.tm-askgo') && pick != null) {
           if (!listEl.hidden && keep.checked) {
-            if (hi) { CFG.PROFILE_HI = pick || ''; CFG.HI_SET = true; } else CFG.PROFILE = pick || '';
+            if (hi) { CFG.PROFILE_HI = pick || ''; CFG.HI_SET = true; }
+            // 정밀 칸을 아직 정한 적이 없고 비어 있으면, 설정의 ‘연결’ 단추와 똑같이 기본 프로필로 함께 채운다
+            else { CFG.PROFILE = pick || ''; if (pick && !CFG.HI_SET && !CFG.PROFILE_HI) CFG.PROFILE_HI = pick; }
             if (!pick) CFG.MAIN_OK = true;
             saveCfg(); onMaxTokens(); onProfileSaved();
           }
@@ -1865,7 +1867,7 @@
         </div>
         <div class="wx-lab">자동 분석</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. 답변이 올 때마다 확인창이 뜨고, ‘요청’을 눌러야 보냅니다. API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. 답변이 올 때마다 확인창이 뜨고, ‘요청’을 눌러야 보냅니다. 다른 확인창이 열려 있는 동안 온 답변은 건너뜁니다(그 답변은 俠 ‘용어 찾기’로 직접 볼 수 있어요). API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 꺼 둬도 <b class="wx-hanzi">俠</b> 버튼의 <b>새 용어 찾기</b>로 원하는 메시지만 분석할 수 있어요.</p>
       </section>
