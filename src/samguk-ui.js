@@ -5,6 +5,8 @@
    · 형세도: 작중 로그 / 정사 / 연의, 큰 지도 → 지역 상세
    모델 호출은 사용자가 버튼을 눌렀을 때만 한다. 결과는 요청을 시작한 채팅·메시지·스와이프에만 붙인다. */
 
+import { resolveGarrisons } from './samguk-garrisons.js';
+
 export function initSamguk(api, D, M, pack, lex) {
   const { H, CFG } = api;
   const ctx = api.ctx;
@@ -1381,7 +1383,7 @@ export function initSamguk(api, D, M, pack, lex) {
         if (rows.length && used + r.length > budget) break;
         rows.unshift(seg('대화 #' + i, r)); used += r.length; first = i;
       }
-      return { point: 'm' + S.mesId, upto: S.mesId, fresh: [], sig: sigOf(S.mesId), n: rows.length, segs, memo: 0, from: first, ms: rangeSig(chat, first, S.mesId),
+      return { point: 'm' + S.mesId, upto: S.mesId, fresh: [], sig: sigOf(S.mesId), n: rows.length, segs: segs.reverse(), memo: 0, from: first, ms: rangeSig(chat, first, S.mesId),
         text: '[메시지 #' + S.mesId + '까지의 대화 — 이 뒤의 메시지는 싣지 않았다. 아래로 갈수록 최근]\n' + rows.join('\n\n'),
         basis: `메시지 #${S.mesId}까지의 대화 ${rows.length}개만 읽음 (그 뒤 메시지와 요약 주입 내용은 넣지 않음)` };
     }
@@ -1486,7 +1488,21 @@ export function initSamguk(api, D, M, pack, lex) {
       const saved = md && md.tm_samguk && md.tm_samguk.log && md.tm_samguk.log[point];
       if (okEntry(saved)) {
         // 예전 판이 저장한 결과는 지금의 판정 기준(성 하나를 주 전체로 키우지 않기, 부하의 근무지를 주군의 영토로 보지 않기)으로 다시 가린다. 모델은 부르지 않는다
-        if (saved.data.jv !== JUDGE_V) { try { judgeLog(saved.data); } catch (e) { console.warn('[삼국지 형세도] 저장된 결과 다시 가리기 실패', e); } }
+        if (saved.data.jv !== JUDGE_V) {
+          try {
+            // Only retry claims with their original evidence. Old maps may have no recoverable troop evidence.
+            const data = JSON.parse(JSON.stringify(saved.data));
+            for (const r of data.places) {
+              if (r.rulerGuess) { r.ruler = r.rulerGuess; delete r.rulerGuess; delete r.guessWhy; }
+            }
+            for (const p of data.people) {
+              if (p.lordGuess) { p.lord = p.lordGuess; delete p.lordGuess; delete p.lordWhy; }
+            }
+            if (!Array.isArray(data.garrisons)) data.garrisons = mapGarrisons(undefined, data.people, data.places);
+            saved.data = judgeLog(data);
+            logPut(chatId, point, saved);
+          } catch (e) { console.warn('[삼국지 형세도] 저장된 결과 다시 가리기 실패', e); }
+        }
         logMem.set(k, saved);
         return saved;
       }
@@ -1528,15 +1544,15 @@ export function initSamguk(api, D, M, pack, lex) {
     const norm = s => D.simp(String(s || '').replace(QSTRIP, ''));
     const parts = String(quote || '').split(/…+|\.{3,}/).map(norm).filter(p => p.length >= 2);
     if (!parts.length || parts.join('').length < 4) return null;
-    // 긴 조각은 앞·가운데·끝 세 군데를 떠 보아 둘 이상 맞아야 한다(한두 글자 옮겨 적다 틀린 것은 봐주되, 뒤를 지어 붙인 것은 걸러 낸다)
-    const found = (p, sq) => {
-      if (p.length <= 12) return sq.includes(p);
-      const mid = Math.floor((p.length - 10) / 2);
-      return [p.slice(0, 10), p.slice(mid, mid + 10), p.slice(-10)].filter(x => sq.includes(x)).length >= 2;
-    };
     for (let i = segs.length - 1; i >= 0; i--) {
       const sq = segs[i].sq3 || (segs[i].sq3 = norm(segs[i].sq));
-      if (parts.every(p => found(p, sq))) return segs[i].label;
+      let cursor = sq.length;
+      for (let j = parts.length - 1; j >= 0; j--) {
+        const offset = sq.slice(0, cursor).lastIndexOf(parts[j]);
+        if (offset < 0) { cursor = -1; break; }
+        cursor = offset;
+      }
+      if (cursor >= 0) return { label: segs[i].label, order: i * 10000000 + cursor };
     }
     return null;
   }
@@ -1544,7 +1560,14 @@ export function initSamguk(api, D, M, pack, lex) {
   function normalizeLog(d, segs) {
     const geo = atlas.geo;
     const locOf = s => { s = cleanNm(s); if (!s) return null; if (geo.areaById.has(s)) return { lv: 'area', areas: [s] }; return geo.locate(s) || (HAS_HAN.test(s) ? geo.locateHan(s) : null); };
-    const mark = x => { x.quote = short(String(x.quote || '').trim(), 140); x.at = locateQuote(x.quote, segs); x.ok = x.sure !== false && !!x.at; return x; };
+    const mark = x => {
+      x.quote = String(x.quote || '').trim();
+      const source = locateQuote(x.quote, segs);
+      x.at = source?.label || null;
+      x.sourceOrder = source?.order ?? null;
+      x.ok = x.sure !== false && !!source;
+      return x;
+    };
     const people = [], places = [];
     for (const p of arr(d.people)) {
       const name = koName(p && p.name);
@@ -1566,16 +1589,38 @@ export function initSamguk(api, D, M, pack, lex) {
         note: short(String(a.note || '').trim(), 120), sure: a.sure, quote: a.quote || a.evidence }));
     }
     const hereLoc = locOf(d.here);
-    return judgeLog({ time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) });
+    const forceName = raw => {
+      const name = koName(raw);
+      if (personKeys.has(name)) return name;
+      return koName(cleanNm(raw).replace(/(?:의\s*병력|부대|군|軍|军)$/u, '').trim());
+    };
+    const claims = Array.isArray(d.garrisons) ? d.garrisons.filter(Boolean).map(x => ({ ...x, force: forceName(x.force) })) : undefined;
+    const garrisons = mapGarrisons(claims, people, places, mark);
+    return judgeLog({ time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) }, segs);
+  }
+  function mapGarrisons(claims, people, places, mark) {
+    const geo = atlas.geo;
+    return resolveGarrisons({
+      claims, people, places, mark, forms: personForms,
+      locate: n => geo.locate(n) || (HAS_HAN.test(n) ? geo.locateHan(n) : null),
+      placeForms: l => { const n = geo.namesOf(l); return [...n.ko, ...n.han, ...n.han.map(h => D.simp(h))]; },
+      known: n => {
+        personForms(n);
+        if (personRec.has(n)) return true;
+        // 지도 인물 카드가 없는 후대 군주도 사전의 인물명과 내장 세력 명단이 함께 확인해 준다.
+        return personKeys.has(n) && (D.factionOf(n).def?.names.includes(n) || /인물/.test(lex.byKey.get(n)?.category || ''));
+      },
+      order: x => x.sourceOrder ?? (Number(String(x.at || '').match(/#(\d+)/)?.[1] || 0) * 10000000),
+    });
   }
   /* 근거 구절이 그 주장을 실제로 받치는지 다시 가린다. 모델을 부르지 않으므로 예전에 저장해 둔 결과에도 똑같이 적용한다.
      ① 성 하나의 일을 주 전체로 키워 적은 줄은 그 성의 일로 낮춘다.
      ② 부하 장수가 그 성에서 근무·주둔한다는 구절만으로 주군을 그 땅의 실세로 적은 줄은 지도에 반영하지 않는다.
      ③ 부하의 위치를 말하는 구절을 주군 본인의 위치 근거로 돌려 쓴 것도 반영하지 않는다. */
-  const JUDGE_V = 4;
+  const JUDGE_V = 5;
   // 땅의 주인이 바뀌었거나 누가 다스린다는 뜻이 분명한 말만 든다. 지휘·수비·주둔(指挥·守·屯)과 군량 지원은 넣지 않는다.
   // 한 글자 동사(取·据·治·领…)는 取粮·据图·治军처럼 다른 뜻이 많아, 지명 바로 앞에 붙었을 때만 인정한다(TAKE_ADJ)
-  const TAKE_RE = /占领|占領|佔領|攻占|攻佔|占据|佔據|占有|佔有|占了|佔了|割据|割據|据有|據有|盘踞|盤踞|夺取|奪取|夺下|奪下|夺了|奪了|夺得|奪得|攻克|克复|克復|攻陷|陷落|失陷|失守|沦陷|淪陷|攻取|袭取|襲取|智取|取下|献城|獻城|献出|獻出|献给|獻給|献于|獻於|献与|獻與|让出|讓出|让给|讓給|让与|讓與|相让|相讓|归属|歸屬|归于|歸於|归入|歸入|尽归|盡歸|属于|屬於|隶属|隸屬|易主|入主|接管|接收|拿下|攻下|打下|攻破|落入|治理|治下|统治|統治|主政|掌管|掌控|执掌|執掌|控制|管辖|管轄|领有|領有|割让|割讓|到手|易帜|易幟|收复|收復|平定|吞并|吞併|兼并|兼併|举城|舉城|开城|開城|之主|점령|차지|함락|장악|탈취|빼앗|접수|넘겨받|넘겨주|넘겨줬|넘어갔|넘어가|바쳤|바치니|바치자|귀속|다스리|다스린|다스렸|통치|지배|손에 넣|수중에|평정|병합|의 주인|took over|seiz|captur|controls?\b|rule[sd]\b|govern|occup/gi;
+  const TAKE_RE = /占领|占領|佔領|攻占|攻佔|占据|佔據|占有|佔有|占了|佔了|割据|割據|据有|據有|盘踞|盤踞|夺回|奪回|夺取|奪取|夺下|奪下|夺了|奪了|夺得|奪得|攻克|克复|克復|攻陷|陷落|失陷|失守|沦陷|淪陷|攻取|袭取|襲取|智取|取下|献城|獻城|献出|獻出|献给|獻給|献于|獻於|献与|獻與|让出|讓出|让给|讓給|让与|讓與|相让|相讓|归属|歸屬|归于|歸於|归入|歸入|尽归|盡歸|属于|屬於|隶属|隸屬|易主|入主|接管|接收|拿下|攻下|打下|攻破|落入|治理|治下|统治|統治|主政|掌管|掌控|执掌|執掌|控制|管辖|管轄|领有|領有|割让|割讓|到手|易帜|易幟|收复|收復|平定|吞并|吞併|兼并|兼併|举城|舉城|开城|開城|之主|점령|차지|함락|장악|탈취|빼앗|접수|넘겨받|넘겨주|넘겨줬|넘어갔|넘어가|바쳤|바치니|바치자|귀속|다스리|다스린|다스렸|통치|지배|손에 넣|수중에|평정|병합|의 주인|took over|seiz|captur|controls?\b|rule[sd]\b|govern|occup/gi;
   const TAKE_ADJ = '占佔据據夺奪克陷取得破献獻让讓领領治牧收平吞';
   // 지명 바로 뒤에 이런 말이 붙으면 땅이 아니라 그곳의 군사·군량·소식을 말한다(领徐州兵·取徐州粮·据徐州来报·带领下邳守军)
   const NOT_LAND = '兵军軍卒骑騎众眾粮糧民船来來报報传傳探守将將官吏百人士';
@@ -1584,8 +1629,6 @@ export function initSamguk(api, D, M, pack, lex) {
   // 부정·의사·가정으로 쓰인 말(没有占领·想夺取·若献城)은 일어난 일이 아니다
   const NEG_BEFORE = /(?:没有?|沒有?|未曾?|不曾|并未|並未|尚未|未能|没能|沒能|无法|無法|不能|不肯|不敢|不会|不會|不得|难以|難以|休想|别想|別想|岂能|豈能|想要?|欲|打算|准备|準備|计划|計劃|图谋|圖謀|意图|意圖|企图|企圖|试图|試圖|若是?|如果|倘若|假如|假使|一旦|除非|只要|能否|可否|是否|会不会|會不會|将要|即将|劝|勸|请|請)[^，。；！？,.;!?\n]{0,6}$/;
   const NEG_AFTER = /^[^，。；！？,.;!?\n]{0,10}(?:지\s?(?:않|못)|지는\s?(?:않|못)|지도\s?(?:않|못)|하려|려고|려 한|할 생각|할 작정|할지|하자고|하라고)/;
-  const SUPPLY_RE = /粮|糧|饷|餉|供给|供給|接济|接濟|资助|資助|补给|補給|输送|輸送|군량|보급|공급|식량|양식|먹여|대 주/;
-  const STATION_RE = /屯|驻|駐|守|戍|扎营|紮營|暂居|暫居|寄居|客居|留在|주둔|수비|지키|머물|머무|근무/;
   const JOINT_RE = /^(?:亲自|親自)?(?:率领?|率領|带领?|帶領?|领着?|領著?|引|携|攜|偕|与|與|和|同|及|跟|、|과 |와 |이랑 |랑 |및 )/;
   const POSS_RE = /^(?:的|之|麾下|帐下|帳下|部下|手下|旗下|军|軍|의|\s*휘하|\s*밑|'s)/;
   let personRec = null;
@@ -1601,7 +1644,7 @@ export function initSamguk(api, D, M, pack, lex) {
   };
   /** 구절에서 그 사람이 처음 나오는 자리 → { at, form } | null */
   const mention = (q, n) => { let best = null; for (const f of personForms(n)) { const i = q.indexOf(f); if (i >= 0 && (!best || i < best.at)) best = { at: i, form: f }; } return best; };
-  function judgeLog(data) {
+  function judgeLog(data, segs = []) {
     const geo = atlas.geo;
     const locOf = s => { s = cleanNm(s); if (!s) return null; if (geo.areaById.has(s)) return { lv: 'area', areas: [s] }; return geo.locate(s) || (HAS_HAN.test(s) ? geo.locateHan(s) : null); };
     // 근거 구절이 그 곳의 이름(한글·한자·간체)을 담고 있는가
@@ -1609,8 +1652,6 @@ export function initSamguk(api, D, M, pack, lex) {
     const lordOf = new Map(data.people.filter(p => p.lord).map(p => [p.name, p.lord]));
     // 구절에 나오는 사람 가운데 n의 부하(이 답에서 n을 주군으로 적은 사람)이면서 가장 먼저 나오는 사람
     const subIn = (q, n) => data.people.filter(p => p.name !== n && lordOf.get(p.name) === n).map(p => ({ name: p.name, m: mention(q, p.name) })).filter(x => x.m).sort((x, y) => x.m.at - y.m.at)[0] || null;
-    // 구절에 이름이 나오지만 n도 n의 부하도 아닌 사람(이 답에 적힌 사람·실세 가운데)
-    const otherIn = (q, n) => [...data.people.map(p => p.name), ...data.places.map(r => r.ruler || r.rulerGuess)].find(x => x && x !== n && lordOf.get(x) !== n && mention(q, x)) || '';
     // 이 답의 인물 목록에는 빠졌어도, 자료집이 아는 다른 사람이 구절에 나오는가(모델이 부하를 people에 적지 않은 경우) → { name, m } | null
     const anyoneElse = (q, n) => { personForms(n); let best = null; for (const x of personRec.keys()) { if (x === n) continue; const m = mention(q, x); if (m && (!best || m.at < best.m.at)) best = { name: x, m }; } return best; };
     // 구절에서 그 곳의 이름이 처음 나오는 자리(없으면 -1)
@@ -1653,13 +1694,102 @@ export function initSamguk(api, D, M, pack, lex) {
           let j = i;
           if (j > 0 && '了有'.includes(z[j - 1])) j--;
           if (j > 1 && z[j - 1] === '得' && TAKE_ADJ.includes(z[j - 2]) && z[j - 2] !== '得') j--;
-          if (j > 0 && TAKE_ADJ.includes(z[j - 1]) && !(z[j - 1] === '得' && GET_NOT.includes(z[j - 2] || ' ')) && real(j - 1, end - j + 1)) return true;
+          if (j > 0 && TAKE_ADJ.includes(z[j - 1]) && !(z[j - 1] === '得' && GET_NOT.includes(z[j - 2] || ' ')) && real(j - 1, end - j + 1)) { takeAt = j - 1; return true; }
           // 지명 바로 뒤: 徐州已归刘备 · 下邳遂陷 (下邳归营·归来처럼 ‘돌아간다’는 말은 아니다)
-          if (/^(?:城|郡|一带)?(?:已经?|遂|便|就|终于?|又|也|皆|尽|都|全|复)?(?:归(?![营營来來去还還途程乡鄉家队隊国國])|属(?![下官吏僚])|陷(?![阱害入于於])|易手)/.test(z.slice(end, end + 7)) && real(i, h0.length + 6)) return true;
+          if (/^(?:城|郡|一带)?(?:已经?|遂|便|就|终于?|又|也|皆|尽|都|全|复)?(?:归(?![营營来來去还還途程乡鄉家队隊国國])|属(?![下官吏僚])|陷(?![阱害入于於])|易手)/.test(z.slice(end, end + 7)) && real(i, h0.length + 6)) { takeAt = i; return true; }
         }
       }
       return false;
     };
+    // 사람 이름을 역할 자리에서만 비교한다. 같은 문장에 등장한 목격자·수비대·전임자와 구별한다.
+    personForms('');
+    const actorByForm = new Map();
+    const actors = [...new Set([...personRec.keys(), ...data.people.flatMap(p => [p.name, p.lord]), ...data.places.map(r => r.ruler)].filter(Boolean))];
+    actors.forEach((n, i) => personForms(n).forEach(f => {
+      const form = D.simp(f);
+      if (!actorByForm.has(form) || n === f) actorByForm.set(form, '@' + i + '@');
+    }));
+    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+    const actorPattern = new RegExp([...actorByForm.keys()].sort((a, b) => b.length - a.length).map(esc).join('|'), 'g');
+    // D.simp는 지명 위주의 변환표다. 이름을 찾은 다음 판정에 쓰는 번체 동사·직함을 정규화한다.
+    const scriptPairs = '歸归屬属務务實实權权給给轄辖統统帥帅親亲領领騎骑將将舊旧聽听號号稅税賦赋糧粮徵征隊队換换獻献讓让奪夺復复佔占據据決决從从營营帳帐託托暫暂願愿傳传聞闻說说絕绝請请還还獲获準准軍军員员詔诏開开門门';
+    const scripts = new Map();
+    for (let i = 0; i < scriptPairs.length; i += 2) scripts.set(scriptPairs[i], scriptPairs[i+1]);
+    const grammar = s => Array.from(s, ch => scripts.get(ch) || ch).join('');
+    const masked = s => grammar(D.simp(s).replace(actorPattern, f => actorByForm.get(f)));
+    const actor = k => k ? actors[Number(k.slice(1, -1))] : '';
+    const actorIds = s => s.match(/@\d+@/g) || [];
+    const clauses = s => [...s.matchAll(/[^，。；！？,.;!?\n]+[，。；！？,.;!?\n]*/g)].map(m => ({
+      text: m[0].replace(/[，。；！？,.;!?\n]+$/, '').trim(),
+      end: /[。；！？.;!?\n]/.test(m[0].slice(-1)), at: m.index
+    }));
+    // 짧은 인용 직후에 같은 임명의 거부나 성의 재탈환이 적힌 경우도 근거에 포함한다.
+    // 원문에서 정확히 찾은 인용에 이어지는 문장까지만 살피고 선택지·상태창 경계를 넘지 않는다.
+    function passage(row) {
+      const q = String(row.quote || ''), seg = segs.find(s => s.label === row.at);
+      if (!q || !seg) return q;
+      const body = seg.sq, needle = squash(q), i = D.simp(body).lastIndexOf(D.simp(needle));
+      if (i < 0) return q;
+      const following = body.slice(i + needle.length).split(/[<>〈〉]/,1)[0];
+      // 인용에 문장 끝이 포함되지 않았을 때는 현재 문장을 먼저 마친다.
+      const stops = [...following.matchAll(/[。！？.!?]+/g)];
+      const end = stops[/[。！？.!?]$/.test(q) ? 0 : 1];
+      return q + (end ? following.slice(0,end.index+end[0].length) : following);
+    }
+    const nonEvent = /并未|尚未|未曾|未能|没有|並未|沒有|不曾|不肯|拒绝|不受|打算|企图|意图|如果|假如|倘若|将要|即将|想要|想将|欲|拟将|拟由|希望|计划|計劃|考虑|考慮|据说|據說|自称|自稱|假意|不再|提议|建议|尚待|请求|거절|거부|아직|않았|않는|못했|할\s*(?:뜻|생각|계획|예정)|하려(?:고|\s*했)|\b(?:never|not|refused?|intends?|wishes?|plans?|might|would|former(?:ly)?)\b/i;
+    const pastOnly = /曾是|曾为|原是|原为|曾经|昔日|当年|예전에|과거에는|옛날|한때|\b(?:once|used to|previously)\b/i;
+    // 같은 근거에서 '오늘' 다음에 '어제'를 회고하면 뒤에 적힌 회고가 현재를 덮지 않는다.
+    const relativeDay = s => /昨日|昨天|前日|前天|어제|그제|\byesterday\b/i.test(s) ? -1 : 0;
+    const delegated = /受托|委托|受命.{0,4}(?:守|代)|代收|协守|协防|대리\s*징수|수비.{0,5}위임|위탁|on behalf of|delegated/i;
+    const decisions = /军政|政务|郡政|统治|管辖权|治理权|县吏|官吏|官员|县令|任免|관할권|통치|군정|임면|관리.{0,4}(?:임명|해임)|civil authority|civil administration|officials/i;
+    const landedResource = /^(?:了|着|的|之|了其)?(?:城[门門]|[东南西北]门|守军|军队|兵马|税收|盐税|赋税|粮草|粮仓|军粮|库房|道路|城防)/;
+    function landOwner(quote, loc) {
+      let site = false, civil = false, subject = '', latest = '', ended = false, latestDay = -Infinity;
+      for (const c of clauses(quote)) {
+        const s = D.simp(c.text), m = masked(s), ids = actorIds(m);
+        const here = names(s, loc), elsewhere = otherPlace(s, loc);
+        if (ended && !/^(?:自此|从此|全城|城中|城内|守将|县令|郡县)/.test(m)) site = false;
+        if (here || elsewhere) { site = here; civil = false; }
+        const civilHere = civil || decisions.test(m) || /(?:统领|治理)全郡/.test(m);
+        if (site && !nonEvent.test(m) && !pastOnly.test(m) && !/[？?]/.test(quote[c.at + c.text.length] || '')) {
+          let who = '';
+          // 全权交给乙 / 皆由乙裁决 / 官员与军队听乙号令. 범위가 세금 징수·성문 수비뿐인 위임은 제외한다.
+          const hand = m.match(/(?:军政(?:全权|大权)|统治权|管辖权|治权|政权|大权|全权).{0,10}(?:交给|移交给?|交予|移交予|授予|交由)(@\d+@)/)
+            || m.match(/(@\d+@)(?:에게|측에).{0,20}(?:(?:통치권|군정\s*전권|지배권|통치\s*전권).{0,8})?(?:이양했|넘겨주었|넘겨줬)/);
+          const decide = m.match(/(?:由|归|报|听|遵|奉)(@\d+@)(?:之|的)?(?:最终|全权|亲自)?(?:任免|裁决|裁定|决定|号令|政令|命令|统领全郡)/)
+            || m.match(/奉(@\d+@)(?:之|的)?命(?:令)?(?:任免|撤换|更换|免去|任用)(?:郡县|城中)?(?:官吏|官员|县吏|县令)/)
+            || m.match(/(@\d+@)(?:가|이|의)?\s*(?:최종\s*)?(?:결정에\s*따|재가|명령에\s*따|관리를\s*임면)/)
+            || m.match(/(?:governed by|under the (?:rule|civil authority) of)\s*(@\d+@)/i);
+          if (!delegated.test(s) && civilHere && (hand || decide)) who = (hand || decide)[1];
+          if (!who && !delegated.test(s) && takeHit(s, loc) && takeAt >= 0) {
+            const left = masked(s.slice(0, takeAt)), right = masked(s.slice(takeAt));
+            const verb = right.match(TAKE_RE)?.[0] || right[0];
+            const obj = right.slice(right.indexOf(verb) + verb.length);
+            const localGovern = /(?:管理|控制|接管|治理|管辖|执掌|掌控)/.test(verb);
+            const at = placeAt(s, loc);
+            const siteName = at < 0 ? '' : [...geo.namesOf(loc).ko,...geo.namesOf(loc).han.map(D.simp)].filter(n => s.startsWith(n,at)).sort((a,b) => b.length-a.length)[0] || '';
+            const siteObject = siteName && landedResource.test(grammar(s.slice(at+siteName.length)).replace(/^(?:城内|城外)(?:的|之)?/,''));
+            const unrelated = landedResource.test(obj) || (siteObject && !civilHere) || (localGovern && !here && !civilHere);
+            const indirectObject = right.match(/(?:献给|让给|让与|交给|归属|归于|归入|属于|隶属|落入|尽归|归|属|献.{1,6}于|让.{1,6}于)(@\d+@)/);
+            const passive = left.match(/(?:被|由)(@\d+@)(?:率军|大军|军队)?$/);
+            if (!unrelated && !NEG_BEFORE.test(s.slice(Math.max(0,takeAt-14),takeAt))) {
+              who = indirectObject?.[1] || passive?.[1] || actorIds(left).at(-1) || subject;
+              if (elsewhere && here) {
+                const after = s.slice(takeAt+verb.length), before = s.slice(0,takeAt);
+                if (otherPlace(after,loc) && (!names(after,loc) || otherPlace(after.slice(0,placeAt(after,loc)),loc)) ||
+                    !names(after,loc) && otherPlace(before.slice(Math.max(0,placeAt(before,loc)+1)),loc)) who = '';
+              }
+            }
+          }
+          if (who && relativeDay(s) >= latestDay) { latest = actor(who); latestDay = relativeDay(s); }
+        }
+        if (ids.length) subject = ids[0];
+        civil = civilHere;
+        ended = c.end;
+        if (ended) { civil = false; subject = ''; }
+      }
+      return latest;
+    }
     for (const r of data.places) {
       if (r.rulerGuess) continue;
       if (r.ruler && r.loc.lv === 'area' && r.loc.areas.length === 1) {
@@ -1671,52 +1801,105 @@ export function initSamguk(api, D, M, pack, lex) {
       let why = '';
       if (/간접|추정|indirect/i.test(r.basis || '')) why = '부하의 주둔이나 군대의 위치에서 미루어 본 것이라 지도에는 반영하지 않음';
       else if (q) {
-        const me = mention(q, r.ruler), sub = subIn(q, r.ruler), not = `${r.ruler}${iga(r.ruler)} 이곳을 차지했다거나 다스린다는 말이 아님`;
-        if (!takeHit(q, r.loc)) {
-          // 주둔·군량 지원·방문만 말하는 구절로는 땅의 주인을 바꾸지 않는다(그 사람 본인이 주어여도 같다)
-          if (sub && (!me || sub.m.at < me.at)) why = `근거 구절은 ${sub.name}의 근무·주둔을 말할 뿐, ${not}`;
-          else if (SUPPLY_RE.test(q)) why = `근거 구절은 군량·보급을 말할 뿐, ${not}`;
-          else if (STATION_RE.test(q)) why = `근거 구절은 주둔·수비를 말할 뿐, ${not}`;
-          else why = `근거 구절에 ${r.ruler}${iga(r.ruler)} 이곳을 차지했다거나 다스린다는 말이 없음`;
-        } else if (me && takeAt >= 0 && !/[献獻让讓]/.test(q.slice(takeAt, takeAt + 2))) {
-          // 구절에 이 사람도 나오지만, 차지했다는 마디의 주어는 다른 사람인 경우(유비가 군량을 대고 조조가 성을 함락)
-          const c = clauseOf(q, takeAt), upto = takeAt - c.start;
-          const inC = n => { const m = mention(c.text.slice(0, upto), n); return m ? m.at : -1; };
-          if (inC(r.ruler) < 0) {
-            personForms(r.ruler);
-            let act = null;
-            for (const x of new Set([...data.people.map(p => p.name), ...personRec.keys()])) { if (x === r.ruler || lordOf.get(x) === r.ruler) continue; const at = inC(x); if (at >= 0 && (!act || at > act.at)) act = { name: x, at }; }
-            if (act && !subIn(c.text.slice(0, upto), r.ruler)) why = `근거 구절에서 이곳을 차지한 쪽은 ${act.name}`;
-          }
-        } else if (!me && !sub) {
-          // 자료집이 아는 사람이 실세로 적혔는데 구절에는 다른 사람만 나오면 그 사람의 일이다(작중에만 있는 인물은 한자 표기를 몰라 가릴 수 없으므로 뺀다)
-          const o = otherIn(q, r.ruler) || (personForms(r.ruler) && personRec.has(r.ruler) ? (anyoneElse(q, r.ruler) || {}).name : '');
-          if (o) why = `근거 구절은 ${o}의 일을 말하고, ${r.ruler}의 이름은 나오지 않음`;
-        }
+        const owner = landOwner(passage(r), r.loc);
+        if (owner && owner !== r.ruler) why = '이 거점에서 마지막으로 확인된 통치·점령 주체는 ' + owner;
+        else if (!owner) why = '이 거점과 통치 주체를 함께 확인할 수 있는 근거가 없음';
       }
       if (why) { r.rulerGuess = r.ruler; r.guessWhy = why; r.ruler = ''; r.rulerAt = ''; }
     }
-    // 소속: 귀순할 뜻·권유·부정(有心归附·并未投降)이나 예전 소속·자칭(曾是·former)만 말하는 구절로는 주군을 바꾸지 않는다
-    const JOIN_RE = /归附|歸附|归顺|歸順|归降|歸降|投降|投奔|投靠|投效|受降|请降|請降|效力|效忠|归于|歸於|귀순|항복|투항|귀부|의탁|섬기|surrender|defect|join|pledge/gi;
-    const WISH_BEFORE = /(?:有心|有意|愿意?|願意?|考虑|考慮|或许|或許|可能|似乎|据说|據說|传闻|傳聞|听说|聽說|拒绝|拒絕|不愿|不願|假意|诈|詐|not\s|never\s|yet to\s|wants? to\s|considering\s|refus\w*\s(?:to\s)?)[^，。；！？,.;!?\n]{0,6}$/i;
-    const FORMER_RE = /自称|自稱|曾是|曾为|曾為|曾在|原是|原为|原為|旧部|舊部|昔日|当年|當年|자칭|옛\s|전직|출신|former|self-described|ex-|once\s|used to/i;
-    const STILL_RE = /(?:仍|依旧|依舊|还是|還是|仍然|여전히|still)[^，。；！？,.;!?\n]{0,8}/;
-    for (const p of data.people) {
-      if (!p.lord || p.lordGuess || !p.quote) continue;
-      const q = String(p.quote);
-      let hits = 0, realHits = 0;
-      JOIN_RE.lastIndex = 0;
-      for (let m; (m = JOIN_RE.exec(q));) {
-        hits++;
-        const pre = q.slice(Math.max(0, m.index - 14), m.index), post = q.slice(m.index + m[0].length, m.index + m[0].length + 18);
-        if (!NEG_BEFORE.test(pre) && !WISH_BEFORE.test(pre) && !NEG_AFTER.test(post) && !/^[^，。；！？,.;!?\n]{0,8}(?:할 뜻|할 마음|할 생각|하고 싶|하지 않|하지 못)/.test(post)) realHits++;
+
+    const militaryTitle = /将军|都督|校尉|中郎将|司马|军侯|部曲督|骑督|统领|主将|장군|도독|교위|군후|사마|지휘관|commander|general|colonel|captain/i;
+    const uncertain = /有心|有意|愿意?|可能|或许|似乎|传闻|听说|不愿|拒不|请求|是否|犹豫|想|欲|未(?:向|能|肯|受|获|投|归|任)|예정|생각|의향|하고 싶|제의|권유|자칭|지\s*않|지\s*못|would|consider|wants? to/i;
+    const imperial = /朝廷|天子|皇帝|奉诏|奉旨|诏令|名誉|虚衔|遥授|조정|황제|명의상|명예|honorary|imperial|emperor/i;
+    const refuses = /不受|拒绝|拒不|回绝|谢绝|거절|거부|사양|refus|declin/i;
+    const office = /任命|任为|委任|授予|임명|임관|appointed|commissioned/i;
+    function allegiance(p) {
+      const person = '@' + actors.indexOf(p.name) + '@', lord = '(@\\d+@)';
+      const list = clauses(passage(p));
+      const patterns = exprs => exprs.map(s => new RegExp(s,'i'));
+      const appointments = patterns([
+        person + '(?:今日|当日|现已|已|正式|遂|现|乃)*(?:被|由)' + lord + '(?:军|麾下)?(?:正式|亲自|当即|遂|已)*(?:任命|委任|任为|授予)',
+        lord + '(?:军|麾下)?(?:今日|当日|正式|亲自|当即|遂|已)*(?:任命|委任|任用|任)' + person + '(?:担任|为|作|出任)',
+        lord + '(?:군)?(?:은|는|가|이)\\s*' + person + '(?:을|를)[^@]{0,28}(?:임명|임관)',
+        lord + '\\s+(?:formally\\s+)?(?:appointed|commissioned)\\s+' + person
+      ]);
+      const memberships = patterns([
+        person + '[^@]{0,12}(?:归附|归顺|归降|投降|投奔|投靠|投效|效忠|效命于|效力于?|听命于|仍归)(?:了|于|在)?' + lord,
+        person + '[^@]{0,8}(?:向|对|为)' + lord + '(?:军)?(?:正式|已经|当场|率部)*(?:投降|归降|效力|效忠)',
+        person + '(?:仍然|仍|已|现今|现在|现|乃|本|是|为|隶属|在|归属|属于|系)*' + lord + '(?:的|之)?(?:部将|麾下|帐下|部下|部属|军中)',
+        lord + '(?:的|之)?(?:部将|麾下|帐下|部下)(?:的|之)?' + person,
+        person + '[^@]{0,12}' + lord + '(?:군|의)?(?:에게|에|을|를|\\s*휘하)[^@]{0,12}(?:귀순|투항|항복|귀부|섬기|섬겼|복무|장수|소속)',
+        person + '[^@]{0,12}(?:defected to|joined|surrendered to|serves under)\\s*' + lord
+      ]);
+      const petitioner = new RegExp(person+'[^@]{0,12}向'+lord+'请降');
+      const independent = new RegExp(person+'[^@，。]{0,16}(?:自行建军|另立门户|另立势力|自立(?:为王|为主|成军|门户|$)|独立建军|세력을\\s*따로\\s*세웠|독립(?:했다|하였다|했)|자립(?:했다|하였다|했)|declared independence|formed an independent army)','i');
+      let subject = '', petition = '', latest = null, latestDay = -Infinity;
+      for (const [i,c] of list.entries()) {
+        const m = masked(c.text), ids = actorIds(m);
+        // 생략된 주어는 쉼표로 이어진 소속 변경 동사 앞에서만 보충한다.
+        const line = subject && /^(?:今日|当日|今晨|终于|正式|遂|现已|已经|已)*(?:被|由|向|任命|归降|归顺|归附|投奔|自立|另立)/.test(m) ? subject + m : m;
+        const petitionMatch = line.match(petitioner);
+        if (petitionMatch) petition = petitionMatch[1];
+        const next = list[i+1] ? masked(list[i+1].text) : '';
+        const refused = refuses.test(next) && (next.includes(person) || !actorIds(next).length || /^@\d+@拒不?受降/.test(next));
+        // '自称旧部的张辽今日正式归降'의 수식어와 현재 사건을 구별한다.
+        const qualifierEnd = m.indexOf('的'+person);
+        const action = qualifierEnd >= 0 && /今日|当日|正式/.test(m.slice(qualifierEnd)) ? m.slice(qualifierEnd+1) : m;
+        if (!nonEvent.test(action) && !uncertain.test(action) && !pastOnly.test(action) && !refused && relativeDay(action) >= latestDay) {
+          const rules = office.test(m) && militaryTitle.test(m) && !imperial.test(m) ? [...appointments,...memberships] : memberships;
+          const match = rules.map(r => line.match(r)).filter(Boolean).sort((a,b) => b.index-a.index)[0];
+          if (independent.test(line)) { latest = ''; latestDay = relativeDay(action); }
+          else if (match) { latest = actor(match[1]); latestDay = relativeDay(action); }
+          else if (petition && line.startsWith(petition) && /纳之帐下|纳其请降|受其降|正式受降|接受其投降/.test(line)) {
+            latest = actor(petition); latestDay = relativeDay(action);
+          }
+        }
+        if (ids.length) subject = ids[0];
+        if (c.end) subject = '';
+        if (refuses.test(m)) petition = '';
       }
-      let why = '';
-      if (hits && !realHits) why = '근거 구절은 귀순할 뜻이나 아직 이루어지지 않은 일을 말할 뿐, 귀순이 이루어졌다는 말이 아님';
-      else if (!realHits && FORMER_RE.test(q)) why = '근거 구절은 예전 소속이나 스스로 한 말일 뿐, 지금 소속이라는 말이 아님';
-      else if (!realHits) { const st = q.match(STILL_RE), o = st && otherIn(q.slice(st.index), p.lord); if (o && o !== p.name && !mention(q.slice(st.index), p.lord)) why = `근거 구절은 아직 ${o} 쪽에 있다고 말함`; }
-      if (why) { p.lordGuess = p.lord; p.lordWhy = why; p.lord = null; }
+      return latest !== null && latest === p.lord;
     }
+    for (const p of data.people) {
+      if (p.lord != null && !p.lordGuess && p.quote && !allegiance(p)) {
+        p.lordGuess = p.lord;
+        p.lordWhy = '현 소속, 실제 귀순 또는 해당 주군이 내린 군 직책 임명이 확인되지 않음';
+        p.lord = null;
+      }
+    }
+    // 같은 주장의 배열 순서가 바뀌어도 메시지 번호와 본문 내 위치로 가장 최근 사건을 고른다.
+    // 날짜를 알 수 없는 서로 다른 동순위 주장은 추측하지 않고 정사에 맡긴다.
+    const evidenceTime = row => {
+      if (Number.isFinite(row.sourceOrder)) return row.sourceOrder;
+      const seg = segs.find(s => s.label === row.at);
+      const label = String(row.at || ''), num = label.match(/#(\d+)/);
+      const order = num ? Number(num[1]) : /최근/.test(label) ? 1000000 : -1;
+      const offset = seg ? D.simp(seg.sq).indexOf(D.simp(squash(row.quote))) : -1;
+      return order * 10000000 + Math.max(0,offset);
+    };
+    function keepLatest(rows, key, field, reject) {
+      const groups = new Map();
+      for (const row of rows) {
+        if (!row.ok || row[field] == null || (field === 'ruler' && !row[field])) continue;
+        const k = key(row);
+        if (!groups.has(k)) groups.set(k, []);
+        groups.get(k).push(row);
+      }
+      for (const group of groups.values()) {
+        if (group.length < 2) continue;
+        const time = Math.max(...group.map(evidenceTime)), latest = group.filter(r => evidenceTime(r) === time);
+        const ambiguous = new Set(latest.map(r => r[field])).size > 1;
+        for (const row of group) if (ambiguous || evidenceTime(row) < time) reject(row);
+      }
+    }
+    keepLatest(data.places, r => [r.loc.lv,r.loc.areas.join(','),r.loc.city||r.loc.region||''].join('|'), 'ruler', r => {
+      r.rulerGuess = r.ruler; r.ruler = ''; r.rulerAt = ''; r.guessWhy = '해당 거점의 최신 통치 주체로 확인되지 않음';
+    });
+    keepLatest(data.people, p => p.name, 'lord', p => {
+      p.lordGuess = p.lord; p.lord = null; p.lordWhy = '이 인물의 최신 소속으로 확인되지 않음';
+    });
+    // 인물 카드가 같은 이름 중 첫 번째 행을 쓰므로 근거가 있는 최신 현 소속을 먼저 둔다.
+    data.people.sort((a, b) => Number(b.ok && b.lord != null) - Number(a.ok && a.lord != null) || evidenceTime(b) - evidenceTime(a));
     for (const p of data.people) {
       if (!p.where || p.whereGuess || !p.quote) continue;
       const q = String(p.quote);
@@ -1797,19 +1980,12 @@ export function initSamguk(api, D, M, pack, lex) {
       Object.entries(base.ov.areas).forEach(([a, list]) => { ov.areas[a] = list.map(x => ({ ...x })); });
     }
     const whereLoc = w => (w ? geo.locate(w) || (HAS_HAN.test(w) ? geo.locateHan(w) : null) : null);
-    const refac = (a, from, to) => {
-      if (!from || from === to) return;
-      geo.regionsOf(a).forEach(r => { if (fills[r] && fills[r].f === from) fills[r].f = to; if (hatch[r] === from) hatch[r] = to; });
-      geo.citiesOf(a).forEach(c => (cities[c.name] || []).forEach(x => { if (x.f === from) x.f = to; }));
-      (ov.areas[a] || []).forEach(x => { if (x.f === from) x.f = to; });
-    };
     // 사람: 소속이 바뀌었거나, 자리를 옮겼거나, 생사가 정사와 다른 경우
-    const moved = new Map(); // 이름 → 지금 있는 곳 { loc, where, quote, at }, 죽었으면 null
     for (const p of P.values()) {
       const b = baseLord.get(p.name) || '';
       const deadBase = base ? base.isDead(p.name) : false;
       const ev = { who: p.name, quote: p.quote, at: srcTag(p), why: p.why };
-      if (isDeadLog(p.name)) { moved.set(p.name, null); if (!deadBase) changes.push({ ...ev, kind: '생사', text: `${p.name}: 작중에서는 죽었다 (정사에서는 이때 살아 있음)` }); continue; }
+      if (isDeadLog(p.name)) { if (!deadBase) changes.push({ ...ev, kind: '생사', text: `${p.name}: 작중에서는 죽었다 (정사에서는 이때 살아 있음)` }); continue; }
       if (deadBase && !/행방불명|불명/.test(p.state)) changes.push({ ...ev, kind: '생사', text: `${p.name}: 작중에서는 살아 있다 (정사에서는 이때 이미 죽음)` });
       if (p.lord != null) {
         const relTxt = p.rel && !/휘하/.test(p.rel) ? `(${short(p.rel, 14)})` : '';
@@ -1817,88 +1993,91 @@ export function initSamguk(api, D, M, pack, lex) {
         else if (b && p.lord === b) same.push(`${p.name} → ${p.lord}`);
         else if (p.lord) added.push({ ...ev, kind: '소속', text: `${p.name}: ${p.lord} 휘하${relTxt}` });
       }
-      const l = whereLoc(p.where);
-      if (l) moved.set(p.name, { loc: l, where: p.where, quote: p.quote, at: srcTag(p) });
     }
-    // 실세의 거점이 확인되면 그 사람은 거기 있는 것으로 본다(정사 화면에 남은 옛 주둔 표시를 지운다)
-    for (const r of d.places) { if (!r.ok || !r.ruler || moved.has(r.ruler)) continue; const l = whereLoc(r.rulerAt); if (l) moved.set(r.ruler, { loc: l, where: r.rulerAt, quote: r.quote, at: srcTag(r), seat: true }); }
-    // 땅 주인으로 적혀 있던 사람이 작중에서 다른 주군을 따르게 됐으면 그 땅의 색도 따라간다
-    if (base) for (const [a, A] of Object.entries(base.areas)) for (const h of A.holders) { const n = cleanNm(h.name); if (lordChanged(n) || (P.has(n) && P.get(n).lord === '' && baseLord.get(n))) refac(a, h.f, facKey(n)); }
-    // 정사 화면의 주둔 표시 가운데, 작중에서 죽었거나 다른 곳에 있는 사람의 것은 지운다
-    if (base) for (const [a, A] of Object.entries(base.areas)) for (const s of A.sts) {
-      if (!moved.has(s.name)) { if (lordChanged(s.name)) { const f = facKey(s.name); (ov.areas[a] || []).forEach(x => { if (x.st && cleanNm(x.name) === s.name) x.f = f; }); if (s.loc && s.loc.city) (cities[s.loc.city] || []).forEach(x => { if (x.kind === 'station' && x.f === s.fac.key) x.f = f; }); } continue; }
-      const mv = moved.get(s.name), l = mv && mv.loc;
-      const stay = !!l && l.areas[0] === a && (!l.city || !s.loc || !s.loc.city || l.city === s.loc.city);
-      if (stay) continue;
-      if (ov.areas[a]) { ov.areas[a] = ov.areas[a].filter(x => !(x.st && cleanNm(x.name) === s.name)); if (!ov.areas[a].length) delete ov.areas[a]; }
-      if (s.loc && s.loc.city && cities[s.loc.city] && !A.sts.some(o => o !== s && o.fac.key === s.fac.key && o.loc && o.loc.city === s.loc.city && !moved.has(o.name))) cities[s.loc.city] = cities[s.loc.city].filter(x => !(x.kind === 'station' && x.f === s.fac.key));
-    }
-    // 땅: 실세·관리가 확인된 곳
+    // 주둔은 지휘관 개인의 생사나 위치와 별도로, 세력과 거점별로 바꾼다.
+    const deployments = d.garrisons || [];
+    const sameSite = (a, b) => !!a && !!b && !!a.city && a.city === b.city;
+    const historicalForce = n => D.factionOf(baseTop(n)).key;
+    const withdrawn = (site, n) => deployments.some(g => g.action === 'withdraw' &&
+      sameSite(g.loc, site) && D.factionOf(g.force).key === historicalForce(n));
+    // 땅: 실세·관리가 확인된 곳. 성, 군, 주의 실권과 병력의 주둔은 각각 다른 기록이다.
     const rowsByArea = new Map();
-    for (const r of d.places) {
-      if (!r.ok) continue;
-      // 실세 주장을 반영하지 않기로 한 줄(부하의 근무지만 말하는 구절 등)에 다른 내용이 없으면 지도·카드에 올리지 않는다
-      if (!r.ruler && !r.officer && !r.coop.length && !r.support.length) continue;
-      const areasOf = r.loc.lv === 'area' ? r.loc.areas : [r.loc.areas[0]];
-      r.changed = false;
-      for (const a of areasOf) {
-        (rowsByArea.get(a) || rowsByArea.set(a, []).get(a)).push(r);
+    const sameControlScope = (left, right, a) => !!left && !!right && left.lv === right.lv && (
+      left.lv === 'city' ? left.city === right.city :
+      left.lv === 'region' ? left.region === right.region : left.areas.includes(a) && right.areas.includes(a)
+    );
+    const landRows = d.places.filter(r => r.ok && (r.ruler || r.officer || r.coop.length || r.support.length));
+    // 같은 범위 안의 변화 순서는 유지하고, 넓은 범위 위에 더 구체적인 거점을 표시한다.
+    for (const r of landRows.sort((x, y) => geo.RANK[x.loc.lv] - geo.RANK[y.loc.lv])) {
+      for (const a of r.loc.areas) {
+        const row = { ...r, changed: false };
+        if (!rowsByArea.has(a)) rowsByArea.set(a, []);
+        rowsByArea.get(a).push(row);
         if (!r.ruler) continue;
+
         const f = facKey(r.ruler);
-        const A = base && base.areas[a];
-        const bHold = A ? A.holders.filter(h => !h.nominal) : [];
-        let hit = null;
-        if (r.loc.lv === 'area') hit = bHold[0] || null;
-        else hit = bHold.find(h => h.facts.some(x => (r.loc.city && x.loc.city === r.loc.city) || (!r.loc.city && r.loc.region && x.loc.region === r.loc.region))) || bHold.find(h => h.facts.some(x => x.loc.lv === 'area')) || bHold[0] || null;
-        // 정사에서도 같은 편이 그 성에 머물고 있었다면 달라진 것이 아니다
-        const stSame = r.loc.lv !== 'area' && !!A && A.sts.some(s => facKey(s.name) === f && (!r.loc.city || (s.loc && s.loc.city === r.loc.city)));
-        const bKey = hit ? (lordChanged(cleanNm(hit.name)) ? facKey(hit.name) : hit.f) : '';
-        if (bKey === f || stSame) { same.push(`${r.place} — ${r.ruler}`); continue; }
-        r.changed = true;
-        // 성 하나의 일이면, 정사에서 그 성에 머물던 사람을 견줄 상대로 든다
-        const stBase = r.loc.lv !== 'area' && r.loc.city && A ? A.sts.find(s => s.loc && s.loc.city === r.loc.city) : null;
-        // 정사에서 이 권역을 쥐고 있던 사람이 작중에서는 다른 곳에 있고(또는 죽었고), 그가 머물던 거점 성을 다른 편이 차지했다면
-        // 성 하나가 아니라 권역의 주인이 바뀐 것으로 본다(예: 여포는 소패에 있고 하비는 유비가 다스림 → 서주는 유비)
-        const hn = hit ? cleanNm(hit.name) : '', hmv = hn ? moved.get(hn) : null;
-        const holderGone = !!hn && (isDeadLog(hn) || (!!hmv && hmv.loc.areas[0] !== a));
-        r.wide = r.loc.lv !== 'area' && holderGone && !!r.loc.city && (hit.facts.some(x => x.loc.city === r.loc.city) || A.sts.some(s => s.loc && s.loc.city === r.loc.city && cleanNm(s.name) === hn));
-        const ruleTxt = `작중 ${r.ruler}${top(r.ruler) !== r.ruler ? `(${top(r.ruler)} 휘하)` : ''}`;
-        changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note, text: r.wide
-          ? `${a}: 정사 ${hit.name} → ${ruleTxt} — 거점 ${r.place}${eun(r.place) === '은' ? '을' : '를'} 차지했고, ${hn}${eun(hn)} ${isDeadLog(hn) ? '작중에서 죽음' : `작중에서 ${hmv.where}에 있음`}`
-          : `${r.place}: ${stBase ? `정사 ${stBase.name}(주둔) → ` : hit ? `정사 ${hit.name} → ` : ''}${ruleTxt}` });
-        if (r.wide) {
-          geo.regionsOf(a).forEach(rg => { if (fills[rg] && fills[rg].f === hit.f) fills[rg] = { ...fills[rg], f }; if (hatch[rg] === hit.f) hatch[rg] = f; });
-          geo.citiesOf(a).forEach(c => { if (cities[c.name]) cities[c.name] = cities[c.name].filter(x => x.f !== hit.f); });
-          ov.areas[a] = [{ f, name: r.ruler }, ...(ov.areas[a] || []).filter(x => x.f !== hit.f && x.f !== f)].slice(0, 3);
-        }
-        if (r.loc.lv === 'area') {
-          geo.regionsOf(a).forEach(rg => { delete hatch[rg]; fills[rg] = { f, lv: 'light' }; });
-          geo.citiesOf(a).forEach(c => { if (cities[c.name]) cities[c.name] = cities[c.name].filter(x => x.kind !== 'hold'); });
-          ov.areas[a] = [{ f, name: r.ruler }, ...(ov.areas[a] || []).filter(x => x.st && x.f !== f)].slice(0, 3);
-          const hl = whereLoc(r.rulerAt);
-          if (hl && hl.city && hl.areas[0] === a) cities[hl.city] = [{ f, kind: 'hold' }, ...(cities[hl.city] || []).filter(x => x.kind !== 'hold')];
+        const holders = base?.areas[a]?.holders.filter(h => !h.nominal) || [];
+        const at = test => holders.find(h => h.facts.some(fact => test(fact.loc)));
+        const exact = at(loc => sameControlScope(loc, r.loc, a));
+        const regional = r.loc.lv === 'city' && at(loc => loc.lv === 'region' && loc.region === r.loc.region);
+        const hit = exact || regional || at(loc => loc.lv === 'area' && loc.areas.includes(a));
+        const bKey = hit && (lordChanged(cleanNm(hit.name)) ? facKey(hit.name) : hit.f);
+        row.changed = bKey !== f;
+        if (row.changed) {
+          const ruler = top(r.ruler) === r.ruler ? r.ruler : `${r.ruler}(${top(r.ruler)} 휘하)`;
+          changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note,
+            text: `${r.place}: ${hit ? `정사 ${hit.name} → ` : ''}작중 ${ruler}` });
         } else {
-          if (r.loc.region) { delete hatch[r.loc.region]; fills[r.loc.region] = { f, lv: r.loc.lv === 'region' ? 'solid' : 'light' }; }
-          if (r.loc.city) cities[r.loc.city] = [{ f, kind: 'hold' }, ...(cities[r.loc.city] || []).filter(x => x.kind !== 'hold')];
-          const list = ov.areas[a] || (ov.areas[a] = []);
-          if (!list.some(x => x.f === f)) list.splice(Math.min(1, list.length), 0, { f, name: r.ruler });
-          ov.areas[a] = list.slice(0, 3);
+          same.push(`${r.place} — ${r.ruler}`);
+        }
+
+        if (r.loc.lv === 'city') {
+          // 성의 지배는 그 성의 표식에만 반영한다. 같은 군의 경계와 주 전체 색은 유지한다.
+          const marks = cities[r.loc.city] || [];
+          cities[r.loc.city] = [{ f, kind: 'hold' }, ...marks.filter(x => x.kind !== 'hold')];
+        } else if (r.loc.lv === 'region') {
+          delete hatch[r.loc.region];
+          fills[r.loc.region] = { f, lv: 'solid' };
+        } else {
+          for (const rg of geo.regionsOf(a)) {
+            if (at(loc => loc.lv === 'region' && loc.region === rg)) continue;
+            delete hatch[rg];
+            fills[rg] = { f, lv: 'light' };
+          }
+          const old = ov.areas[a] || [];
+          // 지역 대표 표식만 바꾼다. 개별 성의 실세와 주둔 표식은 그 성의 자료에 남는다.
+          ov.areas[a] = [{ f, name: r.ruler }, ...old.filter(x => x.f !== f && (x.st ||
+            holders.some(h => h.f === x.f && h.facts.some(fact => fact.loc.lv !== 'area'))))].slice(0, 3);
         }
       }
     }
-    // 지도에 세력으로 올릴 사람: 따르는 주군이 있거나, 누군가의 주군이거나, 땅을 가진 사람. 소속을 모르는 평민·가족은 세력 표시를 만들지 않는다
-    const heads = new Set(baseLord.values());
-    P.forEach(p => { if (p.lord) heads.add(p.lord); });
-    if (base) Object.values(base.areas).forEach(A => A.holders.forEach(h => heads.add(cleanNm(h.name))));
-    d.places.forEach(r => { if (r.ok && r.ruler) heads.add(r.ruler); });
-    const isForce = n => !!lordNow(n) || heads.has(n);
-    // 작중에서 있는 곳이 확인된 사람
-    for (const [n, mv] of moved) {
-      if (!mv || mv.seat || !isForce(n)) continue;
-      const l = mv.loc, f = facKey(n), a = l.areas[0];
-      if (l.city) { const list = cities[l.city] || (cities[l.city] = []); if (!list.some(x => x.f === f)) list.push({ f, kind: 'station' }); }
-      const list = ov.areas[a] || (ov.areas[a] = []);
-      if (!list.some(x => x.f === f) && list.length < 3) list.push({ f, name: n, st: true });
+    for (const g of deployments) {
+      const site = g.loc.city, area = g.loc.areas[0], f = D.factionOf(g.force).key;
+      if (!site) continue;
+      // Register the colour without reassigning the deployed force to a general's personal lord.
+      if (!factions[f]) {
+        const def = D.factionOf(g.force).def;
+        factions[f] = { name: g.force, hue: def?.hue || FREE.find(h => !usedHue.has(h)) || 'gray' };
+        usedHue.add(factions[f].hue);
+      }
+      let marks = cities[site] || [];
+      let areaMarks = ov.areas[area] || [];
+      if (g.action === 'withdraw') {
+        marks = marks.filter(x => x.kind !== 'station' || x.f !== f);
+        const another = base?.areas[area]?.sts.some(s => historicalForce(s.name) === f && !withdrawn(s.loc, s.name))
+          || deployments.some(s => s.action === 'station' && s.force === g.force && s.loc.areas[0] === area);
+        if (!another) areaMarks = areaMarks.filter(x => !(x.st && x.f === f));
+      } else {
+        if (!marks.some(x => x.kind === 'station' && x.f === f)) marks.push({ f, kind: 'station' });
+        if (!areaMarks.some(x => x.f === f)) areaMarks.push({ f, name: g.force, st: true });
+      }
+      cities[site] = marks;
+      ov.areas[area] = areaMarks;
+      const inBase = base?.areas[area]?.sts.some(s => sameSite(s.loc, g.loc) && historicalForce(s.name) === f);
+      if ((g.action === 'withdraw') === !!inBase) {
+        changes.push({ kind: '주둔', where: site, quote: g.quote, at: srcTag(g),
+          text: site + ' · ' + g.force + '군 ' + (g.action === 'withdraw' ? '철수' : '주둔') });
+      }
     }
     Object.keys(cities).forEach(c => { if (!cities[c].length) delete cities[c]; });
 
@@ -1913,37 +2092,49 @@ export function initSamguk(api, D, M, pack, lex) {
         for (const key of ['officers', 'deFacto', 'stationed']) {
           b[key] = b[key].filter(o => {
             const n = cleanNm(o.name);
-            if (isDeadLog(n)) { const p = P.get(n); out.logs.push({ text: `${n}: 작중에서 죽어 이 지역 명단에서 뺐어요`, quote: p.quote, at: srcTag(p) }); return false; }
-            if (key === 'stationed' && moved.has(n)) { const mv = moved.get(n); if (!mv || mv.loc.areas[0] !== a) { if (mv) out.logs.push({ text: `${n}: 작중에서는 ${mv.where}에 있어 이 지역 주둔에서 뺐어요`, quote: mv.quote, at: mv.at }); return false; } }
+            if (key === 'stationed') return !withdrawn(whereLoc(o.where) || whereLoc(b.place), n);
+            if (isDeadLog(n)) { const p = P.get(n); out.logs.push({ text: n + ': 작중에서 죽어 이 지역 명단에서 뺐어요', quote: p.quote, at: srcTag(p) }); return false; }
             return true;
-          }).map(o => { const n = cleanNm(o.name); if (!P.has(n) && !baseLord.has(n)) return o; const pr = person(n); return { ...o, f: P.has(n) ? pr.f || o.f : o.f, lord: pr.lord, chg: pr.chg }; });
+          }).map(o => { const n = cleanNm(o.name); if (!P.has(n) && !baseLord.has(n)) return o; if (key === 'stationed') return o; const pr = person(n); return { ...o, f: P.has(n) ? pr.f || o.f : o.f, lord: pr.lord, chg: pr.chg }; });
         }
-        // 작중에서 이 지역을 떠난(또는 죽은) 사람과 맺은 정사의 협력·지지 줄은 내린다
-        const gone = n => { n = cleanNm(n); if (!n) return false; if (isDeadLog(n)) return true; const mv = moved.get(n); return !!mv && mv.loc.areas[0] !== a; };
-        for (const key of ['officers', 'deFacto']) b[key].forEach(o => { if (Array.isArray(o.coop)) o.coop = o.coop.filter(c => !gone(c.name)); });
-        b.coop = (b.coop || []).filter(c => !gone(c.b));
-        b.support = (b.support || []).filter(s => !gone(s.whom));
       }
       // 2) 이 지역에서 확인된 실세·관리·협력·지지
       for (const r of rowsByArea.get(a) || []) {
-        const areaLv = r.loc.lv === 'area';
-        let b = out.blocks[0];
-        if (!areaLv) { const pn = r.loc.city || r.place; b = out.blocks.find(x => x.place && (x.place === pn || x.place.includes(pn))) || out.blocks[0]; }
+        const scope = r.loc;
+        const matches = name => sameControlScope(whereLoc(name), scope, a);
+        const siteName = scope.city || (scope.lv === 'area' ? a : r.place);
+        let b = out.blocks.find(block => block.place === siteName || matches(block.place));
+        if (!b && scope.lv === 'area') b = out.blocks.find(block => !block.place);
+        if (!b) {
+          b = { place: siteName, officers: [], deFacto: [], stationed: [], support: [], coop: [] };
+          out.blocks.push(b);
+        }
+
         const coopFor = n => r.coop.filter(c => !c.withWhom || c.withWhom === n).map(c => ({ name: c.who, role: c.what }));
         const tag = { log: true, quote: r.quote, at: srcTag(r) };
         if (r.ruler) {
-          const keep = out.blocks.flatMap(x => x.deFacto).find(o => cleanNm(o.name) === r.ruler || (o.head && o.head.name === r.ruler));
-          if (keep) { keep.okLog = true; if (coopFor(r.ruler).length) keep.coop = coopFor(r.ruler); }
-          else if (r.changed) {
-            // 권역 전체의 실세가 바뀌면 다른 칸에 적힌 옛 실세도 내린다
-            (areaLv || r.wide ? out.blocks : [b]).forEach(x => { x.deFacto = []; });
-            b.deFacto.unshift({ ...person(r.ruler), where: r.rulerAt || (areaLv ? '' : r.place), coop: coopFor(r.ruler), ...tag, chg: true });
-          } else if (!out.blocks.some(x => x.stationed.some(o => cleanNm(o.name) === r.ruler))) {
-            b.deFacto.push({ ...person(r.ruler), where: r.rulerAt || (areaLv ? '' : r.place), coop: coopFor(r.ruler), ...tag });
+          // 일부 정사 카드는 한 사람의 거점을 where에 여럿 모아 둔다. 바뀐 거점만 떼어 낸다.
+          const rulesHere = o => cleanNm(o.name) === r.ruler || o.head?.name === r.ruler;
+          let keep;
+          for (const block of out.blocks) {
+            block.deFacto = block.deFacto.filter(o => {
+              const sites = (o.where || '').split('·').map(x => x.trim()).filter(Boolean);
+              const remaining = sites.filter(s => !matches(s));
+              if (sites.length ? remaining.length === sites.length : block !== b) return true;
+              if (remaining.length) { o.where = remaining.join('·'); return true; }
+              if (block === b && !keep && rulesHere(o)) { keep = o; return true; }
+              return false;
+            });
+          }
+          if (keep) {
+            keep.okLog = true;
+            if (coopFor(r.ruler).length) keep.coop = coopFor(r.ruler);
+          } else {
+            b.deFacto.unshift({ ...person(r.ruler), where: siteName, coop: coopFor(r.ruler), ...tag, chg: r.changed });
           }
         }
         if (r.officer) {
-          const keep = out.blocks.flatMap(x => x.officers).find(o => cleanNm(o.name) === r.officer);
+          const keep = b.officers.find(o => cleanNm(o.name) === r.officer);
           if (keep) { keep.okLog = true; if (r.title && !keep.title) keep.title = r.title; }
           else {
             // ‘사군(使君)’은 자사·주목을 부르는 말이라 같은 자리로 본다
@@ -1956,22 +2147,31 @@ export function initSamguk(api, D, M, pack, lex) {
         r.support.forEach(s => { if (!b.support.some(x => x.who === s.who && x.whom === s.whom)) b.support.push({ who: s.who, whom: s.whom, note: s.what, log: true }); });
         out.logs.push({ text: `${r.place}: ${[r.ruler ? `실세 ${r.ruler}` : '', r.officer ? `관리 ${r.officer}${r.title ? `(${r.title})` : ''}` : '', r.coop.length ? `협력 ${r.coop.map(c => c.who).join('·')}` : '', r.support.length ? `지지 ${r.support.map(s => `${s.who}→${s.whom}`).join('·')}` : ''].filter(Boolean).join(' · ') || '확인됨'}${r.note ? ` — ${r.note}` : ''}`, quote: r.quote, at: srcTag(r) });
       }
-      // 3) 작중에서 이 지역에 있는 것으로 확인된 사람
-      const have = new Set(out.blocks.flatMap(b => [...b.officers, ...b.deFacto, ...b.stationed].map(o => cleanNm(o.name))));
-      const others = [];
-      for (const p of P.values()) {
-        const mv = moved.get(p.name), l = mv && !mv.seat ? mv.loc : null;
-        if (!l || l.areas[0] !== a) continue;
-        // 세력에 속하지 않은 사람(평민·가족·소속 모름)은 주둔 칸에 올리지 않고 이름만 모아 적는다
-        // 주둔 칸에는 삼국지에 원래 나오는 인물만 올린다(그 부대를 대표하는 이름). 작중에만 있는 인물·수행원·손님은 개인별로 늘어놓지 않는다
-        if (!isForce(p.name) || !(personForms(p.name) && personRec.has(p.name))) { others.push(p.name); continue; }
-        if (!have.has(p.name)) {
-          const b = (l.city && out.blocks.find(x => x.place && x.place.includes(l.city))) || out.blocks[0];
-          b.stationed.push({ ...person(p.name), where: p.where, why: p.why || p.rel || '', log: true, quote: p.quote, at: srcTag(p) });
+      for (const g of deployments.filter(x => x.loc.areas[0] === a && x.action === 'station')) {
+        const site = g.loc.city;
+        const existing = out.blocks.some(b => b.stationed.some(o =>
+          sameSite(whereLoc(o.where) || whereLoc(b.place), g.loc) && historicalForce(o.name) === D.factionOf(g.force).key));
+        if (existing) continue;
+        let b = out.blocks.find(x => sameSite(whereLoc(x.place), g.loc) || x.place === site);
+        if (!b) {
+          b = { place: site, officers: [], deFacto: [], stationed: [], support: [], coop: [] };
+          out.blocks.push(b);
         }
-        out.logs.push({ text: `${p.name}: ${p.where}에 있음${lordNow(p.name) ? ` · ${lordNow(p.name)} 휘하` : ''}`, quote: p.quote, at: srcTag(p) });
+        b.stationed.push({ name: g.force, f: D.factionOf(g.force).key, where: site, log: true, quote: g.quote, at: srcTag(g) });
       }
-      if (others.length) out.logs.push({ text: `이 지역에 있는 것으로 나온 다른 인물(주둔 명단에는 올리지 않음):${others.slice(0, 12).join(', ')}`, quote: '', at: '' });
+      const seenStations = new Set();
+      for (const block of out.blocks) {
+        block.stationed = block.stationed.flatMap(o => {
+          const leader = o.log ? o.name : baseTop(o.name);
+          const faction = D.factionOf(leader);
+          const loc = whereLoc(o.where) || whereLoc(block.place);
+          const key = JSON.stringify([loc?.city || o.where || block.place, faction.key]);
+          if (seenStations.has(key)) return [];
+          seenStations.add(key);
+          const label = faction.def?.label && T?.year ? faction.def.label(T.year, leader) : leader;
+          return [{ ...o, name: leader, f: faction.key, forceLabel: label + '군' }];
+        });
+      }
       out.blocks = out.blocks.filter((b, i) => i === 0 || b.officers.length || b.deFacto.length || b.stationed.length || b.support.length || b.coop.length);
       return out;
     }
@@ -2080,16 +2280,16 @@ export function initSamguk(api, D, M, pack, lex) {
           : '기준 시점은 여기 실린 마지막 메시지가 끝난 때다. 그 뒤에 일어날 일은 모르는 것으로 본다.') +
         '\n규칙:\n' +
         '1. [읽을 글]에 직접 적힌 것만 쓴다. [정사 형세]에만 있고 글에 나오지 않는 사람·지역은 쓰지 않는다. 정사나 연의에서 원래 어땠는지로 빈칸을 채우지 않는다. 규칙·설정 설명이나 예시로 든 문장은 사건으로 보지 않는다.\n' +
-        '2. 이야기는 정사와 다르게 흘러갈 수 있다. 장수가 주군을 바꿨거나(귀순·항복·배반·독립), 성의 주인이 바뀌었거나, 정사에서 죽은 사람이 살아 있거나 그 반대면 반드시 적는다. 정사와 같더라도 글에 직접 나온 소속·실세는 적는다.\n' +
-        '3. people.lord는 그 사람이 지금 실제로 따르는 주군이다. 받아들여진 귀순·임명·출사만 소속으로 본다. 다음은 소속이 아니다: 군량이나 물자를 대 주는 것(areas.support에 적는다), 조언 한마디, 귀순할 생각·권유·소문·선택지, 거절된 제안, 아직 성사되지 않은 약속, 잠시 머무는 손님. 주군 없이 스스로 선 사람은 lord를 빈 문자열로, 소속을 알 수 없으면 lord를 null로 둔다.\n' +
-        '4. areas.ruler는 그 땅을 실제로 장악한 우두머리, officer는 관직(자사·목·태수 등)으로 그 땅을 맡은 사람이다. 실세만 바뀌고 관직 명의는 남았으면 둘을 따로 적는다. 손님으로 머무는 사람, 군량만 대는 사람은 ruler가 아니다. 군량을 대 준다·그 성에 주둔한다·그곳을 지킨다·그곳에 들렀다는 문장은 실세의 근거가 아니다(군량은 support에, 주둔은 그 사람의 people.where에 적는다). place는 글이 뒷받침하는 가장 작은 단위로 적는다: 군대가 성 하나(예: 소패)에 주둔한 것이면 place를 그 성 이름으로 쓰고, 그 성이 속한 주 전체(예: 예주)로 넓혀 쓰지 않는다. 주 이름은 그 주를 다스린다고 글에 나올 때만 쓴다. ' +
-        'ruler는 글이 그 사람이 그 땅을 차지했다·다스린다·넘겨받았다고 직접 말할 때만 적고(예: 占据·攻下·接管·入主·献城·领徐州牧·治下), 그때 basis를 "직접"으로 두며 quote에는 바로 그 문장을 옮긴다. 그런 문장이 [읽을 글]에 없으면 ruler를 비워 둔다. "차지하지 못했다", "차지하려 한다"는 차지한 것이 아니다. 부하 장수가 어느 성에서 근무·수비·지휘한다는 문장(예: "장료가 하비에서 유비의 기병을 지휘한다")은 그 장수의 people.where에만 적는다. 그런 문장만으로 그 성의 ruler를 그 장수의 주군으로 적지 않는다. 그래도 적어야겠으면 basis를 "간접"으로 둔다. ruler_at은 ruler 본인이 그 성에 있다고 글에 나올 때만 적는다.\n' +
+        '2. 지도 시점의 정사 형세에 그때까지 확인된 로그의 차이를 반영한다. 소속은 한 장수가 현재 따르는 한 세력이다. 처음 확인된 소속이 정사와 다르거나 정사에 기록이 없으면 반영한다. 이후 확인된 실제 변경 중 작중 시간상 마지막 값을 쓴다. 현재 소속의 직접 근거를 인용한다. 귀순 수락이나 실제 자군 지휘관 임명을 확인하고, 거절·바람·제안·옛 소속·명예관직만으로 옮기지 않는다. 스스로 섰으면 lord는 빈 문자열, 소속을 모르면 null이다.\n' +
+        '3. 주둔은 거점에 배치된 세력의 병력이다. 지배권과 소속은 별개다. 같은 세력의 병력이 여러 거점에 있으면 garrisons에 거점마다 적는다. 주둔이 확인되면 station, 해당 거점의 그 병력이 모두 철수한 것이 확인되면 withdraw다. 분견이나 증원은 원래 거점의 철수가 아니다. force에는 실제 삼국지 세력을 대표하는 이름을 적는다. 개인의 위치는 people.where이며, 개인 방문이나 군량의 발송지·수령지만으로 군대를 배치하지 않는다. 주둔이 확인되지 않으면 빈 배열로 둔다.\n' +
+        '4. areas.ruler는 거점을 실질적으로 통제하는 세력의 우두머리다. 최종 결정이 누구의 뜻대로 집행됐는지, 관리·군대가 누구의 명령을 따르는지, 관리 임면과 세금·군량의 징수 및 사용을 누가 결정하는지 본다. 점령·수복·발효된 전권 인계나 확인된 통치 실권만 근거로 삼는다. 기존 지배권은 실권이 넘어간 범위에서만 고치고 한 성의 변화로 주 전체를 바꾸지 않는다. officer에는 관직상 관리, coop에는 협력, support에는 지원을 적는다. 수비 위탁, 한시적 징세나 타 세력 주둔만으로 실세를 바꾸지 않는다. 우호·적대·협력은 관계이며 소속·주둔·지배권을 바꾸는 증거가 아니다. 직접 근거는 basis에 "직접"으로 표시하고 ruler_at은 실세 본인의 소재가 명시된 때만 적는다.\n' +
         '5. quote에는 [읽을 글]에 있는 구절을 글자 그대로 옮긴다(8~40자. 번역하거나 고치지 않는다. 글이 중국어·영어면 그 언어 그대로). 근거를 댈 수 없으면 그 항목을 쓰지 않는다. 글이 엇갈리거나 추측이 섞이면 sure를 false로 두거나 unclear에 적는다. quote는 그 항목의 사람·땅을 직접 말하는 구절이어야 한다. 한 사람의 위치나 소속을 말하는 구절을 다른 사람의 위치·지배의 근거로 돌려 쓰지 않는다(부하가 어느 성에 있다는 구절은 주군이 그 성에 있다는 근거가 아니다).\n' +
         '6. 이름은 한국어 한자음으로 적는다(张辽 → 장료, 曹昂 → 조앙, 徐州 → 서주, 小沛 → 소패). 자(字)·별명·가명으로 불리면 본명으로 적는다. place는 다음 지역 이름이거나 그 안의 성 이름이다: ' + areaList +
         '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지). 어느 세력에도 속하지 않은 평민·가족은 lord를 null로 둔다. 같은 이름으로 두 사람을 적지 않는다.' +
         '\n8. moved에는 [가장 최근 답변]에서 새로 벌어진 형세의 변화만 적는다: 소속이 바뀜(귀순·이탈), 성이나 땅의 주인이 바뀜, 죽음·생환, 군대의 거점 이동. 누가 누구를 만났다, 무엇을 조사했다 같은 장면 내용은 적지 않는다. 그런 변화가 없으면 빈 배열로 둔다.' +
         '\nJSON만 출력:\n{"time":"작중 시점(예: 건안 2년 3월)","here":"주인공이 지금 있는 지역",' +
         '"people":[{"name":"인물","lord":"지금 따르는 주군(스스로 섰으면 빈 문자열, 모르면 null)","rel":"휘하 장수|책사|관리|가족|객장|포로|독립 등","where":"지금 있는 성·지역(글에 있을 때만)","state":"생존|사망|행방불명(글에 있을 때만)","why":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
+        '"garrisons":[{"force":"세력의 대표 이름","place":"병력이 배치된 거점 성","action":"station 또는 withdraw","sure":true,"quote":"시점과 세력·병력·거점이 드러나는 원문"}],' +
         '"areas":[{"place":"지역 또는 성","ruler":"실제로 장악한 우두머리","basis":"직접|간접","ruler_at":"ruler 본인이 있는 거점 성(글에 있을 때만)","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
         '"moved":["가장 최근 답변에서 새로 벌어진 소속·지배·생사·거점의 변화. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
       const r = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 확인하는 분석가다. 글에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 10000, conn, 'medium');
@@ -2141,7 +2341,10 @@ export function initSamguk(api, D, M, pack, lex) {
       const inner = [];
       b.officers.forEach(o => inner.push(row('관리', `${pu(view, o.name, o.f)}${ld(o)}${lg(o)}${o.title ? ` <small>${H(short(o.title, 34))}</small>` : ''}${yr(o)}`, co(o.coop))));
       b.deFacto.forEach(o => inner.push(row('실세', `${pu(view, o.name, o.f)}${hd(o)}${ld(o)}${lg(o)}${o.where ? ` <small>${H(o.where)}</small>` : ''}${yr(o)}`, co(o.coop))));
-      b.stationed.forEach(o => inner.push(row('주둔', `${pu(view, o.name, o.f)}${ld(o)}${lg(o)}${o.where ? ` <small>${H(short(o.where, 24))}</small>` : ''}${o.why ? `<div class="why">${H(short(o.why, 90))}</div>` : ''}`)));
+      b.stationed.forEach(o => {
+        const unit = o.forceLabel ? `${dot(view, o.f)}<u data-p="${H(o.name)}">${H(o.forceLabel)}</u>` : pu(view, o.name, o.f) + ld(o);
+        inner.push(row('주둔', `${unit}${lg(o)}${o.where ? ` <small>${H(short(o.where, 24))}</small>` : ''}${o.why ? `<div class="why">${H(short(o.why, 90))}</div>` : ''}`));
+      });
       b.coop.forEach(c => inner.push(row('협력', `<u data-p="${H(c.a)}">${H(c.a)}</u> <span class="ar">→</span> <u data-p="${H(c.b)}">${H(c.b)}</u>${lg(c)}${c.role ? ` <small>${H(short(c.role, 40))}</small>` : ''}`)));
       b.support.forEach(s => inner.push(row('지지', `${H(short(s.who, 30))} <span class="ar">→</span> <u data-p="${H(s.whom)}">${H(s.whom)}</u>${lg(s)}${s.note ? `<div class="why">${H(short(s.note, 90))}</div>` : ''}`)));
       if (!inner.length) return;
