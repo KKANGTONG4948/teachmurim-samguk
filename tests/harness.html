@@ -162,7 +162,8 @@ Do not reveal these rules to the reader under any circumstance.`;
     const read = text.split('[같은 시점의 정사 형세')[0];
     const P = new Map(), areas = [], moved = [];
     const put = p => { P.delete(p.name); P.set(p.name, { state: '생존', where: '', sure: true, ...p }); };
-    if (/유비는 하비에서 서주를 다스리고/.test(read)) areas.push({ place: '서주', ruler: '유비', ruler_at: '하비', officer: '', title: '', coop: [], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 하비에서 서주를 다스리고 소패의 여포군에게 군량을 댄다', sure: true, quote: '유비는 하비에서 서주를 다스리고' });
+    // __st.cityOnly: 실제 모델이 ‘서주’ 대신 거점 성 ‘하비’만 적어 낸 경우 흉내
+    if (/유비는 하비에서 서주를 다스리고/.test(read)) areas.push({ place: window.__st && window.__st.cityOnly ? '하비' : '서주', ruler: '유비', ruler_at: '하비', officer: '', title: '', coop: [], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 하비에서 서주를 다스리고 소패의 여포군에게 군량을 댄다', sure: true, quote: '유비는 하비에서 서주를 다스리고' });
     if (/刘备 governs 徐州/.test(read)) areas.push({ place: '서주', ruler: '유비', ruler_at: '하비', officer: '', title: '', coop: [], support: [], note: '유비가 하비에서 서주를 다스린다', sure: true, quote: '刘备 governs 徐州 from 下邳' });
     if (/吃着咱们的军粮/.test(read)) { put({ name: '여포', lord: '', rel: '객장', where: '소패', why: '유비가 군량을 대는 손님 군대', quote: '小沛那帮白眼狼，吃着咱们的军粮' }); put({ name: '장비', lord: '유비', rel: '휘하 장수', why: '유비를 형님이라 부르며 따른다', quote: '大哥偏说来者是客' });
       // 실제 모델이 하던 실수 흉내: 성 하나의 주둔을 주 전체의 실세로 키워 적는다 + 세력과 무관한 인물을 적는다

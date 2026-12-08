@@ -1310,7 +1310,20 @@ export function initSamguk(api, D, M, pack, lex) {
         r.changed = true;
         // 성 하나의 일이면, 정사에서 그 성에 머물던 사람을 견줄 상대로 든다
         const stBase = r.loc.lv !== 'area' && r.loc.city && A ? A.sts.find(s => s.loc && s.loc.city === r.loc.city) : null;
-        changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note, text: `${r.place}: ${stBase ? `정사 ${stBase.name}(주둔) → ` : hit ? `정사 ${hit.name} → ` : ''}작중 ${r.ruler}${top(r.ruler) !== r.ruler ? `(${top(r.ruler)} 휘하)` : ''}` });
+        // 정사에서 이 권역을 쥐고 있던 사람이 작중에서는 다른 곳에 있고(또는 죽었고), 그가 머물던 거점 성을 다른 편이 차지했다면
+        // 성 하나가 아니라 권역의 주인이 바뀐 것으로 본다(예: 여포는 소패에 있고 하비는 유비가 다스림 → 서주는 유비)
+        const hn = hit ? cleanNm(hit.name) : '', hmv = hn ? moved.get(hn) : null;
+        const holderGone = !!hn && (isDeadLog(hn) || (!!hmv && hmv.loc.areas[0] !== a));
+        r.wide = r.loc.lv !== 'area' && holderGone && !!r.loc.city && (hit.facts.some(x => x.loc.city === r.loc.city) || A.sts.some(s => s.loc && s.loc.city === r.loc.city && cleanNm(s.name) === hn));
+        const ruleTxt = `작중 ${r.ruler}${top(r.ruler) !== r.ruler ? `(${top(r.ruler)} 휘하)` : ''}`;
+        changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note, text: r.wide
+          ? `${a}: 정사 ${hit.name} → ${ruleTxt} — 거점 ${r.place}${eun(r.place) === '은' ? '을' : '를'} 차지했고, ${hn}${eun(hn)} ${isDeadLog(hn) ? '작중에서 죽음' : `작중에서 ${hmv.where}에 있음`}`
+          : `${r.place}: ${stBase ? `정사 ${stBase.name}(주둔) → ` : hit ? `정사 ${hit.name} → ` : ''}${ruleTxt}` });
+        if (r.wide) {
+          geo.regionsOf(a).forEach(rg => { if (fills[rg] && fills[rg].f === hit.f) fills[rg] = { ...fills[rg], f }; if (hatch[rg] === hit.f) hatch[rg] = f; });
+          geo.citiesOf(a).forEach(c => { if (cities[c.name]) cities[c.name] = cities[c.name].filter(x => x.f !== hit.f); });
+          ov.areas[a] = [{ f, name: r.ruler }, ...(ov.areas[a] || []).filter(x => x.f !== hit.f && x.f !== f)].slice(0, 3);
+        }
         if (r.loc.lv === 'area') {
           geo.regionsOf(a).forEach(rg => { delete hatch[rg]; fills[rg] = { f, lv: 'light' }; });
           geo.citiesOf(a).forEach(c => { if (cities[c.name]) cities[c.name] = cities[c.name].filter(x => x.kind !== 'hold'); });
@@ -1376,7 +1389,7 @@ export function initSamguk(api, D, M, pack, lex) {
           if (keep) { keep.okLog = true; if (coopFor(r.ruler).length) keep.coop = coopFor(r.ruler); }
           else if (r.changed) {
             // 권역 전체의 실세가 바뀌면 다른 칸에 적힌 옛 실세도 내린다
-            (areaLv ? out.blocks : [b]).forEach(x => { x.deFacto = []; });
+            (areaLv || r.wide ? out.blocks : [b]).forEach(x => { x.deFacto = []; });
             b.deFacto.unshift({ ...person(r.ruler), where: r.rulerAt || (areaLv ? '' : r.place), coop: coopFor(r.ruler), ...tag, chg: true });
           } else if (!out.blocks.some(x => x.stationed.some(o => cleanNm(o.name) === r.ruler))) {
             b.deFacto.push({ ...person(r.ruler), where: r.rulerAt || (areaLv ? '' : r.place), coop: coopFor(r.ruler), ...tag });
@@ -1442,7 +1455,7 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     const why = x => (x.quote && !x.at ? '근거 구절을 보낸 글에서 찾지 못함' : '불확실하다고 표시됨');
     const unsure = [
-      ...d.people.filter(p => !p.ok && (p.lord != null || p.where || p.state)).map(p => `${p.name}: ${p.lord ? p.lord + ' 휘하' : p.lord === '' ? '따르는 주군 없음' : p.where ? p.where + '에 있음' : p.state} — ${why(p)}`),
+      ...d.people.filter(p => !p.ok && (p.lord != null || /사망|전사|처형|자결|죽/.test(p.state))).map(p => `${p.name}: ${p.lord ? p.lord + ' 휘하' : p.lord === '' ? '따르는 주군 없음' : p.where ? p.where + '에 있음' : p.state} — ${why(p)}`),
       ...d.places.filter(r => !r.ok && (r.ruler || r.officer)).map(r => `${r.place}: ${r.ruler ? '실세 ' + r.ruler : '관리 ' + r.officer} — ${why(r)}`)];
     return {
       log: true, pending: !entry, base, track: 'history', T,
