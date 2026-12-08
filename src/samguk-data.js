@@ -516,9 +516,29 @@ function buildGeo(map) {
   const regionsOf = id => (areaById.get(id) ? areaById.get(id).regions.map(i => regs[i].id) : []);
   const citiesOf = id => cities.filter(c => areas[c.macro].id === id);
   const sameLoc = (v, l) => v.lv === l.lv && (l.lv === 'city' ? v.city === l.city : l.lv === 'region' ? v.region === l.region : v.areas.length === l.areas.length && v.areas.every(a => l.areas.includes(a)));
+  // 영토 후보는 모델이 고른 지리 단위와 정확히 일치하는 한 곳만 받는다.
+  const scopedNames = { area: new Map(), region: new Map(), city: new Map() };
+  function addScoped(name, loc) {
+    if (!name || !loc || loc.seat || loc.areas.length !== 1) return;
+    const table = scopedNames[loc.lv], key = simp(name);
+    const old = table.get(key);
+    if (!table.has(key)) table.set(key, loc);
+    else if (old && !sameLoc(old, loc)) table.set(key, null);
+  }
+  for (const [name, loc] of [...ko, ...han]) addScoped(name, loc);
+  for (const a of areas) addScoped(a.id, { lv: 'area', areas: [a.id] });
+  for (const r of regs) {
+    const loc = { lv: 'region', region: r.id, areas: [areas[r.macro].id] };
+    addScoped(r.id, loc); addScoped(r.name, loc);
+  }
+  for (const c of cities) {
+    const loc = { lv: 'city', city: c.name, region: regs[c.region].id, areas: [areas[c.macro].id] };
+    addScoped(c.name, loc); addScoped(c.hanja, loc);
+  }
+  const locateScope = (name, scope) => Object.hasOwn(scopedNames, scope) ? scopedNames[scope].get(simp(String(name || '').trim())) || null : null;
   /** 한 곳을 가리키는 모든 이름(한글·한자). 로그에서 그 곳을 찾을 때 쓴다 */
   const namesOf = l => (!l ? { ko: [], han: [] } : { ko: [...ko].filter(([k, v]) => k.length >= 2 && sameLoc(v, l)).map(x => x[0]), han: [...han].filter(([k, v]) => k.length >= 2 && sameLoc(v, l)).map(x => x[0]) });
-  return { locate, locateHan, namesOf, isName: k => ko.has(k), cityByName, areaById, regionsOf, citiesOf, areaIds: areas.map(a => a.id), intersects: (a, b) => a && b && a.areas.some(x => b.areas.includes(x)), RANK };
+  return { locate, locateHan, locateScope, namesOf, isName: k => ko.has(k), cityByName, areaById, regionsOf, citiesOf, areaIds: areas.map(a => a.id), intersects: (a, b) => a && b && a.areas.some(x => b.areas.includes(x)), RANK };
 }
 
 /* ───────── 형세 접기 ───────── */

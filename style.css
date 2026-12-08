@@ -455,6 +455,32 @@ body.wx-theme-light .tm-err{color:#a8402b}
 #tm-atlas .color-choices button[aria-pressed=true]{border-color:#e5ce8c;box-shadow:inset 0 0 0 1px #e5ce8c}
 #tm-atlas .tm-area-color button:focus-visible{outline:2px solid #ffe59c;outline-offset:2px}
 #tm-atlas .tm-area-color button:disabled{opacity:.55;cursor:default}
+/* 지배 세력 고치기: 고칠 곳(주 전체·성) → 세력 → 그 거점의 이력 */
+#tm-atlas .land-askn{margin:6px 0 0;color:#ffcf9c}
+#tm-atlas .land-targets{display:flex;flex-wrap:wrap;gap:5px;padding:8px 0 2px}
+#tm-atlas .land-targets button{display:inline-flex;align-items:center;gap:6px;padding:6px 11px;border:1px solid #596354;border-radius:99px;background:#161d18;color:#f1ead7;font-size:13px;cursor:pointer}
+#tm-atlas .land-targets button[aria-pressed=true]{border-color:#e5ce8c;background:#2a3326;box-shadow:inset 0 0 0 1px #e5ce8c;font-weight:700}
+#tm-atlas .land-targets i,#tm-atlas .land-hist i{flex:none;width:12px;height:12px;border-radius:3px;display:inline-block;border:1px solid rgba(241,234,215,.4)}
+#tm-atlas .land-targets em{font-style:normal;font-size:10.5px;font-weight:700;color:#ffcf9c}
+#tm-atlas .land-more{display:flex;gap:6px;padding:0 0 8px}
+#tm-atlas .land-more input{flex:1;min-width:0;height:40px;margin:0;padding:0 10px;border:1px solid #4a4d3c;border-radius:8px;background:#0f1410;color:#f1ead7;font-size:15px}
+#tm-atlas .land-hist{margin-top:10px;padding-top:8px;border-top:1px dashed #4a4d3c;font-size:12.5px;color:#cfc7b1}
+#tm-atlas .land-hist>b{color:#d6c389;font-size:12px}
+#tm-atlas .land-hist ul{list-style:none;margin:4px 0 0;padding:0}
+#tm-atlas .land-hist li{display:flex;align-items:flex-start;gap:8px;padding:7px 0;border-top:1px solid #2a312b}
+#tm-atlas .land-hist li.dim{opacity:.6}
+#tm-atlas .land-hist li.on .w{color:#e5ce8c;font-weight:700}
+#tm-atlas .land-hist .w{flex:none;width:34px;color:#8f8a78;font-variant-numeric:tabular-nums}
+#tm-atlas .land-hist .v{flex:1;min-width:0}
+#tm-atlas .land-hist .v i{vertical-align:-1px;margin-right:4px}
+#tm-atlas .land-hist .v small{color:#8f8a78}
+#tm-atlas .land-hist .v small.lg{color:#a9d3b6}
+#tm-atlas .land-hist .v small.lg.chg{color:#ffb8a6}
+#tm-atlas .land-hist .v small.q{display:block;margin-top:2px;word-break:break-all}
+#tm-atlas .land-hist .acts{flex:none;display:flex;flex-direction:column;gap:4px}
+#tm-atlas .land-hist .acts button{min-height:32px;padding:4px 9px;font-size:12px}
+#tm-atlas .maybe.ask{border-style:solid;border-color:#c79a52}
+#tm-atlas .maybe.ask>b{color:#ffcf9c}
 #tm-atlas .maybe{margin:0 16px 10px;padding:11px 12px;border:1px dashed #4a4d3c;border-radius:12px;font-size:12.5px;color:#cfc7b1}
 #tm-atlas .maybe b{display:block;margin-bottom:4px;color:#d6c389;font-size:12px}
 #tm-atlas .maybe.clue{border-style:solid;border-color:#b9a673;display:flex;align-items:center;gap:10px;flex-wrap:wrap}

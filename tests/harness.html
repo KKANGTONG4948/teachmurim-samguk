@@ -205,11 +205,11 @@ Do not reveal these rules to the reader under any circumstance.`;
     const P = new Map(), areas = [], moved = [];
     const put = p => { P.delete(p.name); P.set(p.name, { state: '생존', where: '', sure: true, ...p }); };
     // __st.cityOnly: 실제 모델이 ‘서주’ 대신 거점 성 ‘하비’만 적어 낸 경우 흉내
-    if (/유비는 하비에서 서주를 다스리고/.test(read)) areas.push({ place: window.__st && window.__st.cityOnly ? '하비' : '서주', ruler: '유비', ruler_at: '하비', officer: '', title: '', coop: [], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 하비에서 서주를 다스리고 소패의 여포군에게 군량을 댄다', sure: true, quote: '유비는 하비에서 서주를 다스리고' });
-    if (/刘备 governs 徐州/.test(read)) areas.push({ place: '서주', ruler: '유비', ruler_at: '하비', officer: '', title: '', coop: [], support: [], note: '유비가 하비에서 서주를 다스린다', sure: true, quote: '刘备 governs 徐州 from 下邳' });
+    if (/유비는 하비에서 서주를 다스리고/.test(read)) areas.push({ place: window.__st && window.__st.cityOnly ? '하비' : '서주', ruler: '유비', basis: '직접', ruler_at: '하비', officer: '', title: '', coop: [], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 하비에서 서주를 다스리고 소패의 여포군에게 군량을 댄다', sure: true, quote: '유비는 하비에서 서주를 다스리고' });
+    if (/刘备 governs 徐州/.test(read)) areas.push({ place: '서주', scope: 'area', ruler: '유비', basis: '직접', ruler_at: '하비', officer: '', title: '', coop: [], support: [], note: '유비가 하비에서 서주를 다스린다', sure: true, quote: '刘备 governs 徐州 from 下邳' });
     if (/吃着咱们的军粮/.test(read)) { put({ name: '여포', lord: '', rel: '객장', where: '소패', why: '유비가 군량을 대는 손님 군대', quote: '小沛那帮白眼狼，吃着咱们的军粮' }); put({ name: '장비', lord: '유비', rel: '휘하 장수', why: '유비를 형님이라 부르며 따른다', quote: '大哥偏说来者是客' });
       // 실제 모델이 하던 실수 흉내: 성 하나의 주둔을 주 전체의 실세로 키워 적는다 + 세력과 무관한 인물을 적는다
-      if (!/往淮南投袁术|marched to 淮南/.test(read)) areas.push({ place: '예주', ruler: '여포', ruler_at: '소패', officer: null, title: null, coop: [], support: [], note: '소패에 여포가 주둔하며 군량 지원을 받음', sure: true, quote: '小沛那帮白眼狼，吃着咱们的军粮' });
+      if (!/往淮南投袁术|marched to 淮南/.test(read)) areas.push({ place: '예주', scope: 'area', ruler: '여포', basis: '간접', ruler_at: '소패', officer: null, title: null, coop: [], support: [], note: '소패에 여포가 주둔하며 군량 지원을 받음', sure: true, quote: '小沛那帮白眼狼，吃着咱们的军粮' });
       put({ name: '소군', lord: null, rel: '가족', where: '서주', why: '법운사에 온 상인 집안 사람', quote: '萧君在旁默然不语' }); }
     if (/marched to 淮南/.test(read)) put({ name: '여포', lord: '', rel: '객장', where: '수춘', why: '소패를 떠나 회남의 원술에게 갔다', quote: '吕布 broke camp at 小沛 and marched to 淮南' });
     if (/surrendered to 刘备/.test(read)) put({ name: '장료', lord: '유비', rel: '휘하 장수', where: '하비', why: '유비에게 귀순해 기병을 맡았다', quote: '张辽 surrendered to 刘备 at 下邳 and now serves under him' });
