@@ -1184,10 +1184,17 @@ export function initSamguk(api, D, M, pack, lex) {
       const lord = raw == null || UNKNOWN_RE.test(raw) ? null : NONE_RE.test(raw) ? '' : koName(raw);
       people.push(mark({ name, lord: lord === name ? '' : lord, rel: String(p.rel || p.role || '').trim(), where: cleanNm(p.where), state: String(p.state || '').trim(), why: short(String(p.why || p.note || '').trim(), 90), sure: p.sure, quote: p.quote || p.evidence }));
     }
+    // 근거 구절이 그 곳의 이름(한글·한자·간체)을 담고 있는가
+    const names = (q, l) => { const n = geo.namesOf(l), s = String(q || ''), z = D.simp(s); return n.ko.some(k => s.includes(k)) || n.han.some(h => s.includes(h) || z.includes(D.simp(h))); };
     for (const a of arr(d.areas)) {
-      const placeName = cleanNm(a && (a.place || a.area));
-      const loc = locOf(placeName);
+      let placeName = cleanNm(a && (a.place || a.area));
+      let loc = locOf(placeName);
       if (!loc) continue;
+      // 성 하나에 머무는 것을 주 전체의 실세로 키워 적는 일이 있다. 근거 구절이 거점 성만 말하고 주 이름은 말하지 않으면 그 성의 일로 낮춘다
+      if (loc.lv === 'area' && loc.areas.length === 1) {
+        const seat = locOf(a.ruler_at), q = a.quote || a.evidence;
+        if (seat && seat.lv !== 'area' && seat.areas[0] === loc.areas[0] && !names(q, loc) && names(q, seat)) { loc = seat; placeName = cleanNm(a.ruler_at); }
+      }
       const ruler = cleanNm(a.ruler), officer = cleanNm(a.officer);
       places.push(mark({ place: placeName, loc: { lv: loc.lv, areas: loc.areas.slice(), city: loc.city || '', region: loc.region || '' },
         ruler: NONE_RE.test(ruler) || UNKNOWN_RE.test(ruler) ? '' : koName(ruler), rulerAt: cleanNm(a.ruler_at),
@@ -1301,7 +1308,9 @@ export function initSamguk(api, D, M, pack, lex) {
         const bKey = hit ? (lordChanged(cleanNm(hit.name)) ? facKey(hit.name) : hit.f) : '';
         if (bKey === f || stSame) { same.push(`${r.place} — ${r.ruler}`); continue; }
         r.changed = true;
-        changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note, text: `${r.place}: ${hit ? `정사 ${hit.name} → ` : ''}작중 ${r.ruler}${top(r.ruler) !== r.ruler ? `(${top(r.ruler)} 휘하)` : ''}` });
+        // 성 하나의 일이면, 정사에서 그 성에 머물던 사람을 견줄 상대로 든다
+        const stBase = r.loc.lv !== 'area' && r.loc.city && A ? A.sts.find(s => s.loc && s.loc.city === r.loc.city) : null;
+        changes.push({ kind: '땅', where: r.place, quote: r.quote, at: srcTag(r), why: r.note, text: `${r.place}: ${stBase ? `정사 ${stBase.name}(주둔) → ` : hit ? `정사 ${hit.name} → ` : ''}작중 ${r.ruler}${top(r.ruler) !== r.ruler ? `(${top(r.ruler)} 휘하)` : ''}` });
         if (r.loc.lv === 'area') {
           geo.regionsOf(a).forEach(rg => { delete hatch[rg]; fills[rg] = { f, lv: 'light' }; });
           geo.citiesOf(a).forEach(c => { if (cities[c.name]) cities[c.name] = cities[c.name].filter(x => x.kind !== 'hold'); });
@@ -1317,9 +1326,15 @@ export function initSamguk(api, D, M, pack, lex) {
         }
       }
     }
+    // 지도에 세력으로 올릴 사람: 따르는 주군이 있거나, 누군가의 주군이거나, 땅을 가진 사람. 소속을 모르는 평민·가족은 세력 표시를 만들지 않는다
+    const heads = new Set(baseLord.values());
+    P.forEach(p => { if (p.lord) heads.add(p.lord); });
+    if (base) Object.values(base.areas).forEach(A => A.holders.forEach(h => heads.add(cleanNm(h.name))));
+    d.places.forEach(r => { if (r.ok && r.ruler) heads.add(r.ruler); });
+    const isForce = n => !!lordNow(n) || heads.has(n);
     // 작중에서 있는 곳이 확인된 사람
     for (const [n, mv] of moved) {
-      if (!mv || mv.seat) continue;
+      if (!mv || mv.seat || !isForce(n)) continue;
       const l = mv.loc, f = facKey(n), a = l.areas[0];
       if (l.city) { const list = cities[l.city] || (cities[l.city] = []); if (!list.some(x => x.f === f)) list.push({ f, kind: 'station' }); }
       const list = ov.areas[a] || (ov.areas[a] = []);
@@ -1343,6 +1358,11 @@ export function initSamguk(api, D, M, pack, lex) {
             return true;
           }).map(o => { const n = cleanNm(o.name); if (!P.has(n) && !baseLord.has(n)) return o; const pr = person(n); return { ...o, f: P.has(n) ? pr.f || o.f : o.f, lord: pr.lord, chg: pr.chg }; });
         }
+        // 작중에서 이 지역을 떠난(또는 죽은) 사람과 맺은 정사의 협력·지지 줄은 내린다
+        const gone = n => { n = cleanNm(n); if (!n) return false; if (isDeadLog(n)) return true; const mv = moved.get(n); return !!mv && mv.loc.areas[0] !== a; };
+        for (const key of ['officers', 'deFacto']) b[key].forEach(o => { if (Array.isArray(o.coop)) o.coop = o.coop.filter(c => !gone(c.name)); });
+        b.coop = (b.coop || []).filter(c => !gone(c.b));
+        b.support = (b.support || []).filter(s => !gone(s.whom));
       }
       // 2) 이 지역에서 확인된 실세·관리·협력·지지
       for (const r of rowsByArea.get(a) || []) {
@@ -1376,15 +1396,19 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       // 3) 작중에서 이 지역에 있는 것으로 확인된 사람
       const have = new Set(out.blocks.flatMap(b => [...b.officers, ...b.deFacto, ...b.stationed].map(o => cleanNm(o.name))));
+      const others = [];
       for (const p of P.values()) {
         const mv = moved.get(p.name), l = mv && !mv.seat ? mv.loc : null;
         if (!l || l.areas[0] !== a) continue;
+        // 세력에 속하지 않은 사람(평민·가족·소속 모름)은 주둔 칸에 올리지 않고 이름만 모아 적는다
+        if (!isForce(p.name)) { others.push(p.name); continue; }
         if (!have.has(p.name)) {
           const b = (l.city && out.blocks.find(x => x.place && x.place.includes(l.city))) || out.blocks[0];
           b.stationed.push({ ...person(p.name), where: p.where, why: p.why || p.rel || '', log: true, quote: p.quote, at: srcTag(p) });
         }
         out.logs.push({ text: `${p.name}: ${p.where}에 있음${lordNow(p.name) ? ` · ${lordNow(p.name)} 휘하` : ''}`, quote: p.quote, at: srcTag(p) });
       }
+      if (others.length) out.logs.push({ text: `이 지역에 있는 것으로 나온 다른 인물(세력 소속은 확인되지 않음): ${others.slice(0, 12).join(', ')}`, quote: '', at: '' });
       out.blocks = out.blocks.filter((b, i) => i === 0 || b.officers.length || b.deFacto.length || b.stationed.length || b.support.length || b.coop.length);
       return out;
     }
@@ -1479,14 +1503,15 @@ export function initSamguk(api, D, M, pack, lex) {
         '1. [읽을 글]에 직접 적힌 것만 쓴다. [정사 형세]에만 있고 글에 나오지 않는 사람·지역은 쓰지 않는다. 정사나 연의에서 원래 어땠는지로 빈칸을 채우지 않는다. 규칙·설정 설명이나 예시로 든 문장은 사건으로 보지 않는다.\n' +
         '2. 이야기는 정사와 다르게 흘러갈 수 있다. 장수가 주군을 바꿨거나(귀순·항복·배반·독립), 성의 주인이 바뀌었거나, 정사에서 죽은 사람이 살아 있거나 그 반대면 반드시 적는다. 정사와 같더라도 글에 직접 나온 소속·실세는 적는다.\n' +
         '3. people.lord는 그 사람이 지금 실제로 따르는 주군이다. 받아들여진 귀순·임명·출사만 소속으로 본다. 다음은 소속이 아니다: 군량이나 물자를 대 주는 것(areas.support에 적는다), 조언 한마디, 귀순할 생각·권유·소문·선택지, 거절된 제안, 아직 성사되지 않은 약속, 잠시 머무는 손님. 주군 없이 스스로 선 사람은 lord를 빈 문자열로, 소속을 알 수 없으면 lord를 null로 둔다.\n' +
-        '4. areas.ruler는 그 땅을 실제로 장악한 우두머리, officer는 관직(자사·목·태수 등)으로 그 땅을 맡은 사람이다. 실세만 바뀌고 관직 명의는 남았으면 둘을 따로 적는다. 손님으로 머무는 사람, 군량만 대는 사람은 ruler가 아니다.\n' +
+        '4. areas.ruler는 그 땅을 실제로 장악한 우두머리, officer는 관직(자사·목·태수 등)으로 그 땅을 맡은 사람이다. 실세만 바뀌고 관직 명의는 남았으면 둘을 따로 적는다. 손님으로 머무는 사람, 군량만 대는 사람은 ruler가 아니다. place는 글이 뒷받침하는 가장 작은 단위로 적는다: 군대가 성 하나(예: 소패)에 주둔한 것이면 place를 그 성 이름으로 쓰고, 그 성이 속한 주 전체(예: 예주)로 넓혀 쓰지 않는다. 주 이름은 그 주를 다스린다고 글에 나올 때만 쓴다.\n' +
         '5. quote에는 [읽을 글]에 있는 구절을 글자 그대로 옮긴다(8~40자. 번역하거나 고치지 않는다. 글이 중국어·영어면 그 언어 그대로). 근거를 댈 수 없으면 그 항목을 쓰지 않는다. 글이 엇갈리거나 추측이 섞이면 sure를 false로 두거나 unclear에 적는다.\n' +
         '6. 이름은 한국어 한자음으로 적는다(张辽 → 장료, 曹昂 → 조앙, 徐州 → 서주, 小沛 → 소패). 자(字)·별명·가명으로 불리면 본명으로 적는다. place는 다음 지역 이름이거나 그 안의 성 이름이다: ' + areaList +
-        '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지).' +
+        '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지). 어느 세력에도 속하지 않은 평민·가족은 lord를 null로 둔다. 같은 이름으로 두 사람을 적지 않는다.' +
+        '\n8. moved에는 [가장 최근 답변]에서 새로 벌어진 형세의 변화만 적는다: 소속이 바뀜(귀순·이탈), 성이나 땅의 주인이 바뀜, 죽음·생환, 군대의 거점 이동. 누가 누구를 만났다, 무엇을 조사했다 같은 장면 내용은 적지 않는다. 그런 변화가 없으면 빈 배열로 둔다.' +
         '\nJSON만 출력:\n{"time":"작중 시점(예: 건안 2년 3월)","here":"주인공이 지금 있는 지역",' +
         '"people":[{"name":"인물","lord":"지금 따르는 주군(스스로 섰으면 빈 문자열, 모르면 null)","rel":"휘하 장수|책사|관리|가족|객장|포로|독립 등","where":"지금 있는 성·지역(글에 있을 때만)","state":"생존|사망|행방불명(글에 있을 때만)","why":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
         '"areas":[{"place":"지역 또는 성","ruler":"실제로 장악한 우두머리","ruler_at":"거점 성(있으면)","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
-        '"moved":["가장 최근 답변에서 달라진 점. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
+        '"moved":["가장 최근 답변에서 새로 벌어진 소속·지배·생사·거점의 변화. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
       const r = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 확인하는 분석가다. 글에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 10000, conn, 'medium');
       const j = readJson(r.text);
       if (!j.d || !j.whole) throw (j.d || !r.done ? cutError() : new Error('응답 형식 오류'));
