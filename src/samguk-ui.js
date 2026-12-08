@@ -2367,11 +2367,11 @@ export function initSamguk(api, D, M, pack, lex) {
       any = true;
       h += (b.place && card.blocks.length > 1 ? `<div class="plc">${H(b.place)}</div>` : '') + inner.join('');
     });
-    if (!any) h += `<div class="none">${view.log ? '이 시점의 이 지역 기록이 자료집에 없고, 작중 맥락에서도 확인되지 않았어요.' : '이 시점의 이 지역 기록이 자료집에 없어요. 지도에서는 회색으로 둡니다.'}</div>`;
+    if (!any) h += `<div class="none">${view.log ? '이 시점에 표시할 지역 기록이 없어요.' : '이 시점의 이 지역 기록이 자료집에 없어요. 지도에서는 회색으로 둡니다.'}</div>`;
     if (view.log) {
       const logs = (card && card.logs) || [];
       if (logs.length) h += `<div class="maybe diff logs"><b>작중 맥락에서 확인한 것</b>${logs.map(evHtml).join('')}</div>`;
-      else if (!view.manualControl?.owners[a]) h += `<div class="note">${view.pending ? '아직 작중 맥락을 읽지 않았어요. 아래는 같은 시점의 정사 기록입니다.' : '작중 맥락에 이 지역 이야기가 없어, 같은 시점의 정사 기록을 그대로 보여 줍니다.'}</div>`;
+      else if (!view.manualControl?.owners[a]) h += `<div class="note">${view.pending ? '아직 작중 맥락을 읽지 않았어요. 아래는 같은 시점의 정사 기록입니다.' : '이 지역의 지배 세력은 현재 시점의 정사 기준입니다. 지도 아래에서 직접 바꿀 수 있어요.'}</div>`;
     }
     if (card) {
       card.lost.forEach(l => { h += `<div class="note">지난 기록: ${H(l.name)} (${l.when ? l.when + '년' : l.chapter ? '제' + l.chapter + '회' : ''} ${H(l.what || '')}) — 그 뒤 세력이 사라져 지금 주인으로 보지 않음.</div>`; });
