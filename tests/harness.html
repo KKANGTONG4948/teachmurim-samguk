@@ -285,13 +285,15 @@ Do not reveal these rules to the reader under any circumstance.`;
     },
   };
   const gate = () => (st.pause ? new Promise(r => st.waiters.push(r)) : Promise.resolve());
-  const PROFILES = [{ id: 'cheap', name: '연결된 프로필' }, { id: 'think', name: '생각하는 모델' }, { id: 'small', name: '출력 한도 4096' }, { id: 'broken', name: '고장난 프로필' },
+  const PROFILES = [{ id: 'cheap', name: '연결된 프로필', model: 'gemini-3.8-flash' }, { id: 'think', name: '생각하는 모델', model: 'gpt-5.6-sol' }, { id: 'small', name: '출력 한도 4096' }, { id: 'broken', name: '고장난 프로필' },
     { id: 'cut', name: '늘 끊기는 프로필' }, { id: 'deep', name: '길게 생각하는 프로필' }];
   const ctxObj = {
     chat,
     get chatMetadata() { return CHATS[current].meta; },
     saveMetadataDebounced() { st.metaSaves++; }, saveMetadata: async () => { st.metaSaves++; },
-    extensionSettings: { disabledExtensions: [] }, saveSettingsDebounced() {}, saveChatDebounced() {}, saveChat: async () => {},
+    // sessionStorage의 __presetExt에 JSON을 넣고 새로고침하면, 그 설정이 저장돼 있던 것처럼 시작한다(업데이트 직후 상태 재현용)
+    extensionSettings: Object.assign({ disabledExtensions: [] }, (() => { try { return JSON.parse(sessionStorage.getItem('__presetExt') || '{}'); } catch { return {}; } })()),
+    saveSettingsDebounced() {}, saveChatDebounced() {}, saveChat: async () => {},
     getCurrentChatId: () => current,
     mainApi: 'openai', onlineStatus: 'Valid', getChatCompletionModel: () => '본모델-pro',
     eventSource: { on(t, f) { (handlers[t] = handlers[t] || []).push(f); }, emit },

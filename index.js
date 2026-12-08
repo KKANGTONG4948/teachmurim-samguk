@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.7';
+  const VERSION = '1.8.1-sam.8';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -676,7 +676,7 @@
   const profileModel = id => { const p = profiles().find(x => x.id === id); return p ? String(p.model || '').trim() : ''; };
   // 정밀 프로필(책략 분석·작중 형세도용). 따로 정한 적이 없으면 기본 프로필을 그대로 쓴다
   // 업데이트한 사용자는 지금 쓰던 프로필을 정밀 칸의 처음 값으로 받는다. 그 뒤로는 두 칸을 따로 정한다
-  if (CFG.PROFILE_HI === undefined || CFG.PROFILE_HI === null) CFG.PROFILE_HI = CFG.PROFILE || '';
+  if (CFG.PROFILE_HI === undefined || CFG.PROFILE_HI === null) { CFG.PROFILE_HI = CFG.PROFILE || ''; saveCfg(); }
   const hiProfile = () => CFG.PROFILE_HI || '';
   const connLabel = (id = CFG.PROFILE) => (id
     ? `연결 프로필 ‘${profileName(id) || '찾을 수 없음'}’${profileModel(id) ? ` (모델 ${profileModel(id)})` : ''}`
@@ -956,7 +956,7 @@
         if (e.target.closest('.tm-askchg')) { listEl.hidden = false; e.target.closest('.tm-askchg').remove(); return; }
         if (e.target.closest('.tm-askgo') && pick != null) {
           if (!listEl.hidden && keep.checked) {
-            if (hi) CFG.PROFILE_HI = pick || ''; else CFG.PROFILE = pick || '';
+            if (hi) { CFG.PROFILE_HI = pick || ''; CFG.HI_SET = true; } else CFG.PROFILE = pick || '';
             if (!pick) CFG.MAIN_OK = true;
             saveCfg(); onMaxTokens(); onProfileSaved();
           }
@@ -1692,6 +1692,8 @@
       return '';
     } else {
       // 자동 분석도 실제로 보내기 전에 확인을 받는다. 취소하면 아무것도 보내지 않는다
+      // 다른 확인창이 떠 있으면(독자가 고르는 중) 그 창을 닫지 않고 이번 자동 분석은 건너뛴다
+      if (askOpen) return '';
       conn = await ensureConn({ title: '새 용어 자동 분석', what: `새로 온 메시지 #${id}의 글(최대 3,000자)을 보내 사전에 없는 용어를 찾습니다. 요청은 한 번이에요. 매번 묻는 것이 번거로우면 설정 › 모델에서 ‘새 용어 자동 분석’을 꺼 주세요.` });
       if (!conn.ok) return '';
       if (busy) { queuedId = id; return ''; }
@@ -1863,7 +1865,7 @@
         </div>
         <div class="wx-lab">자동 분석</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. 답변이 올 때마다 확인창이 뜨고, ‘요청’을 눌러야 보냅니다. API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 꺼 둬도 <b class="wx-hanzi">俠</b> 버튼의 <b>새 용어 찾기</b>로 원하는 메시지만 분석할 수 있어요.</p>
       </section>
@@ -1973,11 +1975,11 @@
       [{ id: '', name: '프로필 없음 — 현재 채팅 연결(본 모델) 사용' }, ...ps.map(p => ({ id: p.id, name: (p.name || p.id) + (p.model ? ` (${p.model})` : '') }))].forEach(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.name; hiSel.append(e); });
       const ok = !cur || ps.some(p => p.id === cur);
       hiSel.value = ok ? cur : '';
-      hiMsg.textContent = ok ? `지금 정밀 프로필: ${connLabel(cur)}. 따로 고르지 않으면 기본 프로필과 같아요.` : '저장된 정밀 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니 다시 골라 주세요.';
+      hiMsg.textContent = ok ? `지금 정밀 프로필: ${connLabel(cur)}. 처음에는 기본 프로필과 같은 값으로 시작하고, 여기서 바꾸면 그 뒤로는 따로 정해집니다.` : '저장된 정밀 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니 다시 골라 주세요.';
     };
     fillHi();
     hiSel.onfocus = () => { const v = hiSel.value; fillHi(); if ([...hiSel.options].some(o => o.value === v)) hiSel.value = v; };
-    hiSel.onchange = () => { CFG.PROFILE_HI = hiSel.value; saveCfg(); hiMsg.textContent = `정밀 프로필로 저장했습니다: ${connLabel(hiSel.value)}. 모델은 부르지 않았어요.`; hiMsg.dataset.state = 'ok'; };
+    hiSel.onchange = () => { CFG.PROFILE_HI = hiSel.value; CFG.HI_SET = true; saveCfg(); hiMsg.textContent = `정밀 프로필로 저장했습니다: ${connLabel(hiSel.value)}. 모델은 부르지 않았어요.`; hiMsg.dataset.state = 'ok'; };
     q('wx_test_hi').onclick = async () => {
       const profile = hiSel.value, label = hiSel.selectedOptions[0].textContent;
       const okGo = await ensureConn({ fixed: profile, title: '정밀 프로필 테스트', what: '‘OK라고 답하라’는 짧은 글만 보내 응답이 오는지 확인합니다. 채팅 내용은 보내지 않아요. 요청은 한 번이에요.', go: '확인' });
@@ -2018,6 +2020,8 @@
         }
         if (saveSelection) {
           CFG.PROFILE = profile;
+          // 정밀 칸을 따로 정한 적이 없고 비어 있으면, 처음 연결한 프로필을 정밀 칸의 처음 값으로도 둔다
+          if (!CFG.HI_SET && !CFG.PROFILE_HI) CFG.PROFILE_HI = profile;
           saveCfg();
           fillHi();
         }

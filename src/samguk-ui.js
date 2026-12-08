@@ -453,6 +453,9 @@ export function initSamguk(api, D, M, pack, lex) {
       memo.set(m.k, m.val);
       // 이 탭에도 같은 메시지가 열려 있으면 화면의 메시지에 적어 둔다(저장은 답을 받은 탭이 한다)
       try { const msg = chatIdNow() === m.chatId ? (ctx().chat || [])[m.id] : null; if (msg && (msg.swipe_id ?? 0) === m.swipe && D.hash53(msg.mes) === m.h) { msg.extra = msg.extra || {}; (msg.extra.tm_samguk = msg.extra.tm_samguk || {})[m.key] = m.val; } } catch {}
+    } else if (m.type === 'gone' && m.k) {
+      const list = waiters.get(m.k) || []; waiters.delete(m.k);
+      list.forEach(w => w.self && w.self());
     } else if ((m.type === 'done' || m.type === 'fail') && m.k) {
       const list = waiters.get(m.k) || []; waiters.delete(m.k);
       list.forEach(w => (m.type === 'done' ? w.ok(m.res) : w.no(new Error(m.msg || '다른 탭의 요청이 실패했습니다'))));
@@ -511,32 +514,38 @@ export function initSamguk(api, D, M, pack, lex) {
   const fkey = (b, key) => (b ? mkey(b, key) : '\u0001' + key);
   const flyingOf = (b, key) => flying.get(fkey(b, key)) || null;
   const LOCK = 'tm_samguk_lock:', LOCK_MS = 180000;
+  const mine = new Set(); // 이 탭이 보내고 있는 요청의 열쇠
+  // 이 탭을 닫거나 새로고침하면, 이 탭의 답을 기다리던 다른 탭이 곧바로 직접 보내게 한다
+  window.addEventListener('pagehide', () => { for (const kk of mine) { try { localStorage.removeItem(LOCK + D.hash53(kk)); if (chan) chan.postMessage({ type: 'gone', k: kk }); } catch {} } });
   const lockOf = k => { try { const o = JSON.parse(localStorage.getItem(LOCK + D.hash53(k)) || 'null'); return o && Date.now() - o.t < LOCK_MS ? o : null; } catch { return null; } };
   function fly(b, key, conn, run) {
-    const k = fkey(b, key), job = { conn, p: null }, lk = LOCK + D.hash53(k);
+    // 탭끼리 나누는 열쇠에는 연결 프로필도 넣는다(다른 프로필로 승인한 요청은 따로 보낸다)
+    const k = fkey(b, key), kk = k + '\u0001' + ((conn && conn.profile) || ''), job = { conn, p: null }, lk = LOCK + D.hash53(kk);
     const own = async () => {
       try {
         const res = await run();
-        try { if (chan) chan.postMessage({ type: 'done', k, res }); } catch {}
+        try { if (chan) chan.postMessage({ type: 'done', k: kk, res }); } catch {}
         return res;
-      } catch (err) { try { if (chan) chan.postMessage({ type: 'fail', k, msg: String((err && err.message) || err) }); } catch {} throw err; }
-      finally { try { const o = lockOf(k); if (!o || o.tab === TAB) localStorage.removeItem(lk); } catch {} }
+      } catch (err) { try { if (chan) chan.postMessage({ type: 'fail', k: kk, msg: String((err && err.message) || err) }); } catch {} throw err; }
+      finally { mine.delete(kk); try { const o = lockOf(kk); if (!o || o.tab === TAB) localStorage.removeItem(lk); } catch {} }
     };
     job.p = (async () => {
       if (!chan || !b) return run();
-      let other = lockOf(k);
+      let other = lockOf(kk);
       if (!other || other.tab === TAB) {
-        try { localStorage.setItem(lk, JSON.stringify({ tab: TAB, t: Date.now() })); } catch { return run(); }
+        try { localStorage.setItem(lk, JSON.stringify({ tab: TAB, t: Date.now() })); mine.add(kk); } catch { return run(); }
         // 두 탭이 거의 동시에 승인한 경우: 잠깐 뒤 다시 읽어, 나중에 적은 탭이 보내고 다른 탭은 기다린다
         await new Promise(r => setTimeout(r, 40 + Math.random() * 80));
-        other = lockOf(k);
+        other = lockOf(kk);
         if (!other || other.tab === TAB) return own();
+        mine.delete(kk);
       }
       return new Promise((ok, no) => {
         const w = { ok: v => { clearTimeout(t); ok(v); }, no: e => { clearTimeout(t); no(e); } };
-        (waiters.get(k) || waiters.set(k, []).get(k)).push(w);
+        w.self = () => { try { localStorage.removeItem(lk); } catch {} own().then(ok, no); };
+        (waiters.get(kk) || waiters.set(kk, []).get(kk)).push(w);
         // 그 탭이 닫혔거나 답이 오지 않으면 이 탭에서 보낸다
-        const t = setTimeout(() => { const l = waiters.get(k) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); try { localStorage.removeItem(lk); } catch {} own().then(ok, no); }, LOCK_MS);
+        const t = setTimeout(() => { const l = waiters.get(kk) || []; const i = l.indexOf(w); if (i >= 0) l.splice(i, 1); try { localStorage.removeItem(lk); } catch {} own().then(ok, no); }, LOCK_MS);
       });
     })();
     const done = () => { if (flying.get(k) === job) flying.delete(k); };
@@ -701,12 +710,13 @@ export function initSamguk(api, D, M, pack, lex) {
     const redo = () => paraphrase(src, box, true);
     // whole: 모델이 끝까지 보낸 답. 짧은 구절처럼 마침표 없이 끝나도 끊긴 것이 아니다.
     // 예전 판이 저장한 풀이(글자만 저장)는 끝까지 받았는지 알 수 없어, 그때만 끝 모양으로 가린다
-    const show = (out, whole) => {
-      box.innerHTML = paraHtml(out) + `<div class="tm-redo">${whole || endsClean(out) ? '' : '<span>예전에 받은 풀이가 문장 중간에서 끊겨 있어요.</span> '}<button type="button" class="tm-link">다시 풀이</button></div>`;
+    const show = (out, whole, note = '') => {
+      box.innerHTML = paraHtml(out) + note + `<div class="tm-redo">${whole || endsClean(out) ? '' : '<span>예전에 받은 풀이가 문장 중간에서 끊겨 있어요.</span> '}<button type="button" class="tm-link">다시 풀이</button></div>`;
       box.querySelector('.tm-redo button').onclick = redo;
     };
     const hit = !force && paraHit(b, src.ko, src.orig);
-    if (hit) { if (typeof hit === 'string') show(hit, false); else show(hit.x, true); return; }
+    // 저장한 풀이를 받은 프로필이 지금 기본 프로필과 다르면 함께 알린다(conn은 sam.7부터 저장)
+    if (hit) { if (typeof hit === 'string') show(hit, false); else show(hit.x, true, staleConn(hit, false)); return; }
     // 같은 풀이 요청이 이미 가고 있으면 새로 보내지 않고 그 답을 기다린다
     let job = flyingOf(b, key);
     if (!job) {
@@ -716,7 +726,7 @@ export function initSamguk(api, D, M, pack, lex) {
         const r = await callModel(SYS_READ, paraPrompt(src), 4000, c, 'low');
         // 문장 중간에서 끊긴 답은 온전한 풀이로 저장하지 않는다
         const cut = !r.done && !endsClean(r.text);
-        if (!cut) cacheSet(b, key, { x: r.text, done: 1 });
+        if (!cut) cacheSet(b, key, { x: r.text, done: 1, conn: connName(c) });
         return { text: r.text, cut };
       });
     }
@@ -764,31 +774,41 @@ export function initSamguk(api, D, M, pack, lex) {
     const wordsOf = t => String(t || '').match(/[가-힣]{2,}|[㐀-鿿]{2,}/g) || [];
     const packSrcs = pol ? arr(pol.versions).flatMap(v => arr(v.sources)).filter(x => x && x.title).map(x => {
       let path = ''; try { path = decodeURIComponent(String(x.url || '').split('/wiki/')[1] || ''); } catch {}
-      const ko = String(x.title).split(/\s+/), hz = path.split('/');
+      const ko = String(x.title).replace(/[『』《》〈〉「」]/g, '').split(/\s+/), hz = path.split('/');
       const strip = t => String(t || '').replace(/第?\s*[0-9０-９一二三四五六七八九十百]+\s*[篇卷回章]|卷\s*[0-9]+|제?\s*\d+\s*[편권회장]|권\s*\d+|[篇편]$/g, '').trim();
       const num = (String(x.title).match(/\d+/) || path.match(/\d+/) || [''])[0];
-      return { bookKo: ko[0], bookHan: D.simp(hz[0] || ''), chKo: strip(ko.slice(1).join(' ')).replace(/\s+/g, ''), chHan: D.simp(strip(hz.slice(1).join(''))), num };
+      // han: 자료에 적어 둔 한자 책·편 이름(史記 貨殖列傳). 없으면 주소에서 읽는다
+      const hn = String(x.han || '').split(/\s+/).filter(Boolean);
+      const chKo = strip(ko.slice(1).join(' ')).replace(/\s+/g, '').split(/[,(]/)[0];
+      return hn.length
+        ? { bookKo: ko[0], bookHan: D.simp(hn[0]), chKo, chHan: D.simp(hn.slice(1).join('')), num, bookS: String(x.hanS || '').split(' ')[0], chS: String(x.hanS || '').split(' ').slice(1).join('') }
+        : { bookKo: ko[0], bookHan: D.simp(hz[0] || ''), chKo, chHan: D.simp(strip(hz.slice(1).join(''))), num };
     }) : [];
+    // 第七十二篇 · 卷一百二十九 · 第三十回처럼 한자 숫자로 적은 권·편·회 번호
+    const hanNum = s => { const v = { 零: 0, 〇: 0, 一: 1, 二: 2, 两: 2, 兩: 2, 三: 3, 四: 4, 五: 5, 六: 6, 七: 7, 八: 8, 九: 9 }; let n = 0, cur = 0; for (const ch of s) { if (ch in v) cur = v[ch]; else if (ch === '十') { n += (cur || 1) * 10; cur = 0; } else if (ch === '百') { n += (cur || 1) * 100; cur = 0; } } return n + cur; };
     const srcMatch = text => {
-      const t = String(text || '').replace(/\s+/g, ''), z = D.simp(t);
+      const t = String(text || '').replace(/[\s『』《》〈〉「」·・]+/g, ''), z = D.simp(t);
       return packSrcs.some(p => {
-        if (!((p.bookKo && t.includes(p.bookKo)) || (p.bookHan && z.includes(p.bookHan)))) return false;
+        // 『삼국지』 자료에 『삼국지연의』 출전을 대지 않는다
+        const koHit = p.bookKo && t.includes(p.bookKo) && !t.includes(p.bookKo + '연의');
+        // hanS: 자료에 적어 둔 간체 표기(史记 货殖列传). 모델이 간체로 출전을 적는 경우
+        if (!(koHit || (p.bookHan && z.includes(p.bookHan)) || (p.bookS && t.includes(p.bookS)))) return false;
         if (!p.chKo && !p.chHan && !p.num) return true;
-        const nums = (t.match(/\d+/g) || []).map(Number);
+        const nums = [...(t.match(/\d+/g) || []).map(Number), ...(z.match(/[第卷][零〇一二两兩三四五六七八九十百]+/g) || []).map(m => hanNum(m.slice(1)))];
         // 편·권 번호를 적었는데 자료와 다르면 다른 대목이다
         if (p.num && nums.length && !nums.includes(Number(p.num))) return false;
-        return (p.chKo && t.includes(p.chKo)) || (p.chHan && z.includes(p.chHan)) || (p.num && nums.includes(Number(p.num)));
+        return (p.chS && t.includes(p.chS)) || (p.chKo && t.includes(p.chKo)) || (p.chHan && z.includes(p.chHan)) || (p.num && nums.includes(Number(p.num)));
       });
     };
     const stem = w => (/[가-힣]/.test(w) && w.length > 2 ? w.replace(/(?:에서|으로|에게|과의|와의|[은는이가을를의와과도로에])$/, '') : w);
-    const inPack = w => packText.includes(w) || packText.includes(stem(w)) || D.simp(packText).includes(D.simp(w));
+    const packAll = pol ? packText + ' ' + JSON.stringify(pol) : '';
+    const inPack = w => packAll.includes(w) || packAll.includes(stem(w)) || D.simp(packAll).includes(D.simp(w));
     const fromPack = x => {
       if (!pol || !/자료/.test(x.from || '') || !srcMatch(x.source)) return false;
       const tw = wordsOf(x.title);
       if (!tw.length || tw.filter(inPack).length < Math.max(1, Math.ceil(tw.length * 0.6))) return false;
       // 자료에 없는 수치(병력·연도·금액)가 들어 있으면 검증된 기록으로 표시하지 않는다
       const body = Object.entries(x).filter(([k]) => k !== 'source' && k !== 'from').map(([, v]) => (typeof v === 'string' ? v : '')).join(' ');
-      const packAll = packText + ' ' + JSON.stringify(pol);
       return !(body.match(/\d{2,}/g) || []).some(n => !packAll.includes(n));
     };
     let h = '';
@@ -843,7 +863,7 @@ export function initSamguk(api, D, M, pack, lex) {
         what: `${rangeText(range)}의 원문과 고른 방안을 보냅니다.${pol ? ` 내장 자료 ‘${pol.title}’의 기록도 함께 보냅니다.` : ''} 내용·목표·대가·전례·단계를 정리합니다. 요청은 한 번이에요.`,
         go: '분석',
       });
-      if (!c.ok && box.querySelector('.tm-ana, [data-redo]')) { cancelled(box, again, true); return; }
+      if (!c.ok && box.querySelector('.tm-ana, .tm-acts [data-redo]')) { cancelled(box, again, true); return; }
       if (!c.ok) {
         box.innerHTML = '<div class="tm-note">분석을 취소했어요. 모델을 부르지 않았습니다. <button type="button" class="tm-link" data-redo="1">다시 묻기</button></div>';
         box.querySelector('[data-redo]').onclick = () => analyzePlan(target, box, opt);
@@ -978,7 +998,7 @@ export function initSamguk(api, D, M, pack, lex) {
     let job = flyingOf(b, key);
     if (!job) {
       const c = await api.ensureConn({ title: '추가 해설', what: `${rangeText(meta)}의 원문 전체를 보내 인물별 해설과 질문·답을 받습니다. 요청은 한 번이에요.` });
-      if (!c.ok) { cancelled(box, again, !!box.querySelector('[data-redo]')); return; }
+      if (!c.ok) { cancelled(box, again, !!box.querySelector('[data-act="recomm"]')); return; }
       job = flyingOf(b, key) || fly(b, key, c, () => ask(c));
     }
     const conn = job.conn, mine = claim(box);
