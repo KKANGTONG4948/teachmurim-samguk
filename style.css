@@ -701,3 +701,38 @@ body.wx-theme-light #tm-panel .tm-px:hover{background:rgba(0,0,0,.06)}
 .tm-hint{display:block;margin-top:6px;font-size:.8em;opacity:.72}
 #tm-ask .tm-asksr{flex-wrap:wrap}
 #tm-ask .tm-asksr small{max-width:100%}
+
+/* 작중 형세도(원문 기반 갱신): 기록 한 줄의 단추, 직접 고치기, 자동 갱신, 정사·연의 참고 */
+#tm-atlas .maybe .ev .acts{flex:none;display:flex;flex-direction:column;gap:4px}
+#tm-atlas .maybe .ev .acts .tm-btn{min-height:30px;padding:4px 9px;white-space:nowrap}
+#tm-atlas .stale small.warn{color:#ffcf9c;opacity:1}
+#tm-atlas .fkinds{display:flex;flex-wrap:wrap;gap:5px;padding:4px 0 2px}
+#tm-atlas .fkinds button{min-height:36px;margin:0;padding:5px 11px;border:1px solid #596354;border-radius:99px;background:#161d18;color:#f1ead7;font:inherit;font-size:13px;cursor:pointer;touch-action:manipulation}
+#tm-atlas .fkinds button[aria-pressed=true]{border-color:#e5ce8c;background:#2a3326;box-shadow:inset 0 0 0 1px #e5ce8c;font-weight:700}
+#tm-atlas .fkinds .tm-btn{flex:none;margin-left:auto;border-radius:8px;font-size:12px}
+#tm-atlas details.fixadd .fa.hues{gap:7px}
+#tm-atlas details.fixadd .fa.hues button[data-hue]{flex:none;width:32px;height:32px;margin:0;padding:0;border:2px solid rgba(241,234,215,.35);border-radius:8px;cursor:pointer;touch-action:manipulation}
+#tm-atlas details.fixadd .fa.hues button[data-hue][aria-pressed=true]{border-color:#fff0b8;box-shadow:0 0 0 2px #fff0b8}
+#tm-atlas details.fixadd .fa.hues .tm-btn{flex:none;margin-left:auto;padding:7px 14px;font-size:13px}
+#tm-atlas details.fixadd .fa .tm-btn{flex:none}
+#tm-atlas details.fixadd .fa select{flex:none;width:auto;height:38px;margin:0;padding:0 8px;border:1px solid #4a4d3c;border-radius:8px;background:#0f1410;color:#f1ead7;font-size:14px}
+#tm-atlas .land-tools{display:flex;flex-wrap:wrap;gap:6px;padding:0 0 8px}
+#tm-atlas .land-tools .tm-btn{flex:0 1 auto;font-size:13px}
+#tm-atlas details.facnew{padding:6px 0;border-top:1px dashed #4a4d3c}
+#tm-atlas .tm-logtools{margin:0 16px 10px;padding:10px 12px;border:1px solid #3a4038;border-radius:12px;font-size:13px;color:#cfc7b1}
+#tm-atlas .tm-logtools .auto{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#tm-atlas .tm-logtools .auto label{display:inline-flex;align-items:center;gap:7px;min-height:38px;margin:0;font-weight:700;color:#f1ead7;cursor:pointer}
+#tm-atlas .tm-logtools .auto input{width:18px;height:18px;margin:0}
+#tm-atlas .tm-logtools .auto select{width:auto;height:38px;margin:0;padding:0 8px;border:1px solid #4a4d3c;border-radius:8px;background:#0f1410;color:#f1ead7;font-size:14px}
+#tm-atlas .tm-logtools .tm-acts{margin-top:8px}
+#tm-atlas .tm-logtools .tm-btn{flex:0 1 auto;font-size:13px}
+#tm-atlas .tm-ref .refsel{display:flex;align-items:center;gap:8px;margin-top:10px;font-size:13px;color:#cfc7b1}
+#tm-atlas .tm-ref .refsel select{flex:1;min-width:0;height:40px;margin:0;padding:0 8px;border:1px solid #4a4d3c;border-radius:8px;background:#0f1410;color:#f1ead7;font-size:15px}
+#tm-atlas .tm-ref .refcols{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:6px}
+#tm-atlas .tm-ref .col{min-width:0}
+#tm-atlas .tm-ref .col>b{display:block;margin-top:8px;padding-bottom:4px;border-bottom:1px solid #4a4d3c;color:#f1e2b0}
+#tm-atlas .tm-ref li{font-size:13.5px;word-break:keep-all;overflow-wrap:anywhere}
+#tm-atlas .tm-ref li.na{color:#8f8a78}
+#tm-ask .tm-asknote{margin:10px 0 0;padding:0 0 0 18px;font-size:.88em;color:#d9c9a0}
+#tm-ask .tm-asknote li{margin:2px 0}
+body.wx-theme-light #tm-ask .tm-asknote{color:#6b5320}
