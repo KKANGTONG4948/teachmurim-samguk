@@ -1208,7 +1208,7 @@ export function initSamguk(api, D, M, pack, lex) {
   at.innerHTML = '<div class="tm-at"></div>';
   const atBox = at.firstChild;
   // latest: 가장 최근 답변까지를 기준으로 보는가(참) / 예전 메시지 하나의 시점을 보는가(거짓)
-  const S = { open: false, mode: 'history', T: null, area: null, mesId: 0, latest: true, manual: false, edit: false, clue: null, logErr: null, pop: null, status: '', readErr: '', pushed: false };
+  const S = { open: false, mode: 'history', T: null, area: null, mesId: 0, latest: true, manual: false, edit: false, clue: null, logErr: null, tabNote: '', pop: null, status: '', readErr: '', pushed: false };
   // colorPoint: 열려 있는 ‘지배 세력 고치기’ 칸. landTarget: 그 칸에서 고른 곳(주 전체·성). 지역을 옮기면 비운다
   let colorPoint = null, lastAreaTap = null, landTarget = null;
   const emptyT = () => ({ year: null, month: null, day: null, season: null, eraKo: '', anchor: null, here: null, seat: '', src: '' });
@@ -1367,9 +1367,15 @@ export function initSamguk(api, D, M, pack, lex) {
           // skipRead: 같은 시점에서 다시 읽으면 갈아 끼울 줄(지난번 그 시점에서 읽고 적은 것)은 없는 셈 친다
           if (src === 'model' && (!key || (skipRead && raw.read === skipRead))) continue;
           const i = indexOf(raw);
+          const talk = src === 'model' && !raw.memo;
+          // 예전 판이 같은 메시지의 같은 변화를 두 줄로 적어 둔 것은 한 줄로 본다(지우면 함께 지운다)
+          const twin = talk && raw.anchor ? out.find(r => r.src === 'model' && !r.memo && r.raw.anchor === raw.anchor && r.key === key) : null;
+          if (twin) { twin.dups.push(raw); continue; }
           // gone: 대화에서 인용한 줄인데 그 메시지의 지금 본문에 인용이 없다(읽은 뒤 본문이 고쳐졌다)
-          out.push({ tid, info, src, raw, i, key, clear: !key, memo: !!raw.memo, held: !!raw.held, t: Number(raw.t) || 0,
-            gone: src === 'model' && !raw.memo && i >= 0 && !quoteInMessage(raw.quote, chat[i]) });
+          // moved: 인용은 남아 있지만 인용이 든 문단이 읽을 때와 다르다(‘…는 헛소문이다’가 덧붙었을 수 있다). 다시 확인하기 전에는 쓰지 않는다
+          const spot = talk && i >= 0 ? quoteSpot(raw.quote, chat[i]) : null;
+          out.push({ tid, info, src, raw, i, key, clear: !key, memo: !!raw.memo, held: !!raw.held, t: Number(raw.t) || 0, dups: [],
+            gone: talk && i >= 0 && !spot, moved: !!spot && !!raw.ctx && spot.ctx !== raw.ctx, pos: spot ? spot.pos : -1 });
         }
       };
       if (info) { add(box.territory?.[tid], 'manual'); add(box.events?.[tid], 'model'); }
@@ -1382,7 +1388,7 @@ export function initSamguk(api, D, M, pack, lex) {
       const info = LAND.get(tid), rows = [];
       if (!info || p < 0) return { info, row: null, manual: null, rows };
       for (const scope of landScopes(info)) {
-        const own = rowsOf(scope.tid).filter(r => r.i >= 0 && r.i <= p && !r.gone);
+        const own = rowsOf(scope.tid).filter(r => r.i >= 0 && r.i <= p && !r.gone && !r.moved);
         // ‘여기부터 바탕으로’: 그 범위에서 그때까지 쌓인 줄을 걷는다
         const cut = Math.max(-1, ...own.filter(r => r.clear).map(r => r.i));
         for (const r of own) if (!r.clear && r.i > cut) rows.push(r);
@@ -1394,11 +1400,13 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       const beats = r => !r.held && (!manual || (r.info.rank >= manual.info.rank && r.raw.after === true &&
         indexOf(r.raw.ref) >= manual.i && (r.memo || r.i > manual.i)));
+      // 같은 메시지에서 나온 두 변화는 본문에서 더 뒤에 적힌 쪽이 나중 일이다(언제 읽고 적었는지가 아니라 글의 순서를 따른다)
+      const newer = (r, e) => (!r.memo && r.pos !== e.pos ? r.pos > e.pos : r.t >= e.t);
       let event = null;
       for (const r of rows) {
         if (r.src !== 'model' || !beats(r)) continue;
         if (!event || r.i > event.i || (r.i === event.i && (r.info.rank > event.info.rank ||
-          (r.info.rank === event.info.rank && (event.memo && !r.memo || (event.memo === r.memo && r.t >= event.t)))))) event = r;
+          (r.info.rank === event.info.rank && (event.memo && !r.memo || (event.memo === r.memo && newer(r, event))))))) event = r;
       }
       return { info, row: event || manual, manual, rows };
     }
@@ -1456,7 +1464,8 @@ export function initSamguk(api, D, M, pack, lex) {
     if (!point || row.i > point.mesId) return false; // 보고 있는 시점보다 뒤의 기록은 여기서 지우지 않는다
     return landEdit(point, box => {
       const rows = landList(box, name, row.tid);
-      return rows.includes(row.raw) ? landPut(box, name, row.tid, rows.filter(x => x !== row.raw)) : null;
+      const gone = new Set([row.raw, ...(row.dups || [])]);
+      return rows.includes(row.raw) ? landPut(box, name, row.tid, rows.filter(x => !gone.has(x))) : null;
     });
   }
 
@@ -1502,10 +1511,12 @@ export function initSamguk(api, D, M, pack, lex) {
       const choice = view.control.choiceFor(x.ruler);
       if (!choice) continue;
       const memo = x.messageId == null || !x.anchor;
-      // 답을 기다리는 사이 그 메시지가 고쳐지거나 지워져 인용이 남아 있지 않으면 적지 않는다
+      // 답을 기다리는 사이 그 메시지가 고쳐지거나 지워졌으면 적지 않는다. 인용 문자열이 남아 있어도 모델이 읽은 글과 지금 글이 다르면
+      // (본문이 뒤집혔을 수 있다) 그 판정을 확정하지 않는다
       const at = memo ? entry.upto : indices.get(x.anchor);
-      if (!memo && (at == null || at < 0 || !quoteInMessage(x.quote, chat[at]))) {
-        lost.push(`${x.place || info.name}: ${x.ruler} 지배 — 읽는 사이 원문이 바뀌어 근거 구절이 남아 있지 않음`);
+      const spot = memo || at == null || at < 0 ? null : quoteSpot(x.quote, chat[at]);
+      if (!memo && (!spot || (x.msig && D.hash53(chat[at].mes) !== x.msig))) {
+        lost.push(`${x.place || info.name}: ${x.ruler} 지배 — 읽는 사이 그 메시지가 바뀌어 반영하지 않음(다시 읽으면 지금 내용으로 가립니다)`);
         continue;
       }
       // 모델에게 알려 준 상태 가운데 이 거점을 덮는 가장 좁은 것(하비라면 하비 → 하비국 → 서주)
@@ -1518,15 +1529,20 @@ export function initSamguk(api, D, M, pack, lex) {
       const ref = was ? { mesId: was.mesId, anchor: was.anchor } : null;
       const refAt = ref ? st.indexOf(ref) : -1;
       // 반영하지 않는 것: ① 줄거리 기억의 일인데 모델이 앞선 일이라 했거나, 이미 정해진 상태가 있는데 그 뒤의 일이라고 확인하지 못함
-      //                  ② 대화의 일인데 모델이 앞선 일(옛일을 다시 말한 것)이라 함. 다만 알려 준 상태보다 앞의 메시지에 적힌 일은 그 메시지 시점의 기록으로 남긴다
-      const held = memo ? after === false || (!!now && after !== true) : after === false && !(ref && refAt >= at);
+      //                  ② 대화의 일인데 모델이 앞선 일(옛일을 다시 말한 것)이라 함. 다만 알려 준 상태보다 ‘앞의 메시지’에 적힌 일은 그 메시지 시점의 기록으로 남긴다
+      //                     (같은 메시지에 옛일과 새 일이 함께 적혀 있으면 옛일은 반영하지 않는다)
+      const held = memo ? after === false || (!!now && after !== true) : after === false && !(ref && refAt > at);
       const rows = events[x.tid] ||= [];
       const q = qNorm(x.quote);
       // 같은 사건을 다시 읽은 것(대화: 같은 메시지에서 같은 세력, 줄거리 기억: 같은 구절에서 같은 세력)이면 줄을 늘리지 않는다.
       // 새로 확인된 선후만 그 줄에 적고, 옛 인용이 본문에서 사라졌으면 인용을 새것으로 바꾼다
       const same = rows.find(r => r && r.key === choice.key && (memo ? !!r.memo && qNorm(r.quote) === q : !r.memo && r.anchor === x.anchor));
       if (same) {
-        if (!memo && !quoteInMessage(same.quote, chat[at])) { same.quote = x.quote; same.at = x.at || ''; }
+        if (!memo) {
+          // 옛 인용이 본문에서 사라졌거나 인용이 든 문단이 바뀌었으면, 방금 지금 본문에서 확인된 인용으로 바꾼다
+          const old = quoteSpot(same.quote, chat[at]);
+          if (!old || (same.ctx && old.ctx !== same.ctx)) { same.quote = x.quote; same.at = x.at || ''; same.ctx = spot.ctx; }
+        }
         if (after !== null) {
           same.after = after;
           if (ref) same.ref = ref; else delete same.ref;
@@ -1536,7 +1552,7 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       const row = { mesId: at, anchor: memo ? read : x.anchor, key: choice.key, name: choice.name, hue: choice.hue,
         ruler: x.ruler, quote: x.quote, at: x.at || '', read, conn: entry.conn || '', t: Date.now(), after };
-      if (memo) row.memo = true;
+      if (memo) row.memo = true; else row.ctx = spot.ctx; // ctx: 인용이 든 문단의 서명. 그 문단이 바뀌면 이 줄은 다시 확인할 때까지 쓰지 않는다
       if (ref) row.ref = ref;
       if (held) row.held = true;
       rows.push(row);
@@ -1568,7 +1584,7 @@ export function initSamguk(api, D, M, pack, lex) {
   // 한국어 글에서 이름을 셀 때는 흔한 낱말과 겹치는 이름(장수·정보·이유…)을 뺀다
   const KO_AMBIG = new Set(['장수', '정보', '이전', '이유', '장보', '장제', '진공', '조인', '서서', '전위', '장량', '이통', '마충', '오의', '오반', '장익', '왕기', '문앙', '공명', '주유', '장비', '조진', '조표', '고람', '유기', '유선', '유우', '정욱', '성도', '한수', '이각']);
   const KO_NAMES = atlas ? [...new Set([...personKeys, ...map.overview.areas.map(a => a.id.replace(/\(.*\)/, '')), ...map.cities.map(c => c.name)])].filter(n => n.length >= 2 && !KO_AMBIG.has(n)) : [];
-  const REL_RE = /귀순|투항|항복|휘하|섬기|합류|배반|배신|떠나|떠났|점령|함락|차지|빼앗|주둔|임명|책사|동맹|맹약|사망|전사|降|投奔|[归歸][顺順附降]|效力|麾下|[帐帳]下|占[领領据據了]|[夺奪]|陷落|失守|[驻駐]|拜[为為]|[结結]盟|[战戰]死|身亡|surrender|defect|join|serv|sworn|allegian|pledg|captur|seiz|occup|garrison|appoint|advis|alli|kill|died|dead|death|depart|fled|flee|rescu|loyal/i;
+  const REL_RE = /귀순|투항|항복|휘하|섬기|합류|배반|배신|떠나|떠났|점령|함락|차지|빼앗|주둔|임명|책사|동맹|맹약|사망|전사|降|投奔|[归歸][顺順附降]|效力|麾下|[帐帳]下|占[领領据據了]|[夺奪]|陷落|失守|攻[克破陷下取占]|[克收光][复復]|拿下|接管|平定|易主|入主|[归歸][于於从從属屬]|投[归歸靠奔]|依附|[来來]投|往投|수복|탈환|공략|장악|접수|평정|귀부|의탁|귀속|[驻駐]|拜[为為]|[结結]盟|[战戰]死|身亡|surrender|defect|join|serv|sworn|allegian|pledg|captur|seiz|occup|garrison|appoint|advis|alli|kill|died|dead|death|depart|fled|flee|rescu|loyal/i;
   const SOFT_HEAD = /personality|voice|appearance|speech|style|성격|말투|외모|性格|语气|語氣|外貌|口吻/i;
   const HAS_HAN = /[㐀-鿿]/;
   function storyHits(text) {
@@ -1579,8 +1595,9 @@ export function initSamguk(api, D, M, pack, lex) {
   }
   /** 글 덩어리 하나에서 삼국지 인물·지명이 나오는 문단만 추린다 → { rows:[{text, score}], names:Set }.
    *  이름이 드문드문 나오는 글(규칙·설정·예시)은 줄거리 기억이 아니라고 보고 통째로 뺀다.
-   *  줄거리 기억으로 보는 글: 삼국지 이름이 셋 이상 나오거나, 한 문단이 두 이름 사이에 벌어진 일을 말한다
-   *  (‘조조군이 하비성을 점령했다’처럼 사람 하나와 땅 하나뿐인 짧은 요약도 지배가 바뀐 일이다) */
+   *  줄거리 기억으로 보는 글: 삼국지 이름이 셋 이상 나오거나, 한 문단에 이름이 둘 나오거나, 이름 하나와 사건을 가리키는 말이 함께 나온다.
+   *  (‘조조군이 하비성을 점령했다’처럼 사람 하나와 땅 하나뿐인 짧은 요약도 지배가 바뀐 일이다.
+   *   두 이름이 나오면 사건을 가리키는 말이 목록(REL_RE)에 있는지는 따지지 않는다: ‘攻克’·‘归于’처럼 목록에 없는 말로 적힌 일도 모델이 읽을 수 있어야 한다) */
   function storyParas(text) {
     const rows = [], names = new Set();
     let head = '', soft = false, total = 0, kept = 0, told = false;
@@ -1594,7 +1611,7 @@ export function initSamguk(api, D, M, pack, lex) {
       hit.forEach(n => names.add(n));
       kept += line.length;
       const rel = REL_RE.test(line);
-      if (rel && hit.size >= 2 && !soft) told = true;
+      if (!soft && (hit.size >= 2 || rel)) told = true;
       rows.push({ text: (head ? head + '\n' : '') + line, score: Math.max(0, hit.size + (rel ? 2 : 0) - (soft ? 2 : 0)) });
       head = '';
     }
@@ -1640,7 +1657,8 @@ export function initSamguk(api, D, M, pack, lex) {
     const rowOf = (i, full) => `〈#${i} ${who(i)}〉\n${full ? tidy(chat[i].mes) : (D.splitMessage(chat[i].mes).body || tidy(chat[i].mes))}`;
     const segs = [];
     const seg = (label, text, messageId = null) => {
-      segs.push({ label, sq: squash(text), messageId, anchor: messageId == null ? null : controlAnchor(chat[messageId]) });
+      // sig: 요청할 때 그 메시지의 본문 서명. 답이 왔을 때 본문이 그대로인지 가린다
+      segs.push({ label, sq: squash(text), messageId, anchor: messageId == null ? null : controlAnchor(chat[messageId]), sig: messageId == null ? null : D.hash53(chat[messageId].mes) });
       return text;
     };
     if (!S.latest) {
@@ -1834,20 +1852,33 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     return null;
   }
-  /** 그 구절이 메시지의 ‘지금’ 본문에 남아 있는지. 읽은 뒤 본문이 고쳐졌으면 옛 인용은 지배의 근거가 아니다. 모델은 부르지 않는다 */
+  /** 메시지에서 분석에 보내는 것과 같은 범위의 글(선택지·생각·그림처럼 본문 밖의 글은 뺀다). 인용은 이 범위에서만 확인한다:
+   *  본문에서 지운 문장이 선택지 안에만 남아 있다면 그것은 지배의 근거가 아니다 */
   const quoteHay = new WeakMap();
-  function quoteInMessage(quote, msg) {
-    if (!msg || typeof msg.mes !== 'string') return false;
-    const parts = quoteParts(quote);
-    if (!parts) return false;
+  function sourceTexts(msg) {
     let hay = quoteHay.get(msg);
     if (!hay || hay.mes !== msg.mes) {
       let body = '';
       try { body = D.splitMessage(msg.mes).body || ''; } catch {}
-      hay = { mes: msg.mes, texts: [...new Set([tidy(msg.mes), body, msg.mes].map(qNorm))] };
+      hay = { mes: msg.mes, texts: [...new Set([tidy(msg.mes), body].filter(Boolean))].map(text => ({ full: qNorm(text), lines: text.split(/\n+/).map(qNorm).filter(Boolean) })) };
       quoteHay.set(msg, hay);
     }
-    return hay.texts.some(text => partsAt(parts, text) >= 0);
+    return hay.texts;
+  }
+  /** 그 구절이 메시지의 ‘지금’ 본문에 남아 있으면 { pos: 본문에서의 자리, ctx: 인용이 든 문단의 서명 }, 없으면 null. 모델은 부르지 않는다.
+   *  읽은 뒤 본문이 고쳐져 인용이 사라졌으면 옛 인용은 지배의 근거가 아니다. 인용이 든 문단이 바뀌었으면(ctx가 다르면) 뜻이 뒤집혔을 수 있다 */
+  function quoteSpot(quote, msg) {
+    if (!msg || typeof msg.mes !== 'string') return null;
+    const parts = quoteParts(quote);
+    if (!parts) return null;
+    for (const text of sourceTexts(msg)) {
+      const pos = partsAt(parts, text.full);
+      if (pos < 0) continue;
+      let line = '';
+      for (const l of text.lines) if (partsAt(parts, l) >= 0) line = l;
+      return { pos, ctx: D.hash53(line || text.full) };
+    }
+    return null;
   }
   /** 모델이 적은 거점 이름을 지도의 한 곳으로 짚는다. 지도와 사전에 그대로 실린 이름만 받는다.
    *  받는 것: ‘양주(涼州)’처럼 지도 표제 그대로, 괄호 안에 곁들인 한자, ‘하비성’·‘下邳城’, ‘서주 하비’처럼 넓은 곳과 그 안의 한 곳을 나란히 적은 이름.
@@ -1865,15 +1896,21 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       return null;
     };
-    for (const name of new Set([text, inner, cleanNm(text)].filter(Boolean))) {
-      const locs = name.split(/\s+/).filter(Boolean).map(one);
-      if (!locs.length || locs.some(loc => !loc)) continue;
+    // big이 small을 품는 더 넓은 곳인가
+    const holds = (big, small) => LAND_RANK[big.lv] < LAND_RANK[small.lv] && small.areas.length === 1 && big.areas.includes(small.areas[0]) && (big.lv !== 'region' || big.region === small.region);
+    const pick = name => {
+      const locs = name ? name.split(/\s+/).filter(Boolean).map(one) : [];
+      if (!locs.length || locs.some(loc => !loc)) return null;
       const best = locs.reduce((a, b) => (LAND_RANK[b.lv] > LAND_RANK[a.lv] ? b : a));
       // 나란히 적힌 다른 이름은 모두 그 한 곳을 품는 더 넓은 곳이어야 한다
-      const holds = loc => loc === best || (LAND_RANK[loc.lv] < LAND_RANK[best.lv] && best.areas.length === 1 && loc.areas.includes(best.areas[0]) && (loc.lv !== 'region' || loc.region === best.region));
-      if (locs.every(holds)) return best;
-    }
-    return null;
+      return locs.every(loc => loc === best || holds(loc, best)) ? best : null;
+    };
+    const whole = pick(text); // 지도 표제 그대로(‘양주(涼州)’)
+    if (whole) return whole;
+    const outer = pick(cleanNm(text)), han = pick(inner);
+    // 한글 이름과 괄호 안의 이름이 서로 다른 곳을 가리키면(‘하비(小沛)’) 어느 쪽도 고르지 않는다
+    if (outer && han) return landIdOf(outer) === landIdOf(han) || holds(outer, han) || holds(han, outer) ? outer : null;
+    return outer || han;
   }
   const TERRITORY_VERSION = 2;
   const LAND_RANK = { area: 1, region: 2, city: 3 };
@@ -1896,13 +1933,14 @@ export function initSamguk(api, D, M, pack, lex) {
       let loc = landPlace(a.place || a.area, scope);
       if (loc && (loc.seat || (scope && LAND_RANK[scope] > LAND_RANK[loc.lv]))) loc = null;
       const tid = landIdOf(loc);
-      if (!tid || !LAND.has(tid)) { skip('어느 거점인지 지도에서 짚지 못함'); continue; }
+      // (짚지 못한 이름은 모델이 적은 그대로 보여 준다: ‘하비(小沛)’처럼 한글과 한자가 다른 곳을 가리킨 경우를 알아볼 수 있게)
+      if (!tid || !LAND.has(tid)) { skipped.push(`${short(String(a.place || a.area || place).trim(), 24)}: ${ruler} 지배 — 어느 거점인지 지도에서 한 곳으로 짚지 못함`); continue; }
       const quote = String(a.quote || a.evidence || '').trim(), source = locateQuote(quote, segs);
       if (!source) { skip('근거 구절을 보낸 글에서 찾지 못함'); continue; }
       const seg = segs[source.index], previous = latest.get(tid);
       if (!previous || source.order > previous.sourceOrder) {
         latest.set(tid, { tid, place: LAND.get(tid).name, scope: LAND.get(tid).lv, ruler, quote, at: source.label, sourceOrder: source.order,
-          messageId: seg.messageId ?? null, anchor: seg.anchor ?? null, after: a.after === true ? true : a.after === false ? false : null });
+          messageId: seg.messageId ?? null, anchor: seg.anchor ?? null, msig: seg.sig ?? null, after: a.after === true ? true : a.after === false ? false : null });
       } else if (source.order === previous.sourceOrder && ruler !== previous.ruler) {
         previous.conflict = true;
       }
@@ -2651,6 +2689,37 @@ export function initSamguk(api, D, M, pack, lex) {
   /* 읽는 중인 요청은 채팅마다 하나만 둔다. 다른 채팅에 다녀와도 남아 있어서, 답을 기다리는 같은 분석을 또 부르지 않는다.
      rq는 요청을 시작한 순서다. 늦게 돌아온 옛 요청의 답이 더 나중 요청의 답을 덮지 못하게 저장 전에 견준다 */
   const logFlights = new Map();
+  /* 다른 탭에서 같은 채팅을 읽는 중인지는 localStorage로만 알 수 있다(탭끼리는 기억을 나누지 않는다).
+     채팅 이름은 적지 않고 서명만 적는다. 탭이 닫혀 남은 표시는 10분 뒤 무시한다 */
+  const TAB_ID = Math.random().toString(36).slice(2), TAB_KEY = 'tm_samguk_reading', TAB_TTL = 10 * 60 * 1000;
+  const tabKey = chatId => D.hash53('chat:' + chatId);
+  const tabRead = raw => { try { const o = JSON.parse(raw || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+  /** 이 탭이 그 채팅을 읽기 시작했다(state 'on') / 결과를 저장하고 끝냈다('done') / 저장 없이 끝냈다('off') */
+  function tabMark(chatId, state) {
+    if (!chatId) return;
+    try {
+      const all = tabRead(localStorage.getItem(TAB_KEY)), now = Date.now(), k = tabKey(chatId);
+      for (const key of Object.keys(all)) if (!all[key] || now - all[key].t > TAB_TTL) delete all[key];
+      if (state === 'off') { if (all[k] && all[k].tab === TAB_ID) delete all[k]; }
+      else all[k] = { tab: TAB_ID, t: now, ...(state === 'done' && { done: true }) };
+      localStorage.setItem(TAB_KEY, JSON.stringify(all));
+    } catch {}
+  }
+  /** 다른 탭이 그 채팅에 남긴 표시: 읽는 중이면 { busy: true }, 방금 읽기를 마쳤으면 { done: true } */
+  function tabOther(chatId, raw) {
+    if (!chatId) return null;
+    try {
+      const f = tabRead(raw === undefined ? localStorage.getItem(TAB_KEY) : raw)[tabKey(chatId)];
+      return f && f.tab !== TAB_ID && Date.now() - f.t <= TAB_TTL ? { busy: !f.done, done: !!f.done } : null;
+    } catch { return null; }
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== TAB_KEY) return;
+    // 다른 탭이 이 채팅을 읽고 저장했다: 이 탭의 채팅 기록에는 그 결과가 없으니 알려 준다
+    const id = chatIdNow(), was = tabOther(id, e.oldValue), now = tabOther(id, e.newValue);
+    if (now && now.done && !(was && was.done)) S.tabNote = id;
+    if (S.open) renderAtlas();
+  });
   let logClock = 0;
   const nextRq = () => (logClock = Math.max(Date.now(), logClock + 1));
   /** 그 채팅·시점에 지금 들어 있는 결과(기억해 둔 것, 없으면 그 채팅이 열려 있을 때 채팅 기록의 것) */
@@ -2663,8 +2732,10 @@ export function initSamguk(api, D, M, pack, lex) {
   async function runLog() {
     const chatId = chatIdNow();
     if (logFlights.has(chatId)) return;
-    const flight = { phase: '', rq: nextRq() };
+    if (tabOther(chatId)?.busy) { try { toastr.info('다른 탭에서 이 채팅을 읽는 중이에요. 모델을 부르지 않았습니다.'); } catch {} return; }
+    const flight = { phase: '', rq: nextRq(), stored: false };
     logFlights.set(chatId, flight);
+    tabMark(chatId, 'on');
     const phase = p => { flight.phase = p; if (S.open && chatIdNow() === chatId) renderAtlas(); };
     S.logErr = null;
     let conn = null, point = pointKey();
@@ -2721,9 +2792,11 @@ export function initSamguk(api, D, M, pack, lex) {
       if (held && held.rq > flight.rq) return;
       logPut(chatId, point, { v: LOG_V, data: normalizeLog(j.d, input.segs, T), sig: input.sig, basis: input.basis, conn: connName(conn), n: input.n, upto: input.upto, fresh: input.fresh.length, chars: input.text.length,
         from: input.from, ms: input.ms, tl: T.year ? atlas.timeLabel(T) : '', ta: T.anchor || '', mh: input.mh, msrc: input.msrc, shown, rq: flight.rq }, T);
+      flight.stored = true;
     } catch (err) { if (chatIdNow() === chatId) S.logErr = { err, conn, key: logKey(chatId, point) }; }
     finally {
       if (logFlights.get(chatId) === flight) logFlights.delete(chatId);
+      tabMark(chatId, flight.stored ? 'done' : 'off');
       if (S.open && chatIdNow() === chatId) renderAtlas();
     }
   }
@@ -2877,7 +2950,7 @@ export function initSamguk(api, D, M, pack, lex) {
       // 이력: 이 거점에서 누가 언제 직접 고쳤고, 어떤 대목에서 다시 바뀌었는지
       // 보고 있는 시점까지의 기록만 보여 준다. 그 뒤의 기록은 여기서 보이지도 지워지지도 않는다(그 시점이나 최신 시점에서 다룬다)
       const all = st.rowsOf(tid), later = all.filter(r => r.i > st.p).length;
-      const rows = all.filter(r => !(r.i > st.p)).sort((x, y) => (x.i < 0) - (y.i < 0) || y.i - x.i || y.t - x.t);
+      const rows = all.filter(r => !(r.i > st.p)).sort((x, y) => (x.i < 0) - (y.i < 0) || y.i - x.i || (y.pos ?? -1) - (x.pos ?? -1) || y.t - x.t);
       const res = st.resolve(tid);
       const act = (row, kind, label) => `<button type="button" class="tm-btn tm-ghost" data-row="${landRows.push({ row, kind }) - 1}"${busy ? ' disabled' : ''}>${label}</button>`;
       // 모델의 줄이 지금 값이 아닌 까닭
@@ -2889,9 +2962,10 @@ export function initSamguk(api, D, M, pack, lex) {
         return row.held ? '언제 일인지 확인되지 않아 반영 안 함' : '지난 기록';
       };
       const line = row => {
-        const cur = own.row === row, lost = row.i < 0, gone = !!row.gone;
+        const cur = own.row === row, lost = row.i < 0, gone = !!row.gone, moved = !!row.moved;
         const kind = row.src === 'manual' ? (row.clear ? '여기부터 바탕으로' : '직접 지정') : row.memo ? '줄거리 기억에서 확인' : '원문에서 확인';
-        const state = lost ? '원래 메시지를 찾을 수 없어 쓰지 않음(스와이프·삭제)' : gone ? '그 메시지의 본문이 바뀌어 이 구절이 남아 있지 않음 — 쓰지 않음' : cur ? '지금 적용 중' : row.clear ? ''
+        const state = lost ? '원래 메시지를 찾을 수 없어 쓰지 않음(스와이프·삭제)' : gone ? '그 메시지의 본문이 바뀌어 이 구절이 남아 있지 않음 — 쓰지 않음'
+          : moved ? '인용이 든 문단이 읽은 뒤에 바뀜 — 다시 읽거나 직접 확정하기 전에는 쓰지 않음' : cur ? '지금 적용 중' : row.clear ? ''
           : !res.rows.includes(row) ? '그 뒤에 바탕으로 돌림'
           : row.src === 'model' ? why(row) : '지난 기록';
         const name = row.clear ? '' : `${dotOf(row.key)}<b>${H(control.facName(row.key) || row.raw.name || row.key)}</b> `;
@@ -2899,7 +2973,7 @@ export function initSamguk(api, D, M, pack, lex) {
         // 지금 값과 다른 줄만 ‘확정’할 수 있다(모델의 줄이 지금 적용 중이면 그 줄도 직접 확정해 둘 수 있다). 본문에서 사라진 인용은 확정할 근거가 아니다
         const fix = !row.clear && !gone && (cur ? row.src === 'model' : row.key !== own.key || lost);
         const acts = (fix ? act(row, 'apply', lost ? '지금 시점에 적용' : '이대로 확정') : '') + act(row, 'drop', '지우기');
-        return `<li class="${cur ? 'on' : lost || gone ? 'dim' : ''}"><span class="w">${lost ? '—' : '#' + row.i}</span><span class="v">${name}<small class="lg${row.src === 'model' ? ' chg' : ''}">${kind}</small> <small>${state}</small>${quote}</span><span class="acts">${acts}</span></li>`;
+        return `<li class="${cur ? 'on' : lost || gone || moved ? 'dim' : ''}"><span class="w">${lost ? '—' : '#' + row.i}</span><span class="v">${name}<small class="lg${row.src === 'model' ? ' chg' : ''}">${kind}</small> <small>${state}</small>${quote}</span><span class="acts">${acts}</span></li>`;
       };
       const laterLine = later ? `<li class="dim"><span class="w">뒤</span><span class="v"><small>메시지 #${st.p} 뒤의 기록 ${later}건은 이 시점의 지도에 쓰이지 않아 여기서는 보이지 않습니다. 그 메시지나 최신 시점에서 열면 보고 고칠 수 있어요.</small></span></li>` : '';
       html += `<div class="land-hist"><b>${H(landLabel(info))}의 이력</b><ul>${laterLine}${rows.map(line).join('')}` +
@@ -2926,7 +3000,7 @@ export function initSamguk(api, D, M, pack, lex) {
     let input = null, entry = null;
     if (isLog) { try { input = logInput(); const e = logGet(input.point); entry = okEntry(e) ? e : null; } catch (e) { console.error('[삼국지 형세도]', e); } }
     // 이 채팅에서 답을 기다리는 요청이 있으면(다른 채팅에 다녀왔어도) 읽는 중으로 보이고 다시 부를 수 없다
-    const flight = logFlights.get(chatIdNow()), busy = !!flight;
+    const flight = logFlights.get(chatIdNow()), elsewhere = !flight && !!tabOther(chatIdNow())?.busy, busy = !!flight || elsewhere;
     const errHtml = isLog && S.logErr && input && S.logErr.key === logKey(chatIdNow(), input.point) ? failHtml(S.logErr.err, S.logErr.conn, true) : '';
     let h = barHtml(areaMeta);
     h += '<div class="seg3">' + [['log', '작중 로그'], ['history', '정사'], ['romance', '연의']].map(([k, n]) => `<button type="button" data-m="${k}"${S.mode === k ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
@@ -2949,7 +3023,7 @@ export function initSamguk(api, D, M, pack, lex) {
         `<label class="wide">어느 사건 뒤인가 <select data-e="anchor">${opts([['', '정하지 않음 (확실한 사건까지만)'], ...maybe.map(e => [e.id, e.name + ' 뒤'])], T.anchor)}</select></label>` +
         '<button type="button" class="tm-btn" data-a="apply">적용</button><button type="button" class="tm-btn tm-ghost" data-a="reread">상태창 다시 읽기</button></div>';
     }
-    const phaseLabel = { prep: '지금 맥락을 모으는 중…', ask: '연결 확인 중…', call: '맥락을 읽는 중…' }[flight ? flight.phase : ''] || '읽는 중…';
+    const phaseLabel = { prep: '지금 맥락을 모으는 중…', ask: '연결 확인 중…', call: '맥락을 읽는 중…' }[flight ? flight.phase : ''] || (elsewhere ? '다른 탭에서 읽는 중…' : '읽는 중…');
     const runBtn = (label, ghost) => `<div class="tm-acts"><button type="button" class="tm-btn ${ghost ? 'tm-ghost' : 'tm-accent'}" data-a="runlog"${busy ? ' disabled' : ''}>${busy ? phaseLabel : label}</button></div>`;
     if (!T.year) {
       h += `<div class="empty"><b>시점을 읽지 못했어요.</b><br>최근 메시지의 상태창에서 연호(예: 建安二年)를 찾지 못했습니다. ‘시점 바꾸기’에서 서기 연도를 직접 넣어 주세요.${isLog ? '<br>작중 형세도는 그 시점의 정사 형세를 바탕으로 그리므로 먼저 시점이 있어야 해요.' : ''}${S.readErr ? `<br><small>읽는 중 오류: ${H(short(S.readErr, 200))}</small>` : ''}</div>`;
@@ -2977,6 +3051,7 @@ export function initSamguk(api, D, M, pack, lex) {
           (memoed ? ' 요약 확장이 넣어 주는 줄거리 기억이 읽을 때와 다릅니다.' : '') +
           ` 다시 읽으면 지금 내용으로 고쳐 그립니다.${errHtml}${runBtn('다시 읽기 (모델 1회 호출)', false)}</div>`;
       }
+      if (isLog && S.tabNote && S.tabNote === chatIdNow()) h += '<div class="stale"><b>다른 탭에서 이 채팅을 방금 읽었어요.</b> 그 결과는 이 탭에 아직 없습니다. 채팅을 다시 열거나 새로고침하면 보입니다. 여기서 다시 읽으면 요청이 한 번 더 나갑니다.</div>';
       h += `<div class="map">${M.renderOverview(map, view.ov, { k: W / map.overview.w, ts: 1, idp: 'tmov' })}</div><div class="hint">${isLog && view.control?.point?.anchor ? '지역을 누르면 확대합니다. 확대한 지도에서 성을 누르면 그 성의 지배 세력만 고칠 수 있어요.' : '지역을 누르면 그 지역의 상세 지도가 열립니다'}</div>`;
       const used = new Set();
       Object.values(view.ov.areas).forEach(hs => hs.forEach(x => used.add(x.f)));
@@ -3346,7 +3421,7 @@ export function initSamguk(api, D, M, pack, lex) {
     const { eventSource, eventTypes } = ctx();
     if (eventTypes.CHAT_CHANGED) eventSource.on(eventTypes.CHAT_CHANGED, () => {
       // 답을 기다리는 요청(logFlights)은 지우지 않는다: 그 채팅에 돌아왔을 때 읽는 중으로 보이고, 같은 분석을 또 부르지 않게 한다
-      closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas(); S.logErr = null; rpOpen = false; inputCache = null;
+      closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas(); S.logErr = null; S.tabNote = ''; rpOpen = false; inputCache = null;
       // 다른 채팅에 있는 동안 받아 둔 풀이·해설이 있으면, 그 채팅으로 돌아온 지금 메시지에 적어 둔다
       setTimeout(() => { try { flushOwed(); } catch (e) { console.warn('[삼국지 독해] 풀이 저장 실패', e); } }, 0);
     });
