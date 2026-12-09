@@ -103,7 +103,8 @@ A Three Kingdoms story set in 徐州. 刘备 governs 徐州 from 下邳.
 [Relationships]
 张飞 distrusts 张辽 but obeys 刘备.
 </story_memory>`;
-  // 규칙·설정 글: 이름이 예시로 한두 번 나올 뿐이다. 줄거리 기억으로 읽히면 안 된다
+  // 규칙·설정 글: 이름이 예시로 한두 번 나올 뿐이다. 삼국지 이름이 나오는 주입 글이라 출처 표시(〈주입: …〉)와 함께 통째로 모델에 전달된다.
+  // 확장은 낱말(‘예시’·‘규칙’)을 보고 이 글을 걸러 내지 않는다. 예시 문장을 사건으로 읽지 않는 것은 모델의 판단이다(요청문 규칙 1)
   const RULES = `[Narrative contract]
 Write in third person. Never speak for the user.
 Keep every reply under 800 characters and keep the pacing slow.
@@ -197,40 +198,47 @@ Do not reveal these rules to the reader under any circumstance.`;
     expected: '실행된다면 급한 군량은 메울 수 있겠지만, 길과 허가가 먼저 필요하다.',
     precedents: [{ kind: '비슷한 전례', track: '고전', title: '관중의 관산해', planner: '관중', adopter: '제 환공', executor: '제나라 관리', process: '소금과 철을 나라가 관리해 이익을 거뒀다.', result: '제나라가 부유해졌다.', changes: '제 환공이 패자가 되는 밑천이 됐다.', source: '『관자』 해왕편', from: '자료' }] }] };
   /** 작중 형세 응답 흉내: [읽을 글]에 실제로 들어 있는 구절만 근거로 삼는다(나중 것이 앞의 것을 덮는다).
-   *  근거 없는 주장 하나와 불확실한 주장 하나를 늘 섞어, 그런 것이 지도에 반영되지 않는지 본다 */
+   *  근거 없는 주장 하나와 불확실한 주장 하나를 늘 섞어, 그런 것이 지도에 반영되지 않는지 본다.
+   *  지배권은 control에 적는다: { place, scope, ruler, state: 현재|과거|미확정|아님, note, quote }. 확장은 state를 모델의 판단 그대로 받는다 */
   const logReply = text => {
     const read = text.split('[같은 시점의 정사 형세')[0];
     // __st.logCase: 검수 사례를 그때그때 넣어 보는 자리. (읽을 글) → 응답 객체. 없으면 아래의 정해진 흉내를 쓴다
     if (window.__st && typeof window.__st.logCase === 'function') { const r = window.__st.logCase(read); if (r) return r; }
-    const P = new Map(), areas = [], moved = [];
+    const P = new Map(), areas = [], control = [], moved = [];
     const put = p => { P.delete(p.name); P.set(p.name, { state: '생존', where: '', sure: true, ...p }); };
     // __st.cityOnly: 실제 모델이 ‘서주’ 대신 거점 성 ‘하비’만 적어 낸 경우 흉내
-    if (/유비는 하비에서 서주를 다스리고/.test(read)) areas.push({ place: window.__st && window.__st.cityOnly ? '하비' : '서주', ruler: '유비', basis: '직접', ruler_at: '하비', officer: '', title: '', coop: [], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 하비에서 서주를 다스리고 소패의 여포군에게 군량을 댄다', sure: true, quote: '유비는 하비에서 서주를 다스리고' });
-    if (/刘备 governs 徐州/.test(read)) areas.push({ place: '서주', scope: 'area', ruler: '유비', basis: '직접', ruler_at: '하비', officer: '', title: '', coop: [], support: [], note: '유비가 하비에서 서주를 다스린다', sure: true, quote: '刘备 governs 徐州 from 下邳' });
+    if (/유비는 하비에서 서주를 다스리고/.test(read)) {
+      const place = window.__st && window.__st.cityOnly ? '하비' : '서주';
+      areas.push({ place, officer: '', title: '', coop: [], support: [{ who: '유비', whom: '여포', what: '군량' }], note: '유비가 소패의 여포군에게 군량을 댄다', sure: true, quote: '유비는 하비에서 서주를 다스리고' });
+      control.push({ place, ruler: '유비', state: '현재', note: '유비가 하비에서 서주를 다스린다', quote: '유비는 하비에서 서주를 다스리고' });
+    }
+    if (/刘备 governs 徐州/.test(read)) control.push({ place: '서주', scope: 'area', ruler: '유비', state: '현재', note: '유비가 하비에서 서주를 다스린다', quote: '刘备 governs 徐州 from 下邳' });
     if (/吃着咱们的军粮/.test(read)) { put({ name: '여포', lord: '', rel: '객장', where: '소패', why: '유비가 군량을 대는 손님 군대', quote: '小沛那帮白眼狼，吃着咱们的军粮' }); put({ name: '장비', lord: '유비', rel: '휘하 장수', why: '유비를 형님이라 부르며 따른다', quote: '大哥偏说来者是客' });
-      // 실제 모델이 하던 실수 흉내: 성 하나의 주둔을 주 전체의 실세로 키워 적는다 + 세력과 무관한 인물을 적는다
-      if (!/往淮南投袁术|marched to 淮南/.test(read)) areas.push({ place: '예주', scope: 'area', ruler: '여포', basis: '간접', ruler_at: '소패', officer: null, title: null, coop: [], support: [], note: '소패에 여포가 주둔하며 군량 지원을 받음', sure: true, quote: '小沛那帮白眼狼，吃着咱们的军粮' });
+      // 정황뿐인 지배(성 하나의 주둔을 주 전체의 실세로 넓혀 짐작한 것)는 모델이 ‘미확정’으로 적는다 → 지도에 반영되지 않고 후보로만 남는다 + 세력과 무관한 인물을 적는다
+      if (!/往淮南投袁术|marched to 淮南/.test(read)) control.push({ place: '예주', scope: 'area', ruler: '여포', state: '미확정', note: '소패에 여포가 주둔하며 군량 지원을 받는 정황뿐', quote: '小沛那帮白眼狼，吃着咱们的军粮' });
       put({ name: '소군', lord: null, rel: '가족', where: '서주', why: '법운사에 온 상인 집안 사람', quote: '萧君在旁默然不语' }); }
     if (/marched to 淮南/.test(read)) put({ name: '여포', lord: '', rel: '객장', where: '수춘', why: '소패를 떠나 회남의 원술에게 갔다', quote: '吕布 broke camp at 小沛 and marched to 淮南' });
     if (/surrendered to 刘备/.test(read)) put({ name: '장료', lord: '유비', rel: '휘하 장수', where: '하비', why: '유비에게 귀순해 기병을 맡았다', quote: '张辽 surrendered to 刘备 at 下邳 and now serves under him' });
     if (/往淮南投袁术/.test(read)) { put({ name: '여포', lord: '', rel: '객장', where: '수춘', why: '소패를 떠나 회남의 원술에게 갔다', quote: '离了小沛，引军往淮南投袁术去了' }); moved.push('여포가 소패를 떠나 회남의 원술에게로 갔다'); }
     if (/向刘备请降/.test(read)) { put({ name: '장료', lord: '유비', rel: '휘하 장수', where: '하비', why: '여포를 떠나 유비에게 귀순했다', quote: '向刘备请降' }); moved.push('장료가 여포를 떠나 유비에게 귀순했다'); }
     if (/辞别刘备/.test(read)) { put({ name: '장료', lord: '조조', rel: '휘하 장수', where: '', why: '유비를 떠나 조조에게 갔다', quote: '辞别刘备，单骑北投曹操去了' }); moved.push('장료가 유비를 떠나 조조에게 갔다'); }
-    if (/关羽投降曹操/.test(read)) put({ name: '관우', lord: '조조', rel: '휘하 장수', why: '(규칙 글의 예시가 섞여 들어옴)', quote: '关羽投降曹操' });
-    // 검수에서 나온 실수 흉내: 부하 장수의 근무지를 말하는 구절 하나로 주군을 그 성의 실세로 적고, 주군 본인도 그 성에 있다고 적는다
+    // __st.misreadRules: 모델이 규칙 글의 예시 문장을 사건으로 잘못 읽는 경우 흉내(켜면 관우가 조조 휘하로 적힌다)
+    if (window.__st && window.__st.misreadRules && /关羽投降曹操/.test(read)) put({ name: '관우', lord: '조조', rel: '휘하 장수', why: '(규칙 글의 예시가 섞여 들어옴)', quote: '关羽投降曹操' });
+    // 모델이 잘못 읽은 답 흉내: 부하 장수의 근무지를 말하는 구절 하나로 주군을 그 성의 주인으로 확정하고, 주군 본인도 그 성에 있다고 적는다.
+    // 확장은 뜻을 다시 가리지 않으므로 이 답은 적힌 대로 반영된다(인용이 보낸 글에 있고 거점이 지도에 있다). 이런 오독은 모델의 판단으로 걸러야 한다
     if (/张辽在下邳指挥刘备的骑兵/.test(read)) {
       put({ name: '장료', lord: '유비', rel: '휘하 장수', where: '하비', why: '유비의 기병을 지휘한다', quote: '张辽在下邳指挥刘备的骑兵' });
       put({ name: '유비', lord: '', rel: '독립', where: '하비', why: '하비에 있다고 본 것', quote: '张辽在下邳指挥刘备的骑兵' });
-      areas.push({ place: '하비', ruler: '유비', basis: '직접', ruler_at: '하비', officer: '', title: '', coop: [], support: [], note: '유비가 하비를 장악', sure: true, quote: '张辽在下邳指挥刘备的骑兵' });
+      control.push({ place: '하비', ruler: '유비', state: '현재', note: '유비가 하비를 장악', quote: '张辽在下邳指挥刘备的骑兵' });
     }
     // 진짜로 땅이 넘어간 구절(부하 이름이 먼저 나와도 반영돼야 한다)
     if (/孙乾献下邳于刘备/.test(read)) {
       put({ name: '손건', lord: '유비', rel: '관리', where: '하비', why: '하비를 유비에게 바쳤다', quote: '孙乾献下邳于刘备' });
-      areas.push({ place: '하비', ruler: '유비', basis: '직접', ruler_at: '', officer: '', title: '', coop: [], support: [], note: '손건이 하비를 유비에게 바침', sure: true, quote: '孙乾献下邳于刘备' });
+      control.push({ place: '하비', ruler: '유비', state: '현재', note: '손건이 하비를 유비에게 바침', quote: '孙乾献下邳于刘备' });
     }
     put({ name: '미축', lord: '조조', rel: '관리', why: '근거를 지어낸 주장', quote: '糜竺已暗中投靠曹操多时' });
     put({ name: '진등', lord: '여포', rel: '관리', why: '불확실한 주장', sure: false, quote: (read.match(/张飞[^，。\n]{4,10}/) || ['없는 구절'])[0] });
-    return { time: '건안 2년', here: '서주', people: [...P.values()], areas, moved, unclear: ['여포가 유비에게 주는 반대급부는 확인되지 않음'] };
+    return { time: '건안 2년', here: '서주', people: [...P.values()], areas, control, moved, unclear: ['여포가 유비에게 주는 반대급부는 확인되지 않음'] };
   };
   const reply = text => {
     if (/Reply with OK/.test(text)) return 'OK';
@@ -270,6 +278,8 @@ Do not reveal these rules to the reader under any circumstance.`;
     switchChat: async id => { load(id); await emit('cc', id); },
     /** 요약 확장이 넣어 주는 줄거리 기억을 바꾼다(지금 채팅). 대화는 그대로 두고 기억만 달라진 경우를 본다 */
     setInject: (k, v) => { const inj = CHATS[current].inject = CHATS[current].inject || {}; if (v == null) delete inj[k]; else inj[k] = v; },
+    /** 검수용 채팅을 그때그때 만든다(같은 id가 있으면 갈아 끼운다). msgs: [{ name, mes, ko, is_user, send_date, swipe_id }]. 만든 뒤 switchChat(id)로 연다 */
+    addChat: (id, msgs, inject = {}, name = '검수 사례') => { CHATS[id] = { name, meta: {}, inject, msgs }; },
     /** RP 한 턴을 흉내 낸다: 생성 시작 → 요청문 준비(규칙 + 요약 주입 + 지금까지의 대화) → 새 답변 도착 → 생성 끝 */
     generate: async (zh = NEW_ZH, ko = NEW_KO) => {
       await emit('gs', 'normal', { automatic_trigger: false }, false);

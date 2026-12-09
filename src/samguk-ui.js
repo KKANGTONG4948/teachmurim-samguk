@@ -1311,17 +1311,20 @@ export function initSamguk(api, D, M, pack, lex) {
     return !!current && point.chatId === current.chatId && point.metadata === current.metadata &&
       point.mesId === current.mesId && point.anchor === current.anchor && point.textHash === current.textHash;
   }
-  /* ───────── 작중 지배권: 독자가 고친 값과 모델이 원문에서 확인한 변화의 이력 ─────────
+  /* ───────── 작중 지배권: 독자가 고친 값과 모델이 원문에서 확인한 판단의 이력 ─────────
      채팅 기록(chatMetadata.tm_samguk)에 거점별로 쌓는다. 거점 id는 주 이름, 'region:군 id', 'city:성 이름'이다.
      · territory[id] — 독자가 직접 고친 값 { mesId, anchor, key, name, hue, t }. key가 ''이면 그 시점부터 그 범위의 앞선 기록을 걷는다.
        (주 단위 줄은 rc.4가 저장하던 모양 그대로라 예전 지정이 이어진다)
-     · events[id]    — 모델이 인용과 함께 확인한 변화 { mesId, anchor, key, name, hue, ruler, quote, at, memo, after, ref, held, read, t }.
-       memo: 인용이 대화가 아니라 줄거리 기억에 있다(언제 일인지 메시지로 가릴 수 없다).
-       after·ref: 읽을 때 지도에 반영돼 있던 상태(ref)보다 뒤의 일인지에 대한 모델의 답(true·false·null).
-       held: 옛일을 다시 말한 것이거나 선후를 가리지 못해 지도에 반영하지 않는다.
-       clash: 같은 글에 다른 세력도 지금의 주인으로 적혀 있어 가리지 못했다(held와 함께 적힌다).
-     어느 줄이 이기는지는 볼 때마다 가린다(landState). 고친 값과 모델의 줄을 지우지 않고 남겨 두므로 예전 시점의 지도가 그대로 남는다.
-     대화에서 인용한 줄은 볼 때마다 그 메시지의 지금 본문에 인용이 남아 있는지 확인한다. 본문이 고쳐져 인용이 사라진 줄은 쓰지 않는다. */
+     · events[id]    — 모델이 인용과 함께 적은 판단 { mesId, anchor, key, name, hue, ruler, quote, at, memo, st, seen, ref, no, clash, read, t }.
+       st: 모델의 판단 그대로다. 'now' 그 읽기의 기준 시점에 이 세력이 주인이라고 확정 · 'past' 있었던 일이지만 기준 시점의 상태는 아님 ·
+           'open' 소문·계획이거나 사실인지·언제 일인지 가릴 수 없음 · 'no' 글이 사실이 아니라고 밝힘. 지도에는 'now'만 쓴다.
+       memo: 인용이 대화가 아니라 줄거리 기억에 있다(근거가 든 메시지를 짚을 수 없어 읽은 시점의 메시지에 건다).
+       seen: 이 줄을 ‘지금의 주인’이라고 확정한 읽기들의 기준 시점(메시지). ref: 그 읽기에서 모델에게 알려 준 이 거점의 상태.
+       no: 사실이 아니라고 한 근거 구절. clash: 한 답에 서로 다른 세력이 함께 ‘지금의 주인’으로 적혀 하나로 이을 수 없었다(st는 'open').
+       (rc.8까지의 줄은 st 대신 held·after를 쓴다. 읽을 때 landSt가 그때의 뜻대로 옮겨 읽는다)
+     어느 줄이 이기는지는 볼 때마다 가린다(landState). 다시 읽어도 앞서 적은 줄을 먼저 지우지 않는다: 새 답에 빠졌다는 것은 바뀌었다는 근거가 아니다.
+     줄이 힘을 잃는 것은 ① 모델이 같은 근거를 다시 읽고 확정을 거두거나 사실이 아니라고 했을 때 ② 더 나중 시점의 확정이 생겼을 때
+     ③ 근거가 든 메시지가 고쳐지거나 지워지거나 스와이프로 바뀌었을 때(볼 때마다 그 메시지의 지금 본문에 인용이 남아 있는지 확인한다)뿐이다. */
   const LAND = new Map();
   if (map) {
     const areas = map.overview.areas;
@@ -1341,13 +1344,19 @@ export function initSamguk(api, D, M, pack, lex) {
     : info.lv === 'region' ? [info, LAND.get(info.area)] : [info]).filter(Boolean);
   const landLabel = info => (info.lv === 'area' ? info.name : `${info.name}(${info.unit})`);
 
+  const LAND_ST = new Set(['now', 'past', 'open', 'no']);
+  /** 이력 한 줄의 상태. rc.8까지의 줄(held·after)은 그때의 뜻대로 옮겨 읽는다: 반영하던 줄은 확정, 앞선 일이라던 줄은 과거, 나머지 보류는 미확정 */
+  const landSt = raw => (LAND_ST.has(raw.st) ? raw.st : raw.held ? (raw.after === false ? 'past' : 'open') : 'now');
   /** 저장된 이력을 읽어, 어느 시점에 어느 줄이 지도에 쓰이는지 가린다. 모델은 부르지 않는다.
+   *  사건의 뜻이나 선후는 여기서 다시 따지지 않는다. 모델이 ‘지금의 주인’이라고 확정한 줄(st 'now')만 쓰고, 가리는 것은 ‘어느 메시지 시점의 판단인가’뿐이다.
    *  규칙: ① 독자가 고친 값은 더 좁은 범위의 것이 넓은 것보다 앞선다(성 > 군 > 주). 같은 범위에서는 나중 것.
-   *        ② 모델이 확인한 변화가 독자가 고친 값을 넘으려면 세 가지가 모두 맞아야 한다: 고친 범위와 같거나 더 좁은 거점의 것이고,
-   *           모델이 그 고친 값(또는 그 뒤의 상태)을 전달받은 채로 ‘그 뒤에 일어난 일’이라고 답했고(after === true), 대화에서 나온 것이면 고친 메시지보다 뒤의 메시지에 적혀 있다.
-   *           메시지 번호가 뒤라는 것만으로는 넘지 못한다(뒤 메시지가 옛 점령을 다시 말했을 수 있다). 넘지 못한 줄은 확인할 후보로 남는다.
-   *        ③ 모델의 변화끼리는 나중 메시지의 것이 앞선다. */
-  function landState(point, skipRead = '') {
+   *        ② 모델이 확정한 줄이 독자가 고친 값을 넘으려면: 고친 범위와 같거나 더 좁은 거점의 것이고, 모델이 그 고친 값(또는 그 뒤의 상태)을 전달받은 채로 확정했고(ref),
+   *           대화에서 나온 것이면 고친 메시지보다 뒤의 메시지에 근거가 있다. 넘지 못한 줄은 확인할 후보로 남는다.
+   *        ③ 모델이 확정한 줄끼리는 더 나중 시점의 판단이 앞선다. 줄의 시점은 근거가 적힌 메시지(i)다. 다만 모델이 어느 메시지까지 읽고 확정했는지(seen)를 함께 본다:
+   *           보는 시점이 그 읽기 시점 이후면 그 줄은 그 읽기 시점의 판단으로 친다(#3까지 읽고 ‘#2에서 수복한 유비가 지금 주인’이라고 했다면 #3 시점의 주인은 유비다).
+   *           시점이 같으면 더 좁은 범위, 그다음은 더 나중에 내린 판단. 본문에서의 자리나 응답 배열의 순서는 보지 않는다.
+   *        ④ 확정이 아닌 줄(과거 'past' · 미확정 'open' · 사실 아님 'no')은 어느 시점에도 지도에 쓰지 않는다. 이력에는 남는다. */
+  function landState(point) {
     const chat = ctx().chat || [], box = point?.metadata?.tm_samguk || {};
     const cache = new Map();
     let indices = null; // 이력이 있을 때에만 메시지 자리를 센다
@@ -1365,8 +1374,7 @@ export function initSamguk(api, D, M, pack, lex) {
         for (const raw of list) {
           if (!raw || typeof raw !== 'object') continue;
           const key = typeof raw.key === 'string' ? raw.key : '';
-          // skipRead: 같은 시점에서 다시 읽으면 갈아 끼울 줄(지난번 그 시점에서 읽고 적은 것)은 없는 셈 친다
-          if (src === 'model' && (!key || (skipRead && raw.read === skipRead))) continue;
+          if (src === 'model' && !key) continue;
           const i = indexOf(raw);
           const talk = src === 'model' && !raw.memo;
           // 예전 판이 같은 메시지의 같은 변화를 두 줄로 적어 둔 것은 한 줄로 본다(지우면 함께 지운다)
@@ -1375,7 +1383,10 @@ export function initSamguk(api, D, M, pack, lex) {
           // gone: 대화에서 인용한 줄인데 그 메시지의 지금 본문에 인용이 없다(읽은 뒤 본문이 고쳐졌다)
           // moved: 인용은 남아 있지만 인용이 든 문단이 읽을 때와 다르다(‘…는 헛소문이다’가 덧붙었을 수 있다). 다시 확인하기 전에는 쓰지 않는다
           const spot = talk && i >= 0 ? quoteSpot(raw.quote, chat[i]) : null;
-          out.push({ tid, info, src, raw, i, key, clear: !key, memo: !!raw.memo, held: !!raw.held, t: Number(raw.t) || 0, dups: [],
+          const st = src === 'model' ? landSt(raw) : 'now';
+          // seen: 이 줄을 확정한 읽기들의 기준 시점 가운데 지금 채팅에서 자리를 찾을 수 있는 것
+          const seen = src === 'model' && Array.isArray(raw.seen) ? raw.seen.map(indexOf).filter(n => n >= 0) : [];
+          out.push({ tid, info, src, raw, i, key, clear: !key, memo: !!raw.memo, st, held: st !== 'now', seen, t: Number(raw.t) || 0, dups: [],
             gone: talk && i >= 0 && !spot, moved: !!spot && !!raw.ctx && spot.ctx !== raw.ctx, pos: spot ? spot.pos : -1 });
         }
       };
@@ -1399,24 +1410,26 @@ export function initSamguk(api, D, M, pack, lex) {
         if (r.src !== 'manual') continue;
         if (!manual || r.info.rank > manual.info.rank || (r.info.rank === manual.info.rank && later(r, manual))) manual = r;
       }
-      const beats = r => !r.held && (!manual || (r.info.rank >= manual.info.rank && r.raw.after === true &&
+      // (rc.8까지의 줄은 모델이 ‘고친 값보다 뒤의 일’이라고 답했을 때에만 고친 값을 넘는다. 새 줄은 확정이라는 판단이 곧 그 뜻이다)
+      const beats = r => r.st === 'now' && (!manual || (r.info.rank >= manual.info.rank && (r.raw.st ? true : r.raw.after === true) &&
         indexOf(r.raw.ref) >= manual.i && (r.memo || r.i > manual.i)));
-      // 같은 메시지에서 나온 두 변화는 본문에서 더 뒤에 적힌 쪽이 나중 일이다(언제 읽고 적었는지가 아니라 글의 순서를 따른다)
-      const newer = (r, e) => (!r.memo && r.pos !== e.pos ? r.pos > e.pos : r.t >= e.t);
-      let event = null;
+      // 줄의 시점: 근거가 적힌 메시지. 보는 시점까지의 읽기에서 확정됐다면 그 읽기의 기준 시점
+      const when = r => Math.max(r.i, ...r.seen.filter(n => n <= p));
+      let event = null, at = -1;
       for (const r of rows) {
         if (r.src !== 'model' || !beats(r)) continue;
-        if (!event || r.i > event.i || (r.i === event.i && (r.info.rank > event.info.rank ||
-          (r.info.rank === event.info.rank && (event.memo && !r.memo || (event.memo === r.memo && newer(r, event))))))) event = r;
+        const w = when(r);
+        if (!event || w > at || (w === at && (r.info.rank > event.info.rank || (r.info.rank === event.info.rank && r.t >= event.t)))) { event = r; at = w; }
       }
       return { info, row: event || manual, manual, rows };
     }
-    /** 지도에 쓰지 않았지만 독자가 확인해 볼 만한 모델의 줄: 지금 쓰는 줄보다 뒤에 들어왔고 세력이 다르며, 선후를 알 수 없는 것.
-     *  모델이 ‘앞선 일’이라고 답한 줄(after === false)은 지난 기록이라 묻지 않는다(이력에는 남는다) */
+    /** 지도에 쓰지 않았지만 독자가 확인해 볼 만한 모델의 줄: 모델이 확정하지 않은 후보(미확정)와, 확정했지만 독자가 고친 값을 넘지 못한 줄.
+     *  지금 쓰는 줄과 세력이 다르고 그 줄보다 앞선 메시지의 것이 아닐 때에만 묻는다. 과거·사실 아님으로 판단된 줄은 묻지 않는다(이력에는 남는다) */
     function asks(tid, p = p0) {
       const res = resolve(tid, p), cur = res.row;
-      return res.rows.filter(r => r.tid === tid && r.src === 'model' && r !== cur && r.raw.after !== false && r.key !== (cur ? cur.key : null) &&
-        (!cur || r.i > cur.i || (r.i === cur.i && r.t > cur.t)));
+      return res.rows.filter(r => r.tid === tid && r.src === 'model' && r !== cur && r.key !== (cur ? cur.key : null) &&
+        (r.st === 'open' || (r.st === 'now' && !!cur && cur.src === 'manual')) &&
+        (!cur || r.i > cur.i || (r.i === cur.i && r.t >= cur.t)));
     }
     const ids = new Set([...Object.keys(box.territory || {}), ...Object.keys(box.events || {})].filter(id => LAND.has(id)));
     return { point, p: p0, ids, rowsOf, resolve, asks, indexOf };
@@ -1470,12 +1483,14 @@ export function initSamguk(api, D, M, pack, lex) {
     });
   }
 
-  /** 읽기 전에: 지금 지도에 이미 반영된 작중 지배(독자가 고친 값, 앞서 원문에서 확인한 변화).
-   *  모델에게 알려 주어 그 뒤의 변화만 가리게 하고, 응답이 오면 무엇과 견준 것인지 함께 적어 둔다 */
+  /** 읽기 전에: 지금 지도에 이미 반영된 작중 지배(독자가 고친 값, 앞선 읽기에서 확정한 상태).
+   *  모델은 이 상태에서 출발해 그 뒤의 변화만 가린다. 같은 시점에서 다시 읽을 때에도 지난번에 확정한 줄을 빼지 않는다:
+   *  빼고 물으면 모델은 이미 확인된 사실을 모르는 채 읽고, 새 답에 그 사실이 빠지면 지도가 뒤집힌다.
+   *  응답이 오면 무엇을 알려 주고 받은 판단인지 함께 적어 둔다(ref) */
   function landShown(upto) {
     const c = ctx(), msg = (c.chat || [])[upto];
     if (!msg || !c.chatMetadata) return [];
-    const st = landState({ metadata: c.chatMetadata, mesId: upto }, controlAnchor(msg));
+    const st = landState({ metadata: c.chatMetadata, mesId: upto });
     const out = [];
     for (const tid of st.ids) {
       const row = st.resolve(tid, upto).row;
@@ -1485,8 +1500,16 @@ export function initSamguk(api, D, M, pack, lex) {
     const by = (a, b) => a.mesId - b.mesId;
     return [...out.filter(x => x.src === 'manual').sort(by).slice(-90), ...out.filter(x => x.src !== 'manual').sort(by).slice(-40)].sort(by);
   }
-  /** 읽은 결과의 지배 변화를 이력에 적는다. 같은 메시지 시점에서 다시 읽었으면 지난번에 적은 줄을 새 줄로 바꾼다.
-   *  세력의 열쇠·이름·색은 그 시점의 지도(factionOf)로 정한다 */
+  /** 두 인용이 같은 구절을 가리키는가(한쪽이 다른 쪽을 품어도 같다) */
+  const quoteSame = (a, b) => { a = qNorm(a); b = qNorm(b); return !!a && !!b && (a.includes(b) || b.includes(a)); };
+  /** 읽은 결과의 지배 판단을 이력에 적는다. 세력의 열쇠·이름·색은 그 시점의 지도(factionOf)로 정한다.
+   *  무엇이 지금의 상태인지는 모델의 판단(st)을 그대로 따른다. 여기서 하는 일은 그 판단을 이 채팅의 맞는 메시지·맞는 거점에 거는 것뿐이다.
+   *  · 앞서 적은 줄은 먼저 지우지 않는다. 새 답에 빠진 사실은 그대로 유효하다(바뀌었다는 근거가 없다).
+   *  · 확정('now'): 근거가 적힌 메시지에 걸고, 이 읽기의 기준 시점(seen)을 함께 적는다. 이미 그렇게 그려져 있으면 줄을 늘리지 않는다.
+   *  · 과거('past')·미확정('open'): 기록으로만 남긴다. 이미 확정된 줄을 후보나 옛 기록으로 내리지 않는다.
+   *  · 사실 아님('no'): 같은 근거에서 나온 줄과, 모델에게 ‘이미 반영된 상태’로 알려 준 그 세력의 줄을 거둔다(독자가 직접 확정한 값은 거두지 않는다).
+   *    같은 답이 그 세력을 다른 근거로 확정했으면(헛소문 뒤의 실제 점령) 확정이 그대로 반영된다.
+   *  답 안의 순서는 결과에 영향을 주지 않는다(사실 아님 → 과거·미확정 → 확정의 차례로, 확정은 근거의 자리 순으로 처리한다) */
   function landSync(entry, T) {
     const c = ctx(), chat = c.chat || [], md = c.chatMetadata, msg = chat[entry.upto];
     const list = entry.data && entry.data.controllers;
@@ -1498,82 +1521,143 @@ export function initSamguk(api, D, M, pack, lex) {
     const box = md.tm_samguk ||= {};
     if (!box.events || typeof box.events !== 'object') box.events = {};
     const events = box.events;
-    for (const tid of Object.keys(events)) {
-      if (!Array.isArray(events[tid])) { delete events[tid]; continue; }
-      events[tid] = events[tid].filter(r => r && r.read !== read);
-      if (!events[tid].length) delete events[tid];
-    }
+    for (const tid of Object.keys(events)) if (!Array.isArray(events[tid])) delete events[tid];
     const shown = new Map((entry.shown || []).map(s => [s.tid, s]));
-    const st = landState({ metadata: md, mesId: entry.upto });
-    const indices = controlIndices(chat), lost = [];
+    const indices = controlIndices(chat), lost = [], t = Date.now(), here = { mesId: entry.upto, anchor: read };
+    const rowsOf = tid => (events[tid] ||= []);
+    // 이력을 고친 뒤에는 새로 읽는다(landState는 읽은 줄을 기억해 둔다)
+    const current = tid => landState({ metadata: md, mesId: entry.upto }).resolve(tid, entry.upto).row;
+    const drawn = (tid, key) => { const now = current(tid); return (now ? now.key : view.control.baseKey(tid)) === key; };
+    const items = [];
     for (const x of list) {
       const info = LAND.get(x.tid);
       if (!info || !x.ruler) continue;
       const choice = view.control.choiceFor(x.ruler);
       if (!choice) continue;
+      // (rc.8까지의 답은 state 대신 after를 썼다. 뒤의 일이라고 확인한 것만 확정으로 옮긴다)
+      const st = LAND_ST.has(x.st) ? x.st : x.clash ? 'open' : x.after === true ? 'now' : x.after === false ? 'past' : 'open';
       const memo = x.messageId == null || !x.anchor;
       // 답을 기다리는 사이 그 메시지가 고쳐지거나 지워졌으면 적지 않는다. 인용 문자열이 남아 있어도 모델이 읽은 글과 지금 글이 다르면
-      // (본문이 뒤집혔을 수 있다) 그 판정을 확정하지 않는다
+      // (본문이 뒤집혔을 수 있다) 그 판단을 이 채팅에 걸지 않는다
       const at = memo ? entry.upto : indices.get(x.anchor);
       const spot = memo || at == null || at < 0 ? null : quoteSpot(x.quote, chat[at]);
       if (!memo && (!spot || (x.msig && D.hash53(chat[at].mes) !== x.msig))) {
-        lost.push(`${x.place || info.name}: ${x.ruler} 지배 — 읽는 사이 그 메시지가 바뀌어 반영하지 않음(다시 읽으면 지금 내용으로 가립니다)`);
+        if (st === 'now' || st === 'no') lost.push(`${x.place || info.name}: ${x.ruler} 지배 — 읽는 사이 그 메시지가 바뀌어 반영하지 않음(다시 읽으면 지금 내용으로 가립니다)`);
         continue;
       }
-      // 모델에게 알려 준 상태 가운데 이 거점을 덮는 가장 좁은 것(하비라면 하비 → 하비국 → 서주)
-      const was = landScopes(info).map(scope => shown.get(scope.tid)).find(Boolean);
-      const now = st.resolve(x.tid, entry.upto).row;
-      // 이미 그렇게 그려져 있으면(정사·앞선 확인·독자가 고친 값과 같으면) 새 줄을 쌓지 않는다
-      if ((now ? now.key : view.control.baseKey(x.tid)) === choice.key) continue;
-      // 선후에 대한 모델의 답은 알려 준 상태가 있든 없든 적어 둔다. 알려 준 상태가 없으면(ref 없음) 독자가 고친 값을 넘지 못한다
-      const after = x.after === true ? true : x.after === false ? false : null;
-      const ref = was ? { mesId: was.mesId, anchor: was.anchor } : null;
-      const refAt = ref ? st.indexOf(ref) : -1;
-      // 반영하지 않는 것: ① 줄거리 기억의 일인데 모델이 앞선 일이라 했거나, 이미 정해진 상태가 있는데 그 뒤의 일이라고 확인하지 못함
-      //                  ② 대화의 일인데 모델이 앞선 일(옛일을 다시 말한 것)이라 함. 다만 알려 준 상태보다 ‘앞의 메시지’에 적힌 일은 그 메시지 시점의 기록으로 남긴다
-      //                     (같은 메시지에 옛일과 새 일이 함께 적혀 있으면 옛일은 반영하지 않는다)
-      //                  ③ 대화의 일인데 이미 정해진 작중 상태가 있고(그 메시지나 그 뒤 메시지에서 정해졌거나, 모델에게 알려 준 앞선 상태가 있음),
-      //                     모델이 그 뒤의 일이라고 확인하지 않음
-      //                     (나중에 다시 읽다가 같은 메시지의 회고 구절을 after 없이 적어 온 경우, 다음 메시지의 회고만 after 없이 적어 온 경우:
-      //                      이미 정해진 주인을 뒤집지 않고 후보로만 남겨 독자에게 묻는다)
-      //                  ④ 같은 글에 서로 다른 세력이 지금의 주인으로 적혀 가리지 못함(clash)
-      const held = !!x.clash || (memo ? after === false || (!!now && after !== true)
-        : after === false ? !(ref && refAt > at) : after !== true && !!now && (now.i >= at || !!ref));
-      const rows = events[x.tid] ||= [];
-      const q = qNorm(x.quote);
-      // 같은 사건을 다시 읽은 것(대화: 같은 메시지에서 같은 세력, 줄거리 기억: 같은 구절에서 같은 세력)이면 줄을 늘리지 않는다.
-      // 새로 확인된 선후만 그 줄에 적고, 옛 인용이 본문에서 사라졌으면 인용을 새것으로 바꾼다
-      const same = rows.find(r => r && r.key === choice.key && (memo ? !!r.memo && qNorm(r.quote) === q : !r.memo && r.anchor === x.anchor));
-      if (same) {
-        if (!memo) {
-          // 옛 인용이 본문에서 사라졌거나 인용이 든 문단이 바뀌었으면, 방금 지금 본문에서 확인된 인용으로 바꾼다
-          const old = quoteSpot(same.quote, chat[at]);
-          if (!old || (same.ctx && old.ctx !== same.ctx)) { same.quote = x.quote; same.at = x.at || ''; same.ctx = spot.ctx; }
-        }
-        if (after !== null) {
-          same.after = after;
-          if (ref) same.ref = ref; else delete same.ref;
-          if (held) same.held = true; else delete same.held;
-        } else if (held && x.clash) same.held = true;
-        if (x.clash) same.clash = true; else delete same.clash;
-        continue;
-      }
-      const row = { mesId: at, anchor: memo ? read : x.anchor, key: choice.key, name: choice.name, hue: choice.hue,
-        ruler: x.ruler, quote: x.quote, at: x.at || '', read, conn: entry.conn || '', t: Date.now(), after };
-      if (memo) row.memo = true; else row.ctx = spot.ctx; // ctx: 인용이 든 문단의 서명. 그 문단이 바뀌면 이 줄은 다시 확인할 때까지 쓰지 않는다
-      if (ref) row.ref = ref;
-      if (held) row.held = true;
-      if (x.clash) row.clash = true;
-      rows.push(row);
+      items.push({ x, info, choice, st, memo, at, spot, clash: !!x.clash, id: x.tid + '\u0001' + choice.key, label: x.place || info.name });
     }
-    for (const tid of Object.keys(events)) if (!events[tid].length) delete events[tid];
+    // 한 거점에 서로 다른 세력이 함께 ‘현재’로 적혀 있으면 하나로 이을 수 없는 답이다: 어느 쪽도 확정으로 받지 않고 후보로 남긴다.
+    // 같은 세력인지는 적힌 이름이 아니라 그 시점의 지도에서 견준다(손책·손권처럼 한 세력의 두 이름은 엇갈린 답이 아니다)
+    const nowKeys = new Map();
+    for (const it of items) if (it.st === 'now') (nowKeys.get(it.x.tid) || nowKeys.set(it.x.tid, new Set()).get(it.x.tid)).add(it.choice.key);
+    for (const [tid, keys] of nowKeys) {
+      if (keys.size < 2) continue;
+      const these = items.filter(it => it.x.tid === tid && it.st === 'now');
+      lost.push(`${these[0].label}: 한 답에 ${[...new Set(these.map(it => it.x.ruler))].join('·')}의 지배가 모두 지금의 상태로 적혀 있어 지도에는 반영하지 않고 확인을 기다림`);
+      for (const it of these) { it.st = 'open'; it.clash = true; }
+    }
+    // 같은 근거인가: 줄거리 기억은 겹치는 구절, 대화는 같은 메시지에서 자리가 겹치는 구절.
+    // (같은 메시지·같은 문단이라도 자리가 다른 구절은 다른 근거다: ‘조조가 차지했다는 헛소문’과 그 뒤 ‘조조가 실제로 차지함’이 한 문단에 있을 수 있다)
+    const spanOf = (quote, i) => { const sp = quoteSpot(quote, chat[i]); return sp ? [sp.pos, sp.pos + qNorm(quote).length] : null; };
+    const meet = (a, b) => !!a && !!b && a[0] < b[1] && b[0] < a[1];
+    const sameSpot = (q1, q2, i) => quoteSame(q1, q2) || meet(spanOf(q1, i), spanOf(q2, i));
+    // 두 판단이 같은 근거를 두고 한 말인가
+    const evSame = (a, b) => a.memo === b.memo && (a.memo ? quoteSame(a.x.quote, b.x.quote) : a.x.anchor === b.x.anchor && sameSpot(a.x.quote, b.x.quote, a.at));
+    // 이력의 줄이 이 판단과 같은 근거에서 나왔는가
+    const rowSame = (r, it) => !!r && r.key === it.choice.key && !!r.memo === it.memo &&
+      (it.memo ? quoteSame(r.quote, it.x.quote) : r.anchor === it.x.anchor && sameSpot(r.quote, it.x.quote, it.at));
+    // 같은 사건의 줄: 대화는 같은 메시지에서 같은 세력, 줄거리 기억은 같은 구절에서 같은 세력
+    const sameOf = it => rowsOf(it.x.tid).find(r => r && r.key === it.choice.key && (it.memo ? !!r.memo && qNorm(r.quote) === qNorm(it.x.quote) : !r.memo && r.anchor === it.x.anchor));
+    const fresh = it => {
+      const row = { mesId: it.at, anchor: it.memo ? read : it.x.anchor, key: it.choice.key, name: it.choice.name, hue: it.choice.hue,
+        ruler: it.x.ruler, quote: it.x.quote, at: it.x.at || '', read, conn: entry.conn || '', t, st: it.st };
+      if (it.memo) row.memo = true; else row.ctx = it.spot.ctx; // ctx: 인용이 든 문단의 서명. 그 문단이 바뀌면 이 줄은 다시 확인할 때까지 쓰지 않는다
+      if (it.clash) row.clash = true;
+      return row;
+    };
+    // ① 사실 아님: 그 판단이 가리키는 줄만 거둔다
+    for (const it of items) {
+      if (it.st !== 'no') continue;
+      // 같은 근거를 두고 확정과 ‘사실 아님’을 함께 적은 답은 하나로 이을 수 없다
+      const twins = items.filter(o => o.st === 'now' && o.id === it.id && evSame(o, it));
+      if (twins.length) { for (const o of twins) o.off = true; lost.push(`${it.label}: ${it.x.ruler} 지배 — 같은 구절에 확정과 ‘사실 아님’이 함께 적혀 있어 어느 쪽도 반영하지 않음`); continue; }
+      const deny = r => { r.st = 'no'; r.no = { quote: it.x.quote, at: it.x.at || '' }; r.t = t; delete r.held; delete r.clash; delete r.seen; };
+      // 같은 근거에서 나온 줄(확정이든 후보든)
+      for (const r of rowsOf(it.x.tid)) if (rowSame(r, it) && landSt(r) !== 'no') deny(r);
+      // 같은 답이 그 세력을 다른 근거로 ‘현재’라고도 적었으면(헛소문이 돌았고, 그 뒤에 실제로 차지함) 지금의 주인은 그 판단을 따른다
+      if (items.some(o => o.st === 'now' && o.id === it.id)) continue;
+      // 모델에게 ‘이미 반영된 상태’로 알려 준 줄을 모델이 사실이 아니라고 답했으면 그 줄을 거둔다(요청문 규칙 4-1).
+      // 독자가 직접 확정한 값은 거두지 않는다. 대화에서 확인한 줄을 다른 메시지의 구절로 부정한 답은 어느 소식을 두고 한 말인지 이을 수 없어 그대로 둔다
+      const cur = current(it.x.tid), was = shown.get(it.x.tid);
+      if (!cur || cur.key !== it.choice.key || landSt(cur.raw) === 'no') continue;
+      if (cur.src === 'manual') { if (cur.tid === it.x.tid) lost.push(`${it.label}: 모델은 ${it.x.ruler} 지배를 사실이 아니라고 보았지만, 직접 확정한 값이라 그대로 둠`); continue; }
+      if (cur.tid !== it.x.tid) { lost.push(`${it.label}: 모델은 ${it.x.ruler} 지배를 사실이 아니라고 보았지만, 지도에는 더 넓은 범위(${landLabel(cur.info)})의 기록으로 반영돼 있어 그대로 둠 — 필요하면 그 거점을 직접 고치세요`); continue; }
+      if (!was || was.src === 'manual' || was.key !== it.choice.key) continue;
+      if (it.memo || cur.memo) { for (const r of [cur.raw, ...cur.dups]) if (landSt(r) !== 'no') deny(r); }
+      else lost.push(`${it.label}: 모델은 ${it.x.ruler} 지배를 사실이 아니라고 보았지만, 앞서 메시지 #${cur.i}에서 확인한 줄과 근거 구절이 달라 그대로 둠 — 그 줄이 틀렸다면 이력에서 지우세요`);
+    }
+    // ② 과거·미확정: 기록으로만 남긴다
+    for (const it of items) {
+      if (it.st !== 'open' && it.st !== 'past') continue;
+      // 같은 답이 그 거점·그 세력을 확정으로도 적었거나, 같은 근거를 사실이 아니라고도 적었으면 그쪽이 답이다
+      if (items.some(o => o !== it && o.id === it.id && (o.st === 'now' || (o.st === 'no' && evSame(o, it))))) continue;
+      const same = sameOf(it);
+      if (same) {
+        const had = landSt(same);
+        // 이미 확정된 줄은 과거·미확정 답으로 내리지 않는다: 확정을 거두는 것은 ‘사실 아님’과 그 뒤의 새 ‘현재’뿐이다(불확실한 답이 확정된 변화를 밀어내지 않는다).
+        // 하나로 이을 수 없는 답(clash)과 같은 메시지의 다른 구절도 그 줄에 대한 판단이 아니다
+        if (had !== 'now' && had !== it.st && !it.clash && (it.memo || quoteSame(same.quote, it.x.quote))) {
+          same.st = it.st; same.t = t;
+          delete same.held; delete same.clash; delete same.seen; delete same.no;
+        }
+        continue;
+      }
+      // 이미 그 세력으로 그려져 있으면 옛 기록·후보를 따로 쌓지 않는다
+      if (!drawn(it.x.tid, it.choice.key)) rowsOf(it.x.tid).push(fresh(it));
+    }
+    // ③ 확정: 이 읽기의 기준 시점에 이 세력이 주인이다. 근거가 적힌 메시지부터 반영한다.
+    //    한 세력의 근거가 여럿이면 가장 앞선 메시지에 건다(답 안의 순서와 무관하게 같은 결과가 나오게 근거의 자리 순으로 처리한다)
+    const pos = it => (it.memo ? chat.length : it.at);
+    const firm = items.filter(it => it.st === 'now' && !it.off).sort((a, b) => pos(a) - pos(b) || (qNorm(a.x.quote) < qNorm(b.x.quote) ? -1 : qNorm(a.x.quote) > qNorm(b.x.quote) ? 1 : 0));
+    for (const it of firm) {
+      // 이미 그렇게 그려져 있으면(정사·앞선 확인·독자가 고친 값과 같으면) 새 줄을 쌓지 않는다
+      if (drawn(it.x.tid, it.choice.key)) continue;
+      // 모델에게 알려 준 상태 가운데 이 거점을 덮는 가장 좁은 것(하비라면 하비 → 하비국 → 서주). 알려 준 상태가 없으면 독자가 고친 값을 넘지 못한다
+      const was = landScopes(it.info).map(scope => shown.get(scope.tid)).find(Boolean);
+      const ref = was ? { mesId: was.mesId, anchor: was.anchor } : null;
+      const same = sameOf(it);
+      if (same) {
+        if (!it.memo) {
+          // 옛 인용이 본문에서 사라졌거나 인용이 든 문단이 바뀌었으면, 방금 지금 본문에서 확인된 인용으로 바꾼다
+          const old = quoteSpot(same.quote, chat[it.at]);
+          if (!old || (same.ctx && old.ctx !== same.ctx)) { same.quote = it.x.quote; same.at = it.x.at || ''; same.ctx = it.spot.ctx; }
+        }
+        same.st = 'now'; same.t = t; same.read = read;
+        if (entry.conn) same.conn = entry.conn;
+        same.seen = [...(Array.isArray(same.seen) ? same.seen : []).filter(s => s && s.anchor !== read), here].slice(-6);
+        if (ref) same.ref = ref; else delete same.ref;
+        delete same.held; delete same.clash; delete same.no;
+        continue;
+      }
+      rowsOf(it.x.tid).push({ ...fresh(it), seen: [here], ...(ref && { ref }) });
+    }
+    for (const tid of Object.keys(events)) {
+      // 확정이 아닌 기록이 한없이 쌓이지 않게 거점마다 40줄까지 둔다. 넘으면 오래된 과거·미확정·사실 아님 기록부터 덜어 낸다(확정한 줄은 덜지 않는다)
+      const rows = events[tid];
+      if (rows.length > 40) {
+        const spare = new Set(rows.filter(r => r && landSt(r) !== 'now').sort((a, b) => (Number(a.t) || 0) - (Number(b.t) || 0)).slice(0, rows.length - 40));
+        events[tid] = rows.filter(r => !spare.has(r));
+      }
+      if (!events[tid].length) delete events[tid];
+    }
     if (!Object.keys(events).length) delete box.events;
     if (lost.length) entry.data.landSkipped = [...(entry.data.landSkipped || []), ...lost].slice(0, 8);
     entry.ev = TERRITORY_VERSION;
   }
 
-  /* 요약·주입 글에서 줄거리 기억만 고른다.
-     RP 요청문에는 규칙·설정·인물 사전이 훨씬 많다(수십만 자). 분석 모델에는 삼국지 인물·지명이 실제로 나오는 대목만 보낸다. */
+  /* 요약·주입 글 가운데 줄거리 기억인 글을 가린다(글 단위). 그 글 안에서 문장을 고르지는 않는다.
+     RP 요청문에는 규칙·설정·인물 사전이 훨씬 많다(수십만 자). 분석 모델에는 삼국지 인물·지명이 실제로 나오는 주입 글만 보내고, 그 글은 통째로 보낸다. */
   const STATIC_KEYS = /^(DEPTH_PROMPT|PERSONA_DESCRIPTION|QUIET_PROMPT|__STORY_STRING__|customDepthWI|customWIOutlet|chromadb)/;
   const SUR2 = ['諸葛', '司馬', '夏侯', '公孫', '太史', '皇甫', '毌丘'];
   const SUR1 = '曹劉孫袁呂張關趙馬黃龐法徐姜蔣費董孟賈華高陶韓顏文田沮許荀郭程滿樂于典鄧鍾陸甘周魯朱凌陳糜麋楊宋魏侯郝李丁伊樊審逢辛崔毛王吳步闞虞顧潘全簡孔臧紀橋喬嚴雷廖蔡蒯伏耿祖車胡鮑邢管何盧蘇秦牛段范薛任杜梁棗衛閻傅霍向羅卓彭鄒尹禰邊金吉穆士';
@@ -1591,85 +1675,47 @@ export function initSamguk(api, D, M, pack, lex) {
     } catch (e) { console.warn('[삼국지 형세도]', e); }
   }
   // 한국어 글에서 이름을 셀 때는 흔한 낱말과 겹치는 이름(장수·정보·이유…)을 뺀다
-  const KO_AMBIG = new Set(['장수', '정보', '이전', '이유', '장보', '장제', '진공', '조인', '서서', '전위', '장량', '이통', '마충', '오의', '오반', '장익', '왕기', '문앙', '공명', '주유', '장비', '조진', '조표', '고람', '유기', '유선', '유우', '정욱', '성도', '한수', '이각']);
+  const KO_AMBIG = new Set(['장수', '정보', '이전', '이유', '장보', '장제', '진공', '조인', '서서', '전위', '장량', '이통', '마충', '오의', '오반', '장익', '왕기', '문앙', '공명', '주유', '장비', '조진', '조표', '고람', '유기', '유선', '유우', '정욱', '성도', '한수', '이각',
+    '장소', '법정', '노숙', '조성', '차주', '등지',
+    // 지명: 한글로는 흔한 낱말과 같은 것(‘어느 정도’·‘그렇게 해서’·‘주제’·‘사례’·‘안정’·‘상당히’). 한자로 적힌 글에서는 그대로 센다
+    '가정', '강하', '경조', '고장', '공안', '관중', '교주', '교지', '금성', '남해', '동해', '북해', '무도', '무위', '백마', '사례', '상당', '선비', '안정', '양주', '역경', '유성', '임상',
+    '장가', '장사', '장판', '전지', '정도', '제국', '조국', '조선', '주제', '중산', '진국', '진창', '청주', '태산', '평원', '하구', '한가', '한양', '한중', '해서', '회계', '회수', '파동', '완성', '번성', '시상']);
   const KO_NAMES = atlas ? [...new Set([...personKeys, ...map.overview.areas.map(a => a.id.replace(/\(.*\)/, '')), ...map.cities.map(c => c.name)])].filter(n => n.length >= 2 && !KO_AMBIG.has(n)) : [];
-  const REL_RE = /귀순|투항|항복|휘하|섬기|합류|배반|배신|떠나|떠났|점령|함락|차지|빼앗|주둔|임명|책사|동맹|맹약|사망|전사|降|投奔|[归歸][顺順附降]|效力|麾下|[帐帳]下|占[领領据據了]|[夺奪]|陷落|失守|攻[克破陷下取占]|[克收光][复復]|拿下|接管|平定|易主|入主|[归歸][于於从從属屬]|投[归歸靠奔]|依附|[来來]投|往投|수복|탈환|공략|장악|접수|평정|귀부|의탁|귀속|[驻駐]|拜[为為]|[结結]盟|[战戰]死|身亡|surrender|defect|join|serv|sworn|allegian|pledg|captur|seiz|occup|garrison|appoint|advis|alli|kill|died|dead|death|depart|fled|flee|rescu|loyal/i;
-  const SOFT_HEAD = /personality|voice|appearance|speech|style|성격|말투|외모|性格|语气|語氣|外貌|口吻/i;
-  // 앞뒤 문장을 가리켜 뜻을 뒤집는 말(헛소문·정정). 이런 줄은 이름이 없어도 가리키는 문단과 한 덩어리로 보낸다
-  const NOTE_RE = /流言|[谣謠]言|[传傳][言闻聞]|捏造|[虚虛][构構假]|假消息|[误誤][传傳报報]|[并並]未|[从從]未|未曾|[没沒]有[发發]生|不[实實]|[并並]非|更正|[订訂]正|[纠糾]正|其[实實]|[实實][际際]上|上面|以上|上述|前述|以下|下面|헛소문|뜬소문|유언비어|날조|거짓|사실이 아니|사실과 다르|오보|정정|바로잡|실제로는|알고 보니|없던 일|위 문장|앞 문장|윗글|아래 문장|다음 문장|rumou?r|hoax|false|fabricat|untrue|never happened|did(?: not|n'?t) happen|correction|retract|the above|the following/i;
-  // 글쓰기 규칙·예시로 든 문장은 줄거리가 아니다
-  const SAMPLE_RE = /[写寫]作[规規][则則]|示例|例句|[范範]例|[举舉]例|例如|작문 규칙|예시|예문|\bexample\b|for instance|e\.g\./i;
   const HAS_HAN = /[㐀-鿿]/;
-  function storyHits(text) {
+  /** 주입 글 하나가 이 이야기의 줄거리 기억인지 확인한다 → 보낼 글(그대로) | null.
+   *  보는 것은 하나다: 삼국지 인물·지명이 글에 실제로 나오는가.
+   *  · 한자 표기(曹操·下邳)는 하나라도 나오면 된다.
+   *  · 한글 표기는 흔한 낱말과 겹치기 쉬워, 겹치는 이름을 뺀 서로 다른 이름이 둘 이상이어야 한다(한자 표기와 합쳐 센다). 200자 이하의 짧은 글은 하나로도 된다.
+   *  RP 요청문에는 규칙·설정 프롬프트가 훨씬 많다(수십만 자). 그런 글을 분석 모델에 통째로 보내지 않기 위한 범위 확인일 뿐, 글의 뜻은 보지 않는다.
+   *  줄거리 기억으로 본 글에서는 문장을 고르지 않는다. 이름이 없는 줄, 괄호로 싼 줄, 사건·정정을 가리키는 낱말이 없는 줄도 빼지 않고 적힌 순서 그대로 보낸다.
+   *  어느 문장이 사건이고 어느 문장이 그 사건을 뒤집는 말인지는 모델이 읽고 가린다(확장이 낱말 목록으로 미리 고르면 ‘那封军报是假的’ 같은 정정이 빠진다) */
+  const STORY_SHORT = 200;
+  function storyBlock(text) {
+    const body = tidy(text).replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim();
+    if (!body) return null;
     const seen = new Set();
-    if (HAS_HAN.test(text)) for (const h of D.scanHan(lex, text, 60)) { const k = h.keys.find(x => personKeys.has(x) || atlas.geo.isName(x)); if (k) seen.add(k); }
-    if (/[가-힣]/.test(text)) for (const n of KO_NAMES) if (text.includes(n)) seen.add(n);
-    return seen;
+    if (HAS_HAN.test(body)) for (const h of D.scanHan(lex, body, 1e6)) { const k = h.keys.find(x => personKeys.has(x) || atlas.geo.isName(x)); if (k) return body; }
+    if (/[가-힣]/.test(body)) for (const name of KO_NAMES) if (body.includes(name) && seen.add(name).size >= 2) return body;
+    return seen.size && body.length <= STORY_SHORT ? body : null;
   }
-  /** 글 덩어리 하나에서 삼국지 인물·지명이 나오는 문단을 그 앞뒤 문맥과 함께 추린다 → { rows:[{text, score}], names:Set }.
-   *  줄거리 기억으로 보는 글: 삼국지 이름이 셋 이상 나오거나, 한 문단에 이름이 둘 나오거나, 이름 하나와 사건을 가리키는 말이 함께 나온다.
-   *  (‘조조군이 하비성을 점령했다’처럼 사람 하나와 땅 하나뿐인 짧은 요약도 지배가 바뀐 일이다.
-   *   두 이름이 나오면 사건을 가리키는 말이 목록(REL_RE)에 있는지는 따지지 않는다: ‘攻克’·‘归于’처럼 목록에 없는 말로 적힌 일도 모델이 읽을 수 있어야 한다)
-   *  · 줄거리로 본 글에서는 이름이 든 문단만 떼어 보내지 않는다. 바로 다음 줄의 ‘위 문장은 헛소문이다’가 빠지면 모델은 점령만 읽는다.
-   *    그래서 이름이 든 문단의 앞뒤 줄을 같은 대목으로 묶어 보낸다(짧은 요약은 통째로, 긴 글은 바로 앞뒤 줄과 헛소문·정정을 밝히는 줄).
-   *  · 이름이 드문 글(긴 묘사·설정 사이의 한 줄)은 통째로 버리지 않고, 사건을 말하는 문단과 그 앞뒤만 보낸다.
-   *  · 글쓰기 규칙·예시라고 밝힌 문장은 줄거리로 세지 않는다. */
-  const STORY_WHOLE = 1200, STORY_SIDE = 240, STORY_NOTE = 400;
-  function storyParas(text) {
-    const lines = [], names = new Set();
-    let head = '', soft = false, total = 0, kept = 0, told = false;
-    for (const raw of tidy(text).split(/\n+/)) {
-      const line = raw.trim();
-      if (!line) continue;
-      if (line.length <= 90 && /^(?:#{1,6}\s|\[[^\]]+\]$|<[^>]+>$|【[^】]+】$)/.test(line)) { if (!/^#{3,6}\s/.test(line)) soft = SOFT_HEAD.test(line); head = line; continue; }
-      total += line.length;
-      const hit = storyHits(line), rel = REL_RE.test(line), weak = soft || SAMPLE_RE.test(line);
-      const strong = hit.size > 0 && !weak && (hit.size >= 2 || rel);
-      if (hit.size) { hit.forEach(n => names.add(n)); kept += line.length; if (strong) told = true; }
-      lines.push({ line, head, named: hit.size > 0, strong, note: !hit.size && NOTE_RE.test(line), score: hit.size ? Math.max(0, hit.size + (rel ? 2 : 0) - (weak ? 2 : 0)) : 0 });
-      head = '';
+  /** 한도를 넘는 글에서 뒤쪽을 남긴다 → { text, cut: 싣지 않은 글자 수 }.
+   *  문단을 통째로 남긴다(문단 가운데를 줄이지 않는다). 남은 자리에는 그 앞 문단의 끝 문장들을 문장 단위로 채운다.
+   *  뒤쪽을 남기는 까닭: 요약은 오래된 일부터 적히고 정정은 소식 뒤에 온다. 앞쪽부터 빼면 소식만 남고 그 정정이 빠지는 일이 없다 */
+  function fitTail(text, max) {
+    if (text.length <= max) return { text, cut: 0 };
+    // 뒤에서부터 한도에 드는 단위만큼: 남기기 시작하는 자리
+    const from = (units, room) => { let i = units.length, used = 0; while (i > 0 && used + units[i - 1].length <= room) used += units[--i].length; return i; };
+    const paras = text.split(/(?<=\n)/);
+    const i = from(paras, max);
+    let kept = paras.slice(i).join('');
+    if (i > 0) {
+      const sents = paras[i - 1].split(/(?<=[。！？!?…])|(?<=\.)(?=\s)/);
+      const tail = sents.slice(from(sents, max - kept.length)).join('');
+      // 문장 하나가 한도보다 길어 아무것도 남지 않으면 글자 수로 자른다(마지막 수단)
+      kept = (tail || (kept ? '' : paras[i - 1].slice(-max))) + kept;
     }
-    if (!(names.size >= 3 || told)) return { rows: [], names };
-    const dense = kept >= total * 0.3, whole = total <= STORY_WHOLE;
-    const on = lines.map(l => l.named && (dense || l.strong));
-    // 묶음: 이름 없는 줄은 가까운 ‘이름이 든 문단’에 붙인다. 헛소문·정정을 밝히는 줄은 앞뒤 문단을 한 덩어리로 묶어, 분량이 넘쳐도 함께 남거나 함께 빠지게 한다
-    const root = lines.map((l, i) => (on[i] ? i : -1));
-    const find = i => { while (root[i] !== i) i = root[i]; return i; };
-    const clip = (t, max) => (t.length > max ? t.slice(0, max >> 1) + ' … ' + t.slice(t.length - (max >> 1)) : t);
-    const text2 = lines.map(l => l.line);
-    lines.forEach((l, j) => {
-      if (on[j]) return;
-      const reach = whole ? lines.length : l.note ? 2 : 1;
-      let prev = -1, next = -1;
-      for (let k = 1; k <= reach && prev < 0 && j - k >= 0; k++) if (on[j - k]) prev = j - k;
-      for (let k = 1; k <= reach && next < 0 && j + k < lines.length; k++) if (on[j + k]) next = j + k;
-      // 긴 기억에서 헛소문·정정 줄과 그 대상 사이에 묘사가 여러 줄 끼어 있으면: 가장 가까운 앞 문단에, 앞에 없으면 뒤 문단에 붙인다
-      if (l.note && prev < 0 && next < 0) {
-        for (let k = j - 1; k >= 0 && prev < 0; k--) if (on[k]) prev = k;
-        for (let k = j + 1; prev < 0 && k < lines.length && next < 0; k++) if (on[k]) next = k;
-      }
-      if (prev < 0 && next < 0) return;
-      if (l.note && prev >= 0 && next >= 0) root[find(next)] = find(prev);
-      root[j] = find(prev >= 0 ? prev : next);
-      if (!whole) text2[j] = clip(l.line, l.note ? STORY_NOTE : STORY_SIDE);
-    });
-    const units = new Map();
-    lines.forEach((l, j) => {
-      if (root[j] < 0) return;
-      const r = find(j), u = units.get(r) || units.set(r, { text: [], score: 0 }).get(r);
-      u.text.push((l.head ? l.head + '\n' : '') + text2[j]);
-      u.score = Math.max(u.score, l.score);
-    });
-    return { rows: [...units.values()].map(u => ({ text: u.text.join('\n'), score: u.score })), names };
-  }
-  /** 한도 안에서 점수 높은 문단부터 남기되 글의 순서는 지킨다(점수가 같으면 나중 것을 남긴다) */
-  function fitRows(rows, max) {
-    let total = rows.reduce((a, r) => a + r.text.length + 1, 0);
-    if (total <= max) return rows;
-    const order = rows.map((r, i) => i).sort((a, b) => rows[a].score - rows[b].score || a - b);
-    const drop = new Set();
-    for (const i of order) { if (total <= max) break; drop.add(i); total -= rows[i].text.length + 1; }
-    return rows.filter((r, i) => !drop.has(i));
+    kept = kept.replace(/^\s+/, '');
+    return { text: kept, cut: text.length - kept.length };
   }
 
   /** 작중 형세도가 읽을 글.
@@ -1740,12 +1786,15 @@ export function initSamguk(api, D, M, pack, lex) {
     const ids = [...inCtx, ...fresh];
     if (!ids.includes(last) && okMsg(chat[last])) { ids.push(last); fresh.push(last); }
     // ② 줄거리 기억: 확장이 주입한 글(요약·기억·작가 노트 등) 가운데 맥락에 실제로 들어 있는 것 + 요청문에서 대화 사이에 끼워진 글
-    const blocks = [];
+    const blocks = [], statics = [];
+    const probeOf = val => { const sq = squash(val); return sq.substr(Math.floor(Math.max(0, sq.length - 40) * 0.4), 40); };
     try {
       for (const [k, v] of Object.entries(c.extensionPrompts || {})) {
         const val = v && typeof v.value === 'string' ? v.value : '';
-        if (val.trim().length < 12 || STATIC_KEYS.test(k)) continue; // 한 문장짜리 요약(스무 자 남짓)도 읽는다. 줄거리인지는 storyParas가 가린다
-        if (hay) { const sq = squash(val), probe = sq.substr(Math.floor(Math.max(0, sq.length - 40) * 0.4), 40); if (!hay.includes(probe)) continue; }
+        if (val.trim().length < 12) continue; // 한 문장짜리 요약(스무 자 남짓)도 읽는다. 줄거리 기억인지는 storyBlock이 가린다
+        // 인물 설정·페르소나·월드인포는 줄거리 기억이 아니다. 요청문에서 대화 사이에 끼워져 있어도 보내지 않게 표식을 남긴다
+        if (STATIC_KEYS.test(k)) { statics.push(probeOf(val)); continue; }
+        if (hay && !hay.includes(probeOf(val))) continue;
         blocks.push({ label: k, text: val });
       }
     } catch {}
@@ -1760,16 +1809,20 @@ export function initSamguk(api, D, M, pack, lex) {
           if (hit.has(j)) continue;
           const sq = squash(parts[j].text);
           if (covered.some(p => p && sq.includes(p))) continue; // 위에서 이미 잡은 주입 글
+          if (statics.some(p => p && sq.includes(p))) continue; // 인물 설정·월드인포처럼 줄거리 기억이 아닌 주입 글
           blocks.push({ label: '대화 사이에 끼워진 글', text: parts[j].text });
         }
       }
     }
+    // 줄거리 기억으로 확인된 글은 통째로 싣는다(같은 글이 두 번 주입돼 있으면 한 번만)
     const seen = new Set();
     const memo = [];
     for (const b of blocks) {
-      const sp = storyParas(b.text);
-      const rows = sp.rows.filter(r => { const k = D.hash53(squash(r.text)); if (seen.has(k)) return false; seen.add(k); return true; });
-      if (rows.length) memo.push({ label: b.label, rows, len: rows.reduce((x, r) => x + r.text.length + 1, 0) });
+      const body = storyBlock(b.text);
+      const k = body ? D.hash53(squash(body)) : '';
+      if (!body || seen.has(k)) continue;
+      seen.add(k);
+      memo.push({ label: b.label, text: body, len: body.length + 1 });
     }
     // ③ 분량 나누기: 가장 최근 답변은 늘 통째로, 최근 대화는 절반쯤까지, 나머지는 줄거리 기억
     const lastRow = okMsg(chat[last]) ? clip(rowOf(last, true), Math.floor(budget * 0.6)) : '';
@@ -1781,23 +1834,33 @@ export function initSamguk(api, D, M, pack, lex) {
     for (let k = older.length - 1; k >= 0; k--) { const r = clip(rowOf(older[k], false), Math.floor(budget * 0.3)); if (logRows.length >= 1 && used + r.length > logCap) break; logRows.unshift({ i: older[k], text: r }); used += r.length; }
     const room = Math.max(1500, budget - used);
     const memoText = [];
-    let memoCount = 0;
+    let memoCut = 0;
+    // 한도 안이면 모두 통째로. 넘으면 짧은 글부터 통째로 싣고, 남은 자리를 긴 글들이 고르게 나눈다(긴 글 하나가 다른 기억의 자리를 밀어내지 않게).
+    // 줄인 글은 뒤쪽 문단부터 통째로 남긴다. 싣는 순서와 출처 표시는 그대로 둔다
+    const share = new Map();
+    if (memoLen > room) {
+      const rest = [...memo].sort((a, b) => a.len - b.len);
+      for (let left = room; rest.length;) {
+        const fair = Math.floor(left / rest.length);
+        if (rest[0].len > fair) { for (const m of rest) share.set(m, Math.max(600, fair)); break; }
+        left -= rest.shift().len;
+      }
+    }
     for (const m of memo) {
-      const rows = fitRows(m.rows, Math.max(600, Math.floor(room * (m.len / Math.max(1, memoLen)))));
-      if (!rows.length) continue;
-      memoCount += rows.length;
-      memoText.push(seg('줄거리 기억', `〈주입: ${m.label}〉\n` + rows.map(r => r.text).join('\n')));
+      const fit = fitTail(m.text, share.get(m) ?? m.len);
+      memoCut += fit.cut;
+      memoText.push(seg('줄거리 기억', `〈주입: ${m.label}〉\n` + (fit.cut ? `(분량 한도로 이 글의 앞부분 ${fit.cut.toLocaleString()}자는 싣지 않았다. 아래는 그 뒤부터 끝까지다)\n` : '') + fit.text));
     }
     const freshSet = new Set(fresh);
     const logText = logRows.map(r => seg(freshSet.has(r.i) ? `새 답변 #${r.i}` : `대화 #${r.i}`, r.text, r.i));
     const lastText = lastRow ? seg(`가장 최근 답변 #${last}`, lastRow, last) : '';
-    const text = (memoText.length ? '[줄거리 기억 — RP 모델이 받는 맥락에 들어 있는 요약·주입 글에서 삼국지 인물·지명이 나오는 대목을 그 앞뒤 문장과 함께 추린 것. 오래된 일부터 적혀 있다. 앞뒤 문장이 그 대목을 헛소문·거짓·정정된 내용이라고 밝히면 일어난 일로 보지 않는다]\n' + memoText.join('\n\n') + '\n\n' : '') +
+    const text = (memoText.length ? '[줄거리 기억 — RP 모델이 받는 맥락에 들어 있는 요약·주입 글. 문장을 고르지 않고 주입된 그대로, 적힌 순서대로 실었다(오래된 일부터 적혀 있는 경우가 많다). 어떤 문장이 다른 문장을 헛소문·거짓·정정된 내용이라고 밝히면 그 내용은 일어난 일이 아니다. 주입 글에 이야기의 요약이 아닌 규칙·설정 설명이 섞여 있으면 그 안의 예시 문장은 사건이 아니다]\n' + memoText.join('\n\n') + '\n\n' : '') +
       (logText.length ? '[최근 대화 — 아래로 갈수록 최근]\n' + logText.join('\n\n') + '\n\n' : '') +
       (lastText ? '[가장 최근 답변 — 방금 화면에 나온 것. 위 내용과 어긋나면 이쪽이 더 최신이다]\n' + lastText : '');
     const src = !cn ? '확장이 주입한 글과 화면의 대화에서 직접 모음' : cn.kind === 'real' ? '마지막 RP 요청에 실제로 들어간 맥락에서 고름' : 'RP 모델이 지금 받는 맥락(보내지 않고 조립만 해 본 요청문)에서 고름';
     const firstId = logRows.length ? logRows[0].i : last;
-    const basis = `${src} — 줄거리 기억 ${memoCount}대목${memo.length ? `(${memo.map(m => m.label).join(', ')})` : ''} · 대화 ${logRows.length + (lastRow ? 1 : 0)}개(#${firstId}~#${last})` + (fresh.length ? ` · 요청 뒤 새 답변 ${fresh.length}개 포함` : '');
-    return { point: 'now', upto: last, fresh, sig: sigOf(last), n: chat.length, text, basis, segs, hasCtx: !!cn, memo: memoCount, from: firstId, ms: rangeSig(chat, firstId, last),
+    const basis = `${src} — 줄거리 기억 ${memo.length}건${memo.length ? `(${memo.map(m => m.label).join(', ')}${memoCut ? ` · 한도로 앞부분 ${memoCut.toLocaleString()}자 생략` : ''})` : ''} · 대화 ${logRows.length + (lastRow ? 1 : 0)}개(#${firstId}~#${last})` + (fresh.length ? ` · 요청 뒤 새 답변 ${fresh.length}개 포함` : '');
+    return { point: 'now', upto: last, fresh, sig: sigOf(last), n: chat.length, text, basis, segs, hasCtx: !!cn, memo: memo.length, from: firstId, ms: rangeSig(chat, firstId, last),
       // mh·msrc: 읽은 줄거리 기억의 서명과 그것을 모은 방법(같은 방법으로 모았을 때만 견준다)
       mh: D.hash53(memoText.join('\u0001')), msrc: !cn ? 'none' : cn.kind };
   }
@@ -1818,18 +1881,14 @@ export function initSamguk(api, D, M, pack, lex) {
       }
       const saved = md && md.tm_samguk && md.tm_samguk.log && md.tm_samguk.log[point];
       if (okEntry(saved)) {
-        // 예전 판이 저장한 소속과 주둔 기록을 현재 기준으로 다시 가린다. 모델은 부르지 않는다
+        // 예전 판이 저장한 결과는 그때의 판정 그대로 둔다: 모델을 다시 부르지 않고 확장이 뜻을 고쳐 읽지 않는다.
+        // 주둔 칸이 없던 아주 옛 결과만 그 칸을 채워 둔다
         if (saved.data.jv !== JUDGE_V) {
           try {
-            // Only retry claims with their original evidence. Old maps may have no recoverable troop evidence.
-            const data = JSON.parse(JSON.stringify(saved.data));
-            for (const p of data.people) {
-              if (p.lordGuess) { p.lord = p.lordGuess; delete p.lordGuess; delete p.lordWhy; }
-            }
-            if (!Array.isArray(data.garrisons)) data.garrisons = mapGarrisons(undefined, data.people, data.places);
-            saved.data = judgeLog(data);
+            if (!Array.isArray(saved.data.garrisons)) saved.data.garrisons = mapGarrisons(undefined, saved.data.people, saved.data.places);
+            saved.data.jv = JUDGE_V;
             logPut(chatId, point, saved);
-          } catch (e) { console.warn('[삼국지 형세도] 저장된 결과 다시 가리기 실패', e); }
+          } catch (e) { console.warn('[삼국지 형세도] 저장된 결과 옮기기 실패', e); }
         }
         logMem.set(k, saved);
         return saved;
@@ -1954,69 +2013,65 @@ export function initSamguk(api, D, M, pack, lex) {
     };
     const whole = pick(text); // 지도 표제 그대로(‘양주(涼州)’)
     if (whole) return whole;
-    const bare = cleanNm(text), outer = pick(bare), hans = inners.map(pick).filter(Boolean);
     const agree = (a, b) => landIdOf(a) === landIdOf(b) || holds(a, b) || holds(b, a);
-    // 한글 이름과 괄호 안의 이름이 서로 다른 곳을 가리키면(‘하비(小沛)’·‘하비(下邳)(小沛)’) 어느 쪽도 고르지 않는다.
-    // 괄호 안이 지명이 아니면(‘하비(성)’) 한글 이름을 쓴다
+    const deeper = (a, b) => (LAND_RANK[b.lv] > LAND_RANK[a.lv] ? b : a);
+    // 괄호 안의 낱말 하나: 지명이면 그곳(‘하비와’처럼 조사가 붙은 것도 본다)
+    const word = w => { if (!w) return null; const bare = w.replace(/(?:이랑|랑|와|과|및)$/, ''); return one(w) || (bare && bare !== w ? one(bare) : null); };
+    // 괄호 안에 적힌 지명들. 가운뎃점·빗금·쉼표·공백으로 나란히 적은 낱말을 하나씩 본다(‘下邳·小沛’·‘下邳/小沛’·‘下邳 小沛’).
+    // 지명으로 읽히는 낱말들이 한 곳으로 모이지 않으면 두 곳을 한 대상으로 적은 것이다: 겉이름만 떼어 쓰지 않고 어느 곳도 고르지 않는다.
+    // 지명이 하나도 없는 괄호(‘하비(성)’)는 덧말로 보고 넘어간다
+    const hans = [];
+    for (const inner of inners) {
+      const locs = inner.split(/[\s·・‧,，、;；\/／|&＆+]+/).map(word).filter(Boolean);
+      if (!locs.length) continue;
+      const best = locs.reduce(deeper);
+      if (!locs.every(loc => agree(loc, best))) return null;
+      hans.push(best);
+    }
+    const bare = cleanNm(text), outer = pick(bare);
+    // 한글 이름과 괄호 안의 이름이 서로 다른 곳을 가리키면(‘하비(小沛)’·‘하비(下邳)(小沛)’·‘소패(下邳·小沛)’) 어느 쪽도 고르지 않는다
     if (outer) return hans.every(h => agree(outer, h)) ? outer : null;
     // 괄호 밖의 글을 한 곳으로 짚지 못했으면(‘하비와 소패 사이(小沛)’·‘하비 소패(小沛)’) 괄호 안 이름만으로 고르지 않는다
     if (bare || !hans.length || !hans.every(h => agree(hans[0], h))) return null;
-    return hans.reduce((a, b) => (LAND_RANK[b.lv] > LAND_RANK[a.lv] ? b : a));
+    return hans.reduce(deeper);
   }
   const TERRITORY_VERSION = 2;
   const LAND_RANK = { area: 1, region: 2, city: 3 };
-  /** 모델이 적은 지배 세력 가운데 지도에 쓸 수 있는 것을 고른다. 누가 장악했는지의 해석은 모델의 것을 그대로 받는다.
-   *  확장은 ① 모델이 직접 확인했다고 했는지 ② 인용이 실제로 보낸 글에 있는지 ③ 거점과 범위를 지도에서 한 곳으로 짚을 수 있는지만 본다.
-   *  한 거점에 여러 줄이 왔을 때:
-   *  · 모델이 ‘앞선 일’(after === false)이라고 한 줄은 지금의 주인을 말하는 줄을 밀어내지 못한다. 본문에서 더 뒤에 적혀 있어도 회고는 회고다.
-   *  · 지금의 주인을 말하는 줄은 가장 나중 메시지의 것을 쓴다. 같은 메시지에 세력이 다른 줄이 둘 이상이면, 모델이 뒤의 일이라고 확인한(after === true)
-   *    세력이 하나일 때에만 그것을 쓴다. 가리지 못하면 어느 쪽도 지도에 쓰지 않고 후보로 남겨 독자에게 묻는다(clash).
-   *  → { list: 지도에 쓸 것, skipped: 쓰지 못한 것과 까닭 } */
-  function readControllers(areas, segs) {
-    const geo = atlas.geo, found = new Map(), skipped = [];
-    for (const a of areas) {
+  const CONTROL_ST = new Map([['현재', 'now'], ['과거', 'past'], ['미확정', 'open'], ['아님', 'no']]);
+  /** 모델이 control에 적은 지배 판단을 지도에 걸 수 있는 줄로 옮긴다.
+   *  누가 주인인지, 실제 일인지 소문·옛일인지, 무엇이 기준 시점의 상태인지는 모델의 판단(state)을 그대로 받는다.
+   *  확장이 보는 것: ① 응답 형식(세력 이름, 정해진 state 값) ② 거점과 범위를 지도에서 한 곳으로 짚을 수 있는가 ③ 인용이 실제로 보낸 글에 있는가(있다면 어느 메시지인가).
+   *  본문에서의 자리, 응답 배열의 순서, 인용에 든 낱말로 뜻을 다시 가리지 않는다. 한 거점에 확정과 후보가 함께 와도 서로 밀어내지 않는다.
+   *  (한 거점에 서로 다른 세력이 함께 ‘현재’로 적힌 답은 이력에 적을 때 가린다: 같은 세력인지는 그 시점의 지도로 견준다 — landSync)
+   *  → { list: 이력에 적을 줄(현재·과거·미확정·아님 모두), skipped: 받지 못한 것과 까닭 } */
+  function readControllers(control, segs) {
+    const found = new Map(), skipped = [], dup = new Set();
+    for (const a of control) {
       if (!a || typeof a.ruler !== 'string') continue;
       const ruler = koName(a.ruler), place = cleanNm(a.place || a.area);
       if (!place || !ruler || NONE_RE.test(ruler) || UNKNOWN_RE.test(ruler)) continue;
-      const skip = why => skipped.push(`${place}: ${ruler} 지배 — ${why}`);
-      // 확실성 표시는 정해진 값 그대로일 때에만 받는다. 빠졌거나 null·문자열("false")이면 응답 형식이 깨진 것으로 보고 확정하지 않는다
-      if (a.sure !== true) { skip(a.sure === false ? '불확실하다고 표시됨' : '확실하다는 표시(sure)가 제대로 적혀 있지 않아 지배권은 그대로 둠'); continue; }
-      const basis = typeof a.basis === 'string' ? a.basis.trim() : '';
-      if (basis !== '직접') { skip(basis === '간접' ? '정황으로 미룬 것이라 지배권은 그대로 둠' : basis ? `근거 표시가 ‘직접’이 아니라(‘${short(basis, 14)}’) 지배권은 그대로 둠` : '직접 확인했다는 표시가 없어 지배권은 그대로 둠'); continue; }
+      const st = CONTROL_ST.get(typeof a.state === 'string' ? a.state.trim() : '');
+      // 받지 못한 까닭은 지도를 바꾸는 판단(현재·아님)일 때에만 적는다. 과거·미확정은 어차피 지도에 쓰지 않는다
+      const loud = st !== 'past' && st !== 'open';
+      const skip = why => { if (loud) skipped.push(`${place}: ${ruler} 지배 — ${why}`); };
+      if (!st) { skip(`상태 표시(state)가 정해진 값(현재·과거·미확정·아님)이 아니라${typeof a.state === 'string' && a.state.trim() ? `(‘${short(a.state.trim(), 14)}’)` : ''} 지배권은 그대로 둠`); continue; }
       // 범위: 모델이 고른 단위에 꼭 맞는 이름이 있으면 그곳, 없으면 이름이 가리키는 곳. 이름보다 좁은 범위(‘서주’의 성 하나)는 짚을 수 없다
       const scope = Object.hasOwn(LAND_RANK, a.scope) ? a.scope : '';
       let loc = landPlace(a.place || a.area, scope);
       if (loc && (loc.seat || (scope && LAND_RANK[scope] > LAND_RANK[loc.lv]))) loc = null;
       const tid = landIdOf(loc);
-      // (짚지 못한 이름은 모델이 적은 그대로 보여 준다: ‘하비(小沛)’처럼 한글과 한자가 다른 곳을 가리킨 경우를 알아볼 수 있게)
-      if (!tid || !LAND.has(tid)) { skipped.push(`${short(String(a.place || a.area || place).trim(), 24)}: ${ruler} 지배 — 어느 거점인지 지도에서 한 곳으로 짚지 못함`); continue; }
+      // (짚지 못한 이름은 모델이 적은 그대로 보여 준다: ‘소패(下邳·小沛)’처럼 두 곳을 한 대상으로 적은 경우를 알아볼 수 있게)
+      if (!tid || !LAND.has(tid)) { if (loud) skipped.push(`${short(String(a.place || a.area || place).trim(), 24)}: ${ruler} 지배 — 어느 거점인지 지도에서 한 곳으로 짚지 못함`); continue; }
       const quote = String(a.quote || a.evidence || '').trim(), source = locateQuote(quote, segs);
       if (!source) { skip('근거 구절을 보낸 글에서 찾지 못함'); continue; }
       const seg = segs[source.index];
-      (found.get(tid) || found.set(tid, []).get(tid)).push({ tid, place: LAND.get(tid).name, scope: LAND.get(tid).lv, ruler, quote, at: source.label, sourceOrder: source.order, seg: source.index,
-        messageId: seg.messageId ?? null, anchor: seg.anchor ?? null, msig: seg.sig ?? null, after: a.after === true ? true : a.after === false ? false : null });
+      const id = [tid, ruler, st, seg.anchor ?? source.label, qNorm(quote)].join('\u0001');
+      if (dup.has(id)) continue;
+      dup.add(id);
+      (found.get(tid) || found.set(tid, []).get(tid)).push({ tid, place: LAND.get(tid).name, scope: LAND.get(tid).lv, ruler, st, quote, at: source.label,
+        messageId: seg.messageId ?? null, anchor: seg.anchor ?? null, msig: seg.sig ?? null, note: short(String(a.note || '').trim(), 120) });
     }
-    const list = [];
-    const out = row => { delete row.seg; list.push(row); };
-    const lastOf = rows => rows.reduce((a, b) => (b.sourceOrder > a.sourceOrder ? b : a));
-    // 세력마다 가장 나중 줄 하나
-    const perRuler = rows => [...new Set(rows.map(r => r.ruler))].map(ruler => lastOf(rows.filter(r => r.ruler === ruler)));
-    for (const rows of found.values()) {
-      const place = rows[0].place;
-      const now = rows.filter(r => r.after !== false);
-      if (!now.length) { out(lastOf(rows)); continue; } // 옛일만 적혀 있다: 지난 기록으로 남긴다
-      const seg = Math.max(...now.map(r => r.seg)), here = now.filter(r => r.seg === seg);
-      if (here.some(a => here.some(b => b !== a && b.sourceOrder === a.sourceOrder && b.ruler !== a.ruler))) { skipped.push(`${place}: 같은 구절에 서로 다른 세력이 적혀 있어 지배권은 그대로 둠`); continue; }
-      const sure = perRuler(here.filter(r => r.after === true)), all = perRuler(here);
-      if (all.length === 1) out(lastOf(here));
-      else if (sure.length === 1) out(sure[0]);
-      else {
-        const rivals = (sure.length ? sure : all).sort((a, b) => a.sourceOrder - b.sourceOrder);
-        skipped.push(`${place}: 같은 글에 ${rivals.map(r => r.ruler).join('·')}의 지배가 함께 적혀 있어 지도에는 반영하지 않고 확인을 기다림`);
-        rivals.forEach(r => { r.clash = true; out(r); });
-      }
-    }
-    return { list, skipped };
+    return { list: [...found.values()].flat(), skipped };
   }
   /** 모델 응답을 다듬는다: 이름 정리, 근거 구절 확인(at), 확실한 것(ok)만 지도에 반영하도록 표시 */
   function normalizeLog(d, segs, T = S.T) {
@@ -2055,42 +2110,23 @@ export function initSamguk(api, D, M, pack, lex) {
       if (personKeys.has(name)) return name;
       return koName(cleanNm(raw).replace(/(?:의\s*병력|부대|군|軍|军)$/u, '').trim());
     };
-    const claims = Array.isArray(d.garrisons) ? d.garrisons.filter(Boolean).map(x => ({ ...x, force: forceName(x.force) })) : undefined;
-    // 모델이 주둔을 따로 적어 준 경우에는 소속을 먼저 가린다(분병해 성을 지키게 한 장수가 그때 누구 휘하였는지 알아야 한다)
-    const garrisons = claims ? [] : mapGarrisons(undefined, people, places, mark);
-    const judged = {};
-    const data = judgeLog({ manualTerritory: true, time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons, moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) }, segs, T, judged);
-    const lands = readControllers(Array.isArray(d.areas) ? d.areas : [], segs);
+    // 주둔은 모델이 garrisons에 적은 것만 쓴다. 적지 않았으면 없는 것이다(인물·지역의 인용에서 확장이 주둔을 따로 찾아내지 않는다)
+    const claims = arr(d.garrisons).filter(x => x && typeof x === 'object').map(x => ({ ...x, force: forceName(x.force) }));
+    const data = judgeLog({ manualTerritory: true, time: String(d.time || '').trim(), here: hereLoc ? hereLoc.areas[0] : '', people, places, garrisons: mapGarrisons(claims, people, places, mark), moved: arr(d.moved).map(String).filter(Boolean).slice(0, 6), unclear: arr(d.unclear).map(String).filter(Boolean).slice(0, 8) });
+    const lands = readControllers(arr(d.control).filter(x => x && typeof x === 'object'), segs);
+    // 예전 응답 형식(areas의 ruler)으로 온 지배는 받지 않는다: 지금의 상태인지 옛 기록인지에 대한 모델의 판단(state)이 없다
+    if (!Array.isArray(d.control) && arr(d.areas).some(a => a && typeof a.ruler === 'string' && a.ruler.trim())) lands.skipped.push('지배 세력이 예전 응답 형식(areas의 ruler)으로 와서 반영하지 않음 — 지금의 상태인지에 대한 판단(control의 state)이 없습니다');
     data.territoryVersion = TERRITORY_VERSION;
     data.controllers = lands.list;
     data.landSkipped = lands.skipped.slice(0, 8);
-    if (claims) data.garrisons = mapGarrisons(claims, data.people, data.places, mark, segs, judged);
     return data;
   }
-  function mapGarrisons(claims, people, places, mark, segs = [], judged = null) {
+  /** 모델이 적은 주둔·철수를 지도의 거점에 건다. 세력과 거점이 사전·지도에 있는지, 인용이 보낸 글에 있는지만 확인한다(samguk-garrisons.js).
+   *  claims가 없으면(주둔 칸이 없던 옛 저장 결과를 옮길 때) 인물·지역의 인용에서 주둔을 찾아 그 칸을 채운다 */
+  function mapGarrisons(claims, people, places, mark) {
     const geo = atlas.geo;
-    // 인용 바로 앞의 글(같은 대목, 두 문장까지): 앞 문장에서 이름을 다 적고 인용에서는 ‘顺’처럼 줄여 부른 경우를 잇는다
-    const before = row => {
-      const seg = segs.find(s => s.label === row.at), q = squash(row.quote || '');
-      if (!seg || !q) return '';
-      const i = D.simp(seg.sq).lastIndexOf(D.simp(q));
-      if (i < 0) return '';
-      return seg.sq.slice(Math.max(0, i - 160), i).split(/[<>〈〉]/).pop().split(/(?<=[。！？!?])/).slice(-2).join('');
-    };
-    // 인용과 그 앞글에 이름이 나온 사람 가운데, 그 일이 있던 때 이 세력을 따르던 장수들의 한자 표기
-    const officers = (force, row, text) => {
-      if (!judged || !judged.sideAt) return [];
-      personForms('');
-      const z = D.simp(text), t = judged.time(row), out = [];
-      for (const n of new Set([...personRec.keys(), ...people.map(p => p.name)])) {
-        if (n === force) continue;
-        const fs = personForms(n).filter(f => HAS_HAN.test(f) && (text.includes(f) || z.includes(f)));
-        if (fs.length && judged.sideAt(n, t) === force) out.push(fs);
-      }
-      return out;
-    };
     return resolveGarrisons({
-      claims, people, places, mark, forms: personForms, before, officers,
+      claims, people, places, mark, forms: personForms,
       ownName: n => { personForms(n); const h = (personRec.get(n) || {}).hanja || (lex.hanOf.get(n) || [])[0] || ''; return h ? [h, D.simp(h)] : []; },
       locate: n => geo.locate(n) || (HAS_HAN.test(n) ? geo.locateHan(n) : null),
       placeForms: l => { const n = geo.namesOf(l); return [...n.ko, ...n.han, ...n.han.map(h => D.simp(h))]; },
@@ -2103,24 +2139,12 @@ export function initSamguk(api, D, M, pack, lex) {
       order: x => x.sourceOrder ?? (Number(String(x.at || '').match(/#(\d+)/)?.[1] || 0) * 10000000),
     });
   }
-  /* 근거 구절이 그 주장을 실제로 받치는지 다시 가린다. 모델을 부르지 않으므로 예전에 저장해 둔 결과에도 똑같이 적용한다.
-     ① 성 하나의 일을 주 전체로 키워 적은 줄은 그 성의 일로 낮춘다.
-     ② 부하 장수가 그 성에서 근무·주둔한다는 구절만으로 주군을 그 땅의 실세로 적은 줄은 지도에 반영하지 않는다.
-     ③ 부하의 위치를 말하는 구절을 주군 본인의 위치 근거로 돌려 쓴 것도 반영하지 않는다. */
-  const JUDGE_V = 6;
-  // 땅의 주인이 바뀌었거나 누가 다스린다는 뜻이 분명한 말만 든다. 지휘·수비·주둔(指挥·守·屯)과 군량 지원은 넣지 않는다.
-  // 한 글자 동사(取·据·治·领…)는 取粮·据图·治军처럼 다른 뜻이 많아, 지명 바로 앞에 붙었을 때만 인정한다(TAKE_ADJ)
-  const TAKE_RE = /占领|占領|佔領|攻占|攻佔|占据|佔據|占有|佔有|占了|佔了|割据|割據|据有|據有|盘踞|盤踞|夺回|奪回|夺取|奪取|夺下|奪下|夺了|奪了|夺得|奪得|攻克|克复|克復|攻陷|陷落|失陷|失守|沦陷|淪陷|攻取|袭取|襲取|智取|取下|献城|獻城|献出|獻出|献给|獻給|献于|獻於|献与|獻與|让出|讓出|让给|讓給|让与|讓與|相让|相讓|归属|歸屬|归于|歸於|归入|歸入|尽归|盡歸|属于|屬於|隶属|隸屬|易主|入主|接管|接收|拿下|攻下|打下|攻破|落入|治理|治下|统治|統治|主政|掌管|掌控|执掌|執掌|控制|管辖|管轄|领有|領有|割让|割讓|到手|易帜|易幟|收复|收復|平定|吞并|吞併|兼并|兼併|举城|舉城|开城|開城|之主|점령|차지|함락|장악|탈취|빼앗|접수|넘겨받|넘겨주|넘겨줬|넘어갔|넘어가|바쳤|바치니|바치자|귀속|다스리|다스린|다스렸|통치|지배|손에 넣|수중에|평정|병합|의 주인|took over|seiz|captur|controls?\b|rule[sd]\b|govern|occup/gi;
-  const TAKE_ADJ = '占佔据據夺奪克陷取得破献獻让讓领領治牧收平吞';
-  // 지명 바로 뒤에 이런 말이 붙으면 땅이 아니라 그곳의 군사·군량·소식을 말한다(领徐州兵·取徐州粮·据徐州来报·带领下邳守军)
-  const NOT_LAND = '兵军軍卒骑騎众眾粮糧民船来來报報传傳探守将將官吏百人士';
-  // ‘得’ 앞에 이런 글자가 오면 ‘얻었다’가 아니다(到得下邳·记得下邳·觉得…)
-  const GET_NOT = '到记記觉覺晓曉认認懂值显顯免省懒懶舍捨须須必非只使';
-  // 부정·의사·가정으로 쓰인 말(没有占领·想夺取·若献城)은 일어난 일이 아니다
-  const NEG_BEFORE = /(?:没有?|沒有?|未曾?|不曾|并未|並未|尚未|未能|没能|沒能|无法|無法|不能|不肯|不敢|不会|不會|不得|难以|難以|休想|别想|別想|岂能|豈能|想要?|欲|打算|准备|準備|计划|計劃|图谋|圖謀|意图|意圖|企图|企圖|试图|試圖|若是?|如果|倘若|假如|假使|一旦|除非|只要|能否|可否|是否|会不会|會不會|将要|即将|劝|勸|请|請)[^，。；！？,.;!?\n]{0,6}$/;
-  const NEG_AFTER = /^[^，。；！？,.;!?\n]{0,10}(?:지\s?(?:않|못)|지는\s?(?:않|못)|지도\s?(?:않|못)|하려|려고|려 한|할 생각|할 작정|할지|하자고|하라고)/;
-  const JOINT_RE = /^(?:亲自|親自)?(?:率领?|率領|带领?|帶領?|领着?|領著?|引|携|攜|偕|与|與|和|同|及|跟|、|과 |와 |이랑 |랑 |및 )/;
-  const POSS_RE = /^(?:的|之|麾下|帐下|帳下|部下|手下|旗下|军|軍|의|\s*휘하|\s*밑|'s)/;
+  /* 모델의 답을 지도에 쓰기 전의 확인. 뜻은 다시 따지지 않는다.
+     누가 누구를 따르는지(귀순인지 거절·바람·옛 소속인지), 누가 어디에 있는지는 모델이 글을 읽고 판단해 적는다.
+     rc.8까지는 인용 구절을 확장이 다시 뜯어보고(귀순·임명을 가리키는 표현 목록, 부정·의사·회고를 가리키는 낱말 목록, 이름이 나온 자리)
+     목록에 없는 표현으로 적힌 일을 물렸다. 같은 판단을 두 번 하는 것이고, 목록에 없는 말로 적힌 실제 변화를 뒤집는 일이어서 걷어 냈다.
+     남긴 것: 한 답에 같은 사람이 서로 다른 주군·위치로 두 번 적혀 하나로 이을 수 없는 경우. 배열 순서나 본문에서의 자리로 하나를 고르지 않고 둘 다 보류한다. */
+  const JUDGE_V = 7;
   let personRec = null;
   /** 한 사람을 가리키는 표기들(한글·한자·간체·자·별칭). 두 글자 이상만 */
   const personForms = n => {
@@ -2132,231 +2156,24 @@ export function initSamguk(api, D, M, pack, lex) {
     if (p) [p.hanja, ...(p.aliases || [])].forEach(h => { if (h) { out.add(h); if (HAS_HAN.test(h)) out.add(D.simp(h)); } });
     return [...out].filter(f => f && f.length >= 2);
   };
-  /** 구절에서 그 사람이 처음 나오는 자리 → { at, form } | null */
-  const mention = (q, n) => { let best = null; for (const f of personForms(n)) { const i = q.indexOf(f); if (i >= 0 && (!best || i < best.at)) best = { at: i, form: f }; } return best; };
-  function judgeLog(data, segs = [], T = S.T, out = null) {
-    const geo = atlas.geo;
-    const locOf = s => { s = cleanNm(s); if (!s) return null; if (geo.areaById.has(s)) return { lv: 'area', areas: [s] }; return geo.locate(s) || (HAS_HAN.test(s) ? geo.locateHan(s) : null); };
-    // 근거 구절이 그 곳의 이름(한글·한자·간체)을 담고 있는가
-    const names = (q, l) => { const n = geo.namesOf(l), s = String(q || ''), z = D.simp(s); return n.ko.some(k => s.includes(k)) || n.han.some(h => s.includes(h) || z.includes(D.simp(h))); };
-    const lordOf = new Map(data.people.filter(p => p.lord).map(p => [p.name, p.lord]));
-    // 구절에 나오는 사람 가운데 n의 부하(이 답에서 n을 주군으로 적은 사람)이면서 가장 먼저 나오는 사람
-    const subIn = (q, n) => data.people.filter(p => p.name !== n && lordOf.get(p.name) === n).map(p => ({ name: p.name, m: mention(q, p.name) })).filter(x => x.m).sort((x, y) => x.m.at - y.m.at)[0] || null;
-    // 이 답의 인물 목록에는 빠졌어도, 자료집이 아는 다른 사람이 구절에 나오는가(모델이 부하를 people에 적지 않은 경우) → { name, m } | null
-    const anyoneElse = (q, n) => { personForms(n); let best = null; for (const x of personRec.keys()) { if (x === n) continue; const m = mention(q, x); if (m && (!best || m.at < best.m.at)) best = { name: x, m }; } return best; };
-    // 구절에서 그 곳의 이름이 처음 나오는 자리(없으면 -1)
-    const placeAt = (q, l) => { const n = geo.namesOf(l), z = D.simp(q); let at = -1; const see = i => { if (i >= 0 && (at < 0 || i < at)) at = i; }; n.ko.forEach(k => see(q.indexOf(k))); n.han.forEach(h => see(z.indexOf(D.simp(h)))); return at; };
-    // 구절이 땅을 차지했다·다스린다고 말하는가. 부정·의사·가정으로 쓰인 말은 치지 않는다
-    // 구절을 쉼표·마침표로 나눈 마디 가운데 i번째 글자가 든 마디
-    const clauseOf = (s, i) => { const cut = /[，。；！？,.;!?\n]/; let a = i, b = i; while (a > 0 && !cut.test(s[a - 1])) a--; while (b < s.length && !cut.test(s[b])) b++; return { text: s.slice(a, b), start: a }; };
-    // 자료집이 아는 모든 곳의 이름(한 번만 만든다)
-    let placeAll = null;
-    const otherPlace = (text, l) => {
-      if (!placeAll) {
-        placeAll = [];
-        const add = loc => { try { const n = geo.namesOf(loc); placeAll.push({ loc, list: [...n.ko, ...n.han.map(h => D.simp(h))].filter(x => x && x.length >= 2) }); } catch {} };
-        (map.overview.areas || []).forEach(a => { add({ lv: 'area', areas: [a.id] }); geo.citiesOf(a.id).forEach(c => { const x = geo.locate(c.name); if (x && x.lv !== 'area') add(x); }); });
+  function judgeLog(data) {
+    const byName = new Map();
+    for (const p of data.people) (byName.get(p.name) || byName.set(p.name, []).get(p.name)).push(p);
+    for (const rows of byName.values()) {
+      if (rows.length < 2) continue;
+      const sure = rows.filter(p => p.ok);
+      if (new Set(sure.filter(p => p.lord != null).map(p => p.lord)).size > 1) {
+        for (const p of sure) if (p.lord != null) { p.lordGuess = p.lord; p.lord = null; p.lordWhy = '같은 답에 이 사람의 소속이 두 가지로 적혀 있어 가리지 못함'; }
       }
-      const mine = new Set((() => { const n = geo.namesOf(l); return [...n.ko, ...n.han.map(h => D.simp(h))]; })());
-      const z = D.simp(text);
-      return placeAll.some(p => p.list.some(x => !mine.has(x) && (text.includes(x) || z.includes(x))));
-    };
-    const takeHit = (q, l) => {
-      const s = String(q || ''), z = D.simp(s);
-      const real = (i, len) => !NEG_BEFORE.test(s.slice(Math.max(0, i - 14), i)) && !NEG_AFTER.test(s.slice(i + len, i + len + 18));
-      TAKE_RE.lastIndex = 0;
-      for (let m; (m = TAKE_RE.exec(s));) {
-        if (!real(m.index, m[0].length)) continue;
-        // 한 문장에 두 곳이 나오면(下邳에 군량을 대고 小沛를 점령) 차지했다는 말이 든 마디가 가리키는 곳만 친다
-        if (l) { const c = clauseOf(s, m.index); if (!names(c.text, l) && otherPlace(c.text, l)) continue; }
-        return true;
-      }
-      if (!l) return false;
-      for (const h0 of new Set(geo.namesOf(l).han.map(h => D.simp(h)))) {
-        for (let i = z.indexOf(h0); i >= 0; i = z.indexOf(h0, i + h0.length)) {
-          const end = i + h0.length;
-          // 下邳之兵 · 徐州的粮: ‘之·的’ 뒤의 말을 본다
-          if (NOT_LAND.includes(('之的'.includes(z[end] || ' ') ? z[end + 1] : z[end]) || ' ')) continue;
-          // 지명 바로 앞의 한 글자 동사: 取徐州 · 得徐州 · 占了徐州 · 夺得徐州 · 领徐州牧 · 献下邳于刘备
-          let j = i;
-          if (j > 0 && '了有'.includes(z[j - 1])) j--;
-          if (j > 1 && z[j - 1] === '得' && TAKE_ADJ.includes(z[j - 2]) && z[j - 2] !== '得') j--;
-          if (j > 0 && TAKE_ADJ.includes(z[j - 1]) && !(z[j - 1] === '得' && GET_NOT.includes(z[j - 2] || ' ')) && real(j - 1, end - j + 1)) return true;
-          // 지명 바로 뒤: 徐州已归刘备 · 下邳遂陷 (下邳归营·归来처럼 ‘돌아간다’는 말은 아니다)
-          if (/^(?:城|郡|一带)?(?:已经?|遂|便|就|终于?|又|也|皆|尽|都|全|复)?(?:归(?![营營来來去还還途程乡鄉家队隊国國])|属(?![下官吏僚])|陷(?![阱害入于於])|易手)/.test(z.slice(end, end + 7)) && real(i, h0.length + 6)) return true;
-        }
-      }
-      return false;
-    };
-    // 사람 이름을 역할 자리에서만 비교한다. 같은 문장에 등장한 목격자·수비대·전임자와 구별한다.
-    personForms('');
-    const actorByForm = new Map();
-    const actors = [...new Set([...personRec.keys(), ...data.people.flatMap(p => [p.name, p.lord])].filter(Boolean))];
-    actors.forEach((n, i) => personForms(n).forEach(f => {
-      const form = D.simp(f);
-      if (!actorByForm.has(form) || n === f) actorByForm.set(form, '@' + i + '@');
-    }));
-    const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
-    const actorPattern = new RegExp([...actorByForm.keys()].sort((a, b) => b.length - a.length).map(esc).join('|'), 'g');
-    // D.simp는 지명 위주의 변환표다. 이름을 찾은 다음 판정에 쓰는 번체 동사·직함을 정규화한다.
-    const scriptPairs = '歸归屬属務务實实權权給给轄辖統统帥帅親亲領领騎骑將将舊旧聽听號号稅税賦赋糧粮徵征隊队換换獻献讓让奪夺復复佔占據据決决從从營营帳帐託托暫暂願愿傳传聞闻說说絕绝請请還还獲获準准軍军員员詔诏開开門门於于與与';
-    const scripts = new Map();
-    for (let i = 0; i < scriptPairs.length; i += 2) scripts.set(scriptPairs[i], scriptPairs[i+1]);
-    const grammar = s => Array.from(s, ch => scripts.get(ch) || ch).join('');
-    const masked = s => grammar(D.simp(s).replace(actorPattern, f => actorByForm.get(f)));
-    const actor = k => k ? actors[Number(k.slice(1, -1))] : '';
-    const actorIds = s => s.match(/@\d+@/g) || [];
-    const clauses = s => [...s.matchAll(/[^，。；！？,.;!?\n]+[，。；！？,.;!?\n]*/g)].map(m => ({
-      text: m[0].replace(/[，。；！？,.;!?\n]+$/, '').trim(),
-      end: /[。；！？.;!?\n]/.test(m[0].slice(-1)), at: m.index
-    }));
-    // 짧은 인용 직후에 같은 임명의 거부가 적힌 경우도 근거에 포함한다.
-    // 원문에서 정확히 찾은 인용에 이어지는 문장까지만 살피고 선택지·상태창 경계를 넘지 않는다.
-    function passage(row) {
-      const q = String(row.quote || ''), seg = segs.find(s => s.label === row.at);
-      if (!q || !seg) return q;
-      const body = seg.sq, needle = squash(q), i = D.simp(body).lastIndexOf(D.simp(needle));
-      if (i < 0) return q;
-      const following = body.slice(i + needle.length).split(/[<>〈〉]/,1)[0];
-      // 인용에 문장 끝이 포함되지 않았을 때는 현재 문장을 먼저 마친다.
-      const stops = [...following.matchAll(/[。！？.!?]+/g)];
-      const end = stops[/[。！？.!?]$/.test(q) ? 0 : 1];
-      // 인용이 문장 가운데에서 시작하면 그 문장의 앞머리도 함께 본다(张辽与吕布不睦，[率本部数百人奔小沛，归于刘备]: 주어가 앞 마디에 있다).
-      const head = body.slice(Math.max(0, i - 120), i).split(/[<>〈〉]/).pop().split(/[。！？.!?]/).pop();
-      return head + q + (end ? following.slice(0,end.index+end[0].length) : following);
-    }
-    const nonEvent = /并未|尚未|未曾|未能|没有|並未|沒有|不曾|不肯|拒绝|不受|打算|企图|意图|如果|假如|倘若|将要|即将|想要|想将|欲|拟将|拟由|希望|计划|計劃|考虑|考慮|据说|據說|自称|自稱|假意|不再|提议|建议|尚待|请求|거절|거부|아직|않았|않는|못했|할\s*(?:뜻|생각|계획|예정)|하려(?:고|\s*했)|\b(?:never|not|refused?|intends?|wishes?|plans?|might|would|former(?:ly)?)\b/i;
-    const pastOnly = /曾是|曾为|原是|原为|曾经|昔日|当年|예전에|과거에는|옛날|한때|\b(?:once|used to|previously)\b/i;
-    // 같은 근거에서 '오늘' 다음에 '어제'를 회고하면 뒤에 적힌 회고가 현재를 덮지 않는다.
-    const relativeDay = s => /昨日|昨天|前日|前天|어제|그제|\byesterday\b/i.test(s) ? -1 : 0;
-    const militaryTitle = /将军|都督|校尉|中郎将|司马|军侯|部曲督|骑督|统领|主将|장군|도독|교위|군후|사마|지휘관|commander|general|colonel|captain/i;
-    const uncertain = /有心|有意|愿意?|可能|或许|似乎|传闻|听说|不愿|拒不|请求|是否|犹豫|想|欲|(?<![部降大主副偏牙裨诸众守])将(?:归|投|降)|未(?:向|能|肯|受|获|投|归|任)|예정|생각|의향|하고 싶|제의|권유|자칭|지\s*않|지\s*못|would|consider|wants? to/i;
-    const imperial = /朝廷|天子|皇帝|奉诏|奉旨|诏令|名誉|虚衔|遥授|조정|황제|명의상|명예|honorary|imperial|emperor/i;
-    const refuses = /不受|拒绝|拒不|回绝|谢绝|거절|거부|사양|refus|declin/i;
-    const office = /任命|任为|委任|授予|임명|임관|appointed|commissioned/i;
-    function allegiance(p) {
-      const person = '@' + actors.indexOf(p.name) + '@', lord = '(@\\d+@)';
-      const list = clauses(passage(p));
-      const patterns = exprs => exprs.map(s => new RegExp(s,'i'));
-      const appointments = patterns([
-        person + '(?:今日|当日|现已|已|正式|遂|现|乃)*(?:被|由)' + lord + '(?:军|麾下)?(?:正式|亲自|当即|遂|已)*(?:任命|委任|任为|授予)',
-        lord + '(?:军|麾下)?(?:今日|当日|正式|亲自|当即|遂|已)*(?:任命|委任|任用|任)' + person + '(?:担任|为|作|出任)',
-        lord + '(?:군)?(?:은|는|가|이)\\s*' + person + '(?:을|를)[^@]{0,28}(?:임명|임관)',
-        lord + '\\s+(?:formally\\s+)?(?:appointed|commissioned)\\s+' + person
-      ]);
-      const memberships = patterns([
-        person + '[^@]{0,12}(?:归附|归顺|归降|投降|投奔|投靠|投效|效忠|效命于|效力于?|听命于|仍归)(?:了|于|在)?' + lord,
-        // 归于·降于는 ‘공이 누구에게 돌아갔다’(张辽之功归于刘备)에도 쓰이므로, 이름과 동사 사이에 之·的이 끼면 치지 않는다
-        person + '[^@之的]{0,12}(?:归于|归从|投归|依附于?|降于|来投|往投)(?:了)?' + lord,
-        person + '[^@]{0,8}(?:向|对|为)' + lord + '(?:军)?(?:正式|已经|当场|率部)*(?:投降|归降|效力|效忠)',
-        person + '(?:仍然|仍|已|现今|现在|现|乃|本|是|为|隶属|在|归属|属于|系)*' + lord + '(?:的|之)?(?:部将|麾下|帐下|部下|部属|军中)',
-        lord + '(?:的|之)?(?:部将|麾下|帐下|部下)(?:的|之)?' + person,
-        person + '[^@]{0,12}' + lord + '(?:군|의)?(?:에게|에|을|를|\\s*휘하)[^@]{0,12}(?:귀순|투항|항복|귀부|섬기|섬겼|복무|장수|소속)',
-        person + '[^@]{0,12}(?:defected to|joined|surrendered to|serves under)\\s*' + lord
-      ]);
-      const petitioner = new RegExp(person+'[^@]{0,12}向'+lord+'请降');
-      const independent = new RegExp(person+'[^@，。]{0,16}(?:自行建军|另立门户|另立势力|自立(?:为王|为主|成军|门户|$)|独立建军|세력을\\s*따로\\s*세웠|독립(?:했다|하였다|했)|자립(?:했다|하였다|했)|declared independence|formed an independent army)','i');
-      let subject = '', petition = '', latest = null, latestDay = -Infinity;
-      for (const [i,c] of list.entries()) {
-        const m = masked(c.text), ids = actorIds(m);
-        // 생략된 주어는 쉼표로 이어진 소속 변경 동사 앞에서만 보충한다.
-        const line = subject && /^(?:今日|当日|今晨|终于|正式|遂|现已|已经|已)*(?:被|由|向|任命|归降|归顺|归附|归于|归从|投归|投奔|投靠|投降|投效|依附|降于|自立|另立)/.test(m) ? subject + m : m;
-        const petitionMatch = line.match(petitioner);
-        if (petitionMatch) petition = petitionMatch[1];
-        const next = list[i+1] ? masked(list[i+1].text) : '';
-        const refused = refuses.test(next) && (next.includes(person) || !actorIds(next).length || /^@\d+@拒不?受降/.test(next));
-        // '自称旧部的张辽今日正式归降'의 수식어와 현재 사건을 구별한다.
-        const qualifierEnd = m.indexOf('的'+person);
-        const action = qualifierEnd >= 0 && /今日|当日|正式/.test(m.slice(qualifierEnd)) ? m.slice(qualifierEnd+1) : m;
-        if (!nonEvent.test(action) && !uncertain.test(action) && !pastOnly.test(action) && !refused && relativeDay(action) >= latestDay) {
-          const rules = office.test(m) && militaryTitle.test(m) && !imperial.test(m) ? [...appointments,...memberships] : memberships;
-          const match = rules.map(r => line.match(r)).filter(Boolean).sort((a,b) => b.index-a.index)[0];
-          if (independent.test(line)) { latest = ''; latestDay = relativeDay(action); }
-          else if (match) { latest = actor(match[1]); latestDay = relativeDay(action); }
-          else if (petition && line.startsWith(petition) && /纳之帐下|纳其请降|受其降|正式受降|接受其投降/.test(line)) {
-            latest = actor(petition); latestDay = relativeDay(action);
-          }
-        }
-        if (ids.length) subject = ids[0];
-        if (c.end) subject = '';
-        if (refuses.test(m)) petition = '';
-      }
-      return latest !== null && latest === p.lord;
-    }
-    for (const p of data.people) {
-      if (p.lord != null && !p.lordGuess && p.quote && !allegiance(p)) {
-        p.lordGuess = p.lord;
-        p.lordWhy = '현 소속, 실제 귀순 또는 해당 주군이 내린 군 직책 임명이 확인되지 않음';
-        p.lord = null;
+      // 위치는 적힌 글자가 아니라 가리키는 곳으로 견준다(‘하비’와 ‘下邳’는 같은 곳이다)
+      const spot = w => { const loc = atlas.geo.locate(w) || (HAS_HAN.test(w) ? atlas.geo.locateHan(w) : null); return loc ? [loc.lv, loc.areas.join('+'), loc.region || '', loc.city || ''].join('|') : w; };
+      if (new Set(sure.filter(p => p.where).map(p => spot(p.where))).size > 1) {
+        for (const p of sure) if (p.where) { p.whereGuess = p.where; p.where = ''; p.guessWhy = '같은 답에 이 사람의 위치가 두 가지로 적혀 있어 가리지 못함'; }
       }
     }
-    // 같은 주장의 배열 순서가 바뀌어도 메시지 번호와 본문 내 위치로 가장 최근 사건을 고른다.
-    // 날짜를 알 수 없는 서로 다른 동순위 주장은 추측하지 않고 정사에 맡긴다.
-    const evidenceTime = row => {
-      if (Number.isFinite(row.sourceOrder)) return row.sourceOrder;
-      const seg = segs.find(s => s.label === row.at);
-      const label = String(row.at || ''), num = label.match(/#(\d+)/);
-      const order = num ? Number(num[1]) : /최근/.test(label) ? 1000000 : -1;
-      const offset = seg ? D.simp(seg.sq).indexOf(D.simp(squash(row.quote))) : -1;
-      return order * 10000000 + Math.max(0,offset);
-    };
-    function keepLatest(rows, key, field, reject) {
-      const groups = new Map();
-      for (const row of rows) {
-        if (!row.ok || row[field] == null) continue;
-        const k = key(row);
-        if (!groups.has(k)) groups.set(k, []);
-        groups.get(k).push(row);
-      }
-      for (const group of groups.values()) {
-        if (group.length < 2) continue;
-        const time = Math.max(...group.map(evidenceTime)), latest = group.filter(r => evidenceTime(r) === time);
-        const ambiguous = new Set(latest.map(r => r[field])).size > 1;
-        for (const row of group) if (ambiguous || evidenceTime(row) < time) reject(row);
-      }
-    }
-    // 그 일이 있던 때의 소속: 그때까지 작중에서 확인된 마지막 소속, 없으면 같은 시점의 정사 소속.
-    let baseLords = null;
-    try { if (T && T.year) baseLords = atlas.lordIndex(atlas.fold('history', T)); } catch {}
-    const lordRows = data.people.filter(p => p.ok && p.lord != null).map(p => ({ name: p.name, lord: p.lord, t: evidenceTime(p) }));
-    const lordAt = (n, t) => { let best = null; for (const x of lordRows) if (x.name === n && x.t <= t && (!best || x.t > best.t)) best = x; return best ? best.lord : (baseLords && baseLords.get(n)) || ''; };
-    const sideAt = (n, t) => { const seen = new Set(); for (let l; !seen.has(n) && (l = lordAt(n, t));) { seen.add(n); n = l; } return n; };
-    if (out) { out.lordAt = lordAt; out.sideAt = sideAt; out.time = evidenceTime; out.baseLords = baseLords; }
-    keepLatest(data.people, p => p.name, 'lord', p => {
-      p.lordGuess = p.lord; p.lord = null; p.lordWhy = '이 인물의 최신 소속으로 확인되지 않음';
-    });
-    // 인물 카드가 같은 이름 중 첫 번째 행을 쓰므로 근거가 있는 최신 현 소속을 먼저 둔다.
-    data.people.sort((a, b) => Number(b.ok && b.lord != null) - Number(a.ok && a.lord != null) || evidenceTime(b) - evidenceTime(a));
-    for (const p of data.people) {
-      if (!p.where || p.whereGuess || !p.quote) continue;
-      const q = String(p.quote);
-      const me = mention(q, p.name);
-      // sub: 이 답에서 p를 주군으로 적은 부하. oth: 부하로 적히지는 않았지만 구절에 나오는 다른 사람(모델이 부하를 people에 빠뜨린 경우).
-      // p가 자료집에 없는 작중 인물이고 구절에서 그 이름도 못 찾으면(한자 표기를 모름) 누구 이야기인지 가릴 수 없으므로 그대로 둔다
-      const sub = subIn(q, p.name), oth = sub || !(me || personRec.has(p.name)) ? null : anyoneElse(q, p.name);
-      if (!sub && !oth) continue;
-      const wl = locOf(p.where);
-      if (takeHit(q, wl)) continue;
-      const at = wl ? placeAt(q, wl) : -1;
-      let subs;
-      if (sub) {
-        // 그 곳에 있다는 말의 주어가 부하인가: 지명 앞에서 가장 가까이 나온 사람을 주어로 본다
-        // (张辽在下邳为刘备统领骑兵 · 刘备的部将张辽在下邳 → 장료. 刘备率张辽驻下邳처럼 함께 움직인 것은 주군도 거기 있다)
-        subs = !me;
-        if (me) {
-          if (at < 0) subs = sub.m.at < me.at && POSS_RE.test(q.slice(me.at + me.form.length));
-          else if (sub.m.at < at && !(me.at < at && me.at > sub.m.at)) subs = !(me.at < sub.m.at && JOINT_RE.test(q.slice(me.at + me.form.length, sub.m.at)));
-        }
-      } else {
-        // 부하로 적히지 않은 다른 사람: 분명할 때만 물린다. p의 이름이 아예 없거나, 지명 뒤에만 나오거나(张辽在下邳为刘备统领骑兵),
-        // ‘p의 ○○’ 꼴로 그 사람을 꾸미기만 할 때(刘备的部将张辽驻守下邳). 张辽投刘备于下邳처럼 p가 지명 앞에 주어로 나오면 그대로 둔다
-        const o = oth.m, before = at < 0 || o.at < at;
-        if (!me) subs = before;
-        else if (me.at < o.at && POSS_RE.test(q.slice(me.at + me.form.length))) subs = before;
-        else subs = at >= 0 && o.at < at && me.at > at;
-      }
-      if (subs) { p.whereGuess = p.where; p.guessWhy = `근거 구절은 ${(sub || oth).name}의 위치를 말함`; p.where = ''; }
-    }
+    // 인물 카드는 같은 이름의 첫 줄을 쓴다. 소속이 확인된 줄을 앞에 두고, 그 밖의 순서는 답 그대로 둔다
+    const first = p => p.ok && p.lord != null;
+    data.people = [...data.people.filter(first), ...data.people.filter(p => !first(p))];
     data.jv = JUDGE_V;
     return data;
   }
@@ -2544,12 +2361,14 @@ export function initSamguk(api, D, M, pack, lex) {
       const cur = ownerOf(tid);
       for (const row of land.asks(tid)) {
         if (row.key === cur.key || !landKey(row)) continue;
-        // 선후는 확장이 단정하지 않는다: 기록이 있다는 것과, 뒤의 일인지 확인하지 못해 그대로 두었다는 것만 말한다
+        // 확장은 이 기록이 실제 일인지, 언제 일인지 단정하지 않는다: 모델이 지금의 상태로 확정하지 않았다는 것과 그래서 그대로 두었다는 것만 말한다
         const label = landLabel(LAND.get(tid)), held = facName(cur.key) || '정사 기준';
-        const since = !cur.row ? '지금 형세' : cur.row.src === 'manual' ? `직접 고친 시점(#${cur.row.i})` : `지금 반영된 변화(#${cur.row.i})`;
+        const keep = `${label}${eun(label.replace(/\(.*\)$/, ''))} ${held}${euro(held)} 유지했습니다.`;
+        const why = row.st === 'now' ? `직접 고친 시점${cur.row ? `(#${cur.row.i})` : ''} 뒤의 일로 확인된 것이 아니어서 ${keep}`
+          : row.raw.clash ? `한 답에 다른 세력도 지금의 주인으로 적혀 있어 가리지 못했습니다. ${keep}`
+          : `모델이 지금의 상태로 확정하지 않았습니다(소문·계획이거나, 언제 일인지 글로 가릴 수 없음). ${keep}`;
         asks.push({ tid, area: LAND.get(tid).area, info: LAND.get(tid), row, key: row.key,
-          text: `${label}: ${facName(row.key)}의 지배 기록이 있습니다`,
-          why: `${since}보다 뒤에 일어난 일인지는 확인할 수 없어 ${label}${eun(label.replace(/\(.*\)$/, ''))} ${held}${euro(held)} 유지했습니다.`,
+          text: `${label}: ${facName(row.key)}의 지배 기록이 있습니다`, why,
           quote: row.raw.quote, at: row.memo ? '줄거리 기억' : '메시지 #' + row.i });
       }
     }
@@ -2856,39 +2675,46 @@ export function initSamguk(api, D, M, pack, lex) {
       const T = S.T || emptyT();
       const areaList = map.overview.areas.map(a => `${a.id}(${a.hanja}${geo.citiesOf(a.id).slice(0, 5).map(c => ' ' + c.name).join('')})`).join(', ');
       const digest = baseDigest(T);
-      // 이미 지도에 반영된 작중 지배(독자가 고친 값·앞서 확인한 변화)를 알려 준다. 모델은 그 뒤의 변화만 가린다
+      // 지금 지도에 반영된 작중 지배(독자가 고친 값·앞선 읽기에서 확정한 상태)를 알려 준다. 모델은 이 상태에서 출발해 그 뒤의 변화만 가린다
       const shown = landShown(input.upto);
       const shownText = shown.map(s => `- ${landLabel(LAND.get(s.tid))}: ${s.name} — ` +
-        (s.src === 'manual' ? `독자가 메시지 #${s.mesId} 시점에 직접 확정함` : s.memo ? `메시지 #${s.mesId} 시점에 줄거리 기억에서 확인됨` : `메시지 #${s.mesId}의 원문에서 확인됨`)).join('\n');
+        (s.src === 'manual' ? `독자가 메시지 #${s.mesId} 시점에 직접 확정함` : s.memo ? `앞선 읽기에서 줄거리 기억으로 확인함(메시지 #${s.mesId} 시점)` : `앞선 읽기에서 메시지 #${s.mesId}의 원문으로 확인함`)).join('\n');
       const prompt = (input.point === 'now' ? '[읽을 글 — 지금 RP 모델이 이야기의 맥락으로 받는 내용]\n' : '[읽을 글 — 이야기의 이 시점까지의 대화]\n') + input.text +
         (digest ? '\n\n[같은 시점의 정사 형세 — 비교용 기본값. 위 글에 나오지 않는 것은 지도에서 이대로 둔다]\n' + digest : '') +
-        (shownText ? '\n\n[이미 지도에 반영된 작중 지배 — 이 이야기에서 정사와 달라진 곳. 적힌 메시지 시점까지는 이대로가 사실이다]\n' + shownText : '') +
+        (shownText ? '\n\n[이미 지도에 반영된 작중 지배 — 이 이야기에서 정사와 달라진 곳. 지금 지도는 이 상태다]\n' + shownText : '') +
         '\n\n위 [읽을 글]에서 확실히 확인되는 작중 상황만 뽑는다. 지도는 정사 형세를 바탕으로 그리고, 인물·지배권·주둔·관계에서 확인한 차이를 표시한다. ' +
         (point === 'now'
           ? '기준 시점은 [가장 최근 답변]이 끝난 때다. 줄거리 기억에 적힌 일이라도 그 뒤 대화에서 뒤집혔으면(귀순했다가 떠남, 주둔했다가 철수함, 죽음) 가장 나중 상태를 쓴다.'
           : '기준 시점은 여기 실린 마지막 메시지가 끝난 때다. 그 뒤에 일어날 일은 모르는 것으로 본다.') +
+        ' 무엇이 실제로 일어난 일이고 무엇이 소문·계획·회고인지, 어느 일이 먼저이고 기준 시점의 마지막 상태가 무엇인지는 네가 글 전체를 읽고 판단한다. 네 판단은 다시 검토되지 않고 그대로 지도에 반영되므로, 확정할 수 없는 것은 확정으로 적지 않는다.' +
         '\n규칙:\n' +
-        '1. [읽을 글]에 직접 적힌 것만 쓴다. [정사 형세]에만 있고 글에 나오지 않는 사람·지역은 쓰지 않는다. 정사나 연의에서 원래 어땠는지로 빈칸을 채우지 않는다. 규칙·설정 설명이나 예시로 든 문장은 사건으로 보지 않는다.\n' +
-        '2. 지도 시점의 정사 형세에 그때까지 확인된 로그의 차이를 반영한다. 소속은 한 장수가 현재 따르는 한 세력이다. 처음 확인된 소속이 정사와 다르거나 정사에 기록이 없으면 반영한다. 이후 확인된 실제 변경 중 작중 시간상 마지막 값을 쓴다. 현재 소속의 직접 근거를 인용한다. 귀순 수락이나 실제 자군 지휘관 임명을 확인하고, 거절·바람·제안·옛 소속·명예관직만으로 옮기지 않는다. 스스로 섰으면 lord는 빈 문자열, 소속을 모르면 null이다.\n' +
-        '3. 주둔은 거점에 배치된 세력의 병력이다. 지배권과 소속은 별개다. 같은 세력의 병력이 여러 거점에 있으면 garrisons에 거점마다 적는다. 주둔이 확인되면 station, 해당 거점의 그 병력이 모두 철수한 것이 확인되면 withdraw다. 분견이나 증원은 원래 거점의 철수가 아니다. force에는 실제 삼국지 세력을 대표하는 이름을 적는다. 개인의 위치는 people.where이며, 개인 방문이나 군량의 발송지·수령지만으로 군대를 배치하지 않는다. 주둔이 확인되지 않으면 빈 배열로 둔다.\n' +
-        '4. 지배권은 어느 세력이 그 거점을 실제로 손에 넣어 다스리는가다. 네가 글을 읽고 판단한다. 점령·함락·수복·항복을 받음·통치권을 넘겨받음처럼 주인이 정해지는 일이 글에 직접 적혀 있을 때에만 areas의 ruler에 그 세력의 우두머리를 적고 basis를 "직접"으로 둔다(장수가 주군의 명으로 차지했으면 주군을 적는다). 주인이 여러 번 바뀌었으면 기준 시점에 쥐고 있는 마지막 세력을 적는다. 군량 지원·협력·수비를 맡김·주둔·통과·방문·관직 임명·계획·명령·소문만으로는 주인이 바뀌지 않는다. 그런 것만 보이면 ruler를 빈 문자열로 두고 officer·coop·support나 garrisons에 적는다. 정황으로 미루어 짐작한 것이면 basis를 "간접"으로 둔다(지도에는 반영하지 않는다). scope는 글이 말하는 범위다: 성 하나면 "city", 군·국 하나면 "region", 주 전체면 "area". 성 하나의 일을 주 전체로 넓히지 않는다(하비성을 얻었다고 서주를 얻은 것이 아니다). 한 항목에는 한 거점만 적고, ruler를 적은 항목의 quote는 그 거점의 주인이 정해지는 일을 직접 말하는 구절이어야 한다.\n' +
-        (shownText ? '4-1. [이미 지도에 반영된 작중 지배]에 있는 거점은 그 상태에서 출발한다(주가 적혀 있으면 그 안의 성도 같다). 지금도 같으면 다시 적지 않는다. 그 거점에 다른 세력을 ruler로 적을 때에는 after를 채운다: 그 변화가 목록에 적힌 메시지보다 뒤에 일어난 일임이 글에서 확인되면 true, 그보다 앞선 일이거나 옛일을 다시 말한 것(회고·전해 들은 이야기)임이 글에서 확인되면 false, 글만으로 선후를 가릴 수 없으면 null이다. 줄거리 기억에는 그 일이 언제였는지 적혀 있지 않은 경우가 많다. 선후가 글에 적혀 있지 않으면 앞선 일이라고도 뒤의 일이라고도 단정하지 않는다: after를 null로 두고, note와 unclear에도 "목록의 시점과 어느 쪽이 먼저인지 확인할 수 없다"고만 적는다("…보다 앞선 기록이다"처럼 근거 없이 선후를 정해 쓰지 않는다). 줄거리 기억에 적힌 옛 점령을 새 사건으로 보지 않는다.\n' : '') +
+        '1. [읽을 글]에 직접 적힌 것만 쓴다. [정사 형세]에만 있고 글에 나오지 않는 사람·지역은 쓰지 않는다. 정사나 연의에서 원래 어땠는지로 빈칸을 채우지 않는다. 규칙·설정 설명이나 예시로 든 문장은 사건으로 보지 않는다. 어떤 문장이 다른 문장을 헛소문·거짓·정정된 내용이라고 밝히면(멀리 떨어져 있어도, 괄호 안에 적혀 있어도) 그 내용은 일어난 일이 아니다.\n' +
+        '2. 지도 시점의 정사 형세에 그때까지 확인된 로그의 차이를 반영한다. 소속은 한 장수가 현재 따르는 한 세력이다. 처음 확인된 소속이 정사와 다르거나 정사에 기록이 없으면 반영한다. 이후 확인된 실제 변경 중 작중 시간상 마지막 값을 쓴다. 현재 소속의 직접 근거를 인용한다. 귀순 수락이나 실제 자군 지휘관 임명을 확인하고, 거절·바람·제안·옛 소속·명예관직만으로 옮기지 않는다. 스스로 섰으면 lord는 빈 문자열, 소속을 모르면 null이다. 실제로 일어났는지 확신할 수 없으면 sure를 false로 둔다.\n' +
+        '3. 주둔은 거점에 배치된 세력의 병력이다. 지배권과 소속은 별개다. 같은 세력의 병력이 여러 거점에 있으면 garrisons에 거점마다 적는다. 기준 시점에 그 거점에 병력이 주둔해 있으면 station, 해당 거점의 그 병력이 모두 철수한 것이 확인되면 withdraw다(한 세력·한 거점에는 기준 시점의 상태 하나만 적는다). 분견이나 증원은 원래 거점의 철수가 아니다. force에는 실제 삼국지 세력을 대표하는 이름을 적는다. 개인의 위치는 people.where이며, 개인 방문이나 군량의 발송지·수령지만으로 군대를 배치하지 않는다. 계획·소문·옛 주둔은 적지 않는다. 주둔이 확인되지 않으면 빈 배열로 둔다.\n' +
+        '4. 지배권은 어느 세력이 그 거점을 실제로 손에 넣어 다스리는가다. 네가 글을 읽고 판단해 control에 적는다. 어떤 세력이 거점을 차지했다·잃었다·다스린다는 말이 글에 나오면, 그 말이 실제로 일어난 일인지(소문·보고·계획·명령·가정·예시가 아닌지), 지금 벌어진 일인지 옛일을 돌아보는 말인지, 그 뒤에 다시 뒤집히지 않았는지를 가려 state를 정한다.\n' +
+        '   · "현재": 기준 시점에 그 세력이 그 거점을 쥐고 있다. 점령·함락·수복·항복을 받음·통치권을 넘겨받음처럼 주인이 정해지는 일이 실제로 일어난 일로 글에 적혀 있고, 기준 시점까지 다시 바뀌지 않았다. 한 거점에 "현재"는 하나뿐이다(주인이 여러 번 바뀌었으면 마지막 세력만 "현재", 앞선 세력은 "과거").\n' +
+        '   · "과거": 실제로 있었던 일이지만 기준 시점의 상태는 아니다(그 뒤 주인이 다시 바뀌었거나, 옛일을 돌아보는 말이다).\n' +
+        '   · "미확정": 소문·전해 들은 말·계획·명령·가정이거나, 실제로 일어났는지 또는 언제 일인지를 글만으로 가릴 수 없다. 정황으로 미루어 짐작한 것도 여기에 적는다.\n' +
+        '   · "아님": 글이 그 일을 사실이 아니라고 밝힌다(헛소문·날조·오보·정정). quote에는 사실이 아니라고 밝혀진 그 소식의 구절을 옮긴다(그 구절이 글에 없을 때에만 그것을 바로잡는 구절). 헛소문과 별개로 그 세력이 실제로 그 거점을 차지한 일이 글에 있으면 그 일은 따로 "현재"로 적는다.\n' +
+        '   지도에는 "현재"만 반영되고 나머지는 기록으로만 남는다. 같은 거점에 지금의 상태와 옛 기록이 함께 나오면 둘 다 적되 state로 구분한다. 군량 지원·협력·수비를 맡김·주둔·통과·방문·관직 임명만으로는 주인이 바뀌지 않는다: control에 적지 않고 areas의 officer·coop·support나 garrisons에 적는다. ruler에는 그 세력의 우두머리를 적는다(장수가 주군의 명으로 차지했으면 주군). scope는 글이 말하는 범위다: 성 하나면 "city", 군·국 하나면 "region", 주 전체면 "area". 성 하나의 일을 주 전체로 넓히지 않는다(하비성을 얻었다고 서주를 얻은 것이 아니다). 한 항목에는 한 거점만 적는다(두 성을 한 항목에 묶어 적지 않는다). quote는 그 판단의 근거가 되는 구절이다.\n' +
+        (shownText ? '4-1. [이미 지도에 반영된 작중 지배]의 거점은 그 상태에서 출발한다(주가 적혀 있으면 그 안의 성도 같다). 글에 비추어 지금도 그대로면 다시 적지 않는다: 네가 적지 않은 거점은 지도에서 그대로 유지된다. 목록의 상태 뒤에 주인이 실제로 바뀐 것이 글에서 확인될 때에만 새 세력을 "현재"로 적는다. 목록의 상태보다 앞선 옛일이면 "과거", 어느 쪽이 먼저인지 글만으로 가릴 수 없으면 "미확정"이다(줄거리 기억에는 그 일이 언제였는지 적혀 있지 않은 경우가 많다. 선후가 글에 없으면 단정하지 않는다). "독자가 직접 확정"한 줄은 그 메시지 시점의 사실로 받아들인다. "앞선 읽기에서 확인"한 줄이 글에 비추어 사실이 아니면(소문·날조·정정된 내용을 사실로 읽은 것이면) 그 거점과 세력을 "아님"으로 적는다.\n' : '') +
         '5. quote에는 [읽을 글]에 있는 구절을 글자 그대로 옮긴다(8~40자. 번역하거나 고치지 않는다. 글이 중국어·영어면 그 언어 그대로). 근거를 댈 수 없으면 그 항목을 쓰지 않는다. 글이 엇갈리거나 추측이 섞이면 sure를 false로 두거나 unclear에 적는다. quote는 그 항목의 사람·땅을 직접 말하는 구절이어야 한다. 한 사람의 위치나 소속을 말하는 구절을 다른 사람의 위치·지배의 근거로 돌려 쓰지 않는다(부하가 어느 성에 있다는 구절은 주군이 그 성에 있다는 근거가 아니다).\n' +
         '6. 이름은 한국어 한자음으로 적는다(张辽 → 장료, 曹昂 → 조앙, 徐州 → 서주, 小沛 → 소패). 자(字)·별명·가명으로 불리면 본명으로 적는다. place는 다음 지역 이름이거나 그 안의 성 이름이다: ' + areaList +
-        '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지). 어느 세력에도 속하지 않은 평민·가족은 lord를 null로 둔다. 같은 이름으로 두 사람을 적지 않는다.' +
+        '\n7. 글에 나온 인물 가운데 소속·있는 곳·생사가 확인되는 사람은 주인공 일행을 포함해 빠짐없이 people에 적는다(많아도 30명까지). 어느 세력에도 속하지 않은 평민·가족은 lord를 null로 둔다. 같은 이름으로 두 사람을 적지 않는다(한 사람에게는 기준 시점의 소속·위치 하나만 적는다).' +
         '\n8. moved에는 [가장 최근 답변]에서 새로 벌어진 형세의 변화만 적는다: 소속이 바뀜(귀순·이탈), 죽음·생환, 군대의 거점 이동, 거점의 주인이 바뀜. 누가 누구를 만났다, 무엇을 조사했다 같은 장면 내용은 적지 않는다. 그런 변화가 없으면 빈 배열로 둔다.' +
         '\nJSON만 출력:\n{"time":"작중 시점(예: 건안 2년 3월)","here":"주인공이 지금 있는 지역",' +
         '"people":[{"name":"인물","lord":"지금 따르는 주군(스스로 섰으면 빈 문자열, 모르면 null)","rel":"휘하 장수|책사|관리|가족|객장|포로|독립 등","where":"지금 있는 성·지역(글에 있을 때만)","state":"생존|사망|행방불명(글에 있을 때만)","why":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
         '"garrisons":[{"force":"세력의 대표 이름","place":"병력이 배치된 거점 성","action":"station 또는 withdraw","sure":true,"quote":"시점과 세력·병력·거점이 드러나는 원문"}],' +
-        '"areas":[{"place":"지역 또는 성","scope":"city|region|area","ruler":"그 거점을 실제로 쥔 세력의 우두머리(직접 확인될 때만, 아니면 빈 문자열)","basis":"직접|간접","after":null,"officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
+        '"control":[{"place":"거점 하나(성·군·주)","scope":"city|region|area","ruler":"그 세력의 우두머리","state":"현재|과거|미확정|아님","note":"그렇게 판단한 까닭 한 줄","quote":"근거 구절"}],' +
+        '"areas":[{"place":"지역 또는 성","officer":"관직으로 맡은 사람","title":"그 관직","coop":[{"who":"협력자","with":"누구와","what":"무엇을"}],"support":[{"who":"대 주는 쪽","whom":"받는 쪽","what":"군량 등"}],"note":"한 줄 설명","sure":true,"quote":"근거 구절"}],' +
         '"moved":["가장 최근 답변에서 새로 벌어진 소속·생사·주둔·지배의 변화. 없으면 빈 배열"],"unclear":["확인되지 않거나 엇갈리는 점"]}';
       const r = await callModel('너는 롤플레이 기록을 읽고 작중 세력 형세를 확인하는 분석가다. 글에 근거가 있는 것만 쓰고 요청한 JSON만 출력한다.', prompt, 10000, conn, 'medium');
       const j = readJson(r.text);
       if (!j.d || !j.whole) throw (j.d || !r.done ? cutError() : new Error('응답 형식 오류'));
-      if (!Array.isArray(j.d.people) && !Array.isArray(j.d.areas)) throw new Error('응답 형식 오류');
+      if (!Array.isArray(j.d.people) && !Array.isArray(j.d.areas) && !Array.isArray(j.d.control)) throw new Error('응답 형식 오류');
       // 요청을 시작한 채팅·시점의 것으로만 기억한다. 그 사이 다른 채팅으로 옮겼다면 화면에는 그리지 않는다
       // from·ms: 읽은 메시지 범위와 그 내용의 서명(읽은 뒤 앞쪽 메시지가 바뀌었는지 가린다). tl: 읽을 때의 작중 시점
-      // shown: 읽을 때 모델에게 알려 준 지배 상태. 응답의 after는 이것과 견준 것이다
+      // shown: 읽을 때 모델에게 알려 준 지배 상태. 응답의 state는 이 상태에서 출발해 내린 판단이다
       // 더 나중에 시작한 요청의 답이 이미 들어와 있으면 이 답은 버린다(화면·저장값·이력 어느 것도 건드리지 않는다)
       const held = logHeld(chatId, point);
       if (held && held.rq > flight.rq) return;
@@ -3059,11 +2885,12 @@ export function initSamguk(api, D, M, pack, lex) {
       // 모델의 줄이 지금 값이 아닌 까닭
       const why = row => {
         const m = res.manual && own.row === res.manual ? res.manual : null;
+        if (row.st === 'no') return '모델이 사실이 아니라고 봄(헛소문·정정) — 쓰지 않음';
+        if (row.st === 'past') return '모델이 지난 일로 봄(읽은 시점의 상태가 아님) — 반영 안 함';
+        if (row.st === 'open') return row.raw.clash ? '한 답에 다른 세력도 지금의 주인으로 적혀 있어 가리지 못함 — 반영 안 함' : '모델이 확정하지 않음(소문·계획이거나 언제 일인지 알 수 없음) — 반영 안 함';
         if (m && !row.memo && row.i <= m.i) return '직접 고치기 전의 기록';
-        if (row.raw.after === false) return '모델이 앞선 일(옛일을 다시 말한 것)로 봄 — 반영 안 함';
-        if (m) return '직접 고친 뒤의 일인지 확인되지 않아 반영 안 함';
-        if (row.raw.clash && row.held) return '같은 글에 다른 세력의 지배도 적혀 있어 가리지 못함 — 반영 안 함';
-        return row.held ? '언제 일인지 확인되지 않아 반영 안 함' : '지난 기록';
+        if (m) return '직접 고친 뒤의 일로 확인되지 않아 반영 안 함';
+        return '지난 기록';
       };
       const line = row => {
         const cur = own.row === row, lost = row.i < 0, gone = !!row.gone, moved = !!row.moved;
@@ -3073,7 +2900,8 @@ export function initSamguk(api, D, M, pack, lex) {
           : !res.rows.includes(row) ? '그 뒤에 바탕으로 돌림'
           : row.src === 'model' ? why(row) : '지난 기록';
         const name = row.clear ? '' : `${dotOf(row.key)}<b>${H(control.facName(row.key) || row.raw.name || row.key)}</b> `;
-        const quote = row.src === 'model' && row.raw.quote ? `<small class="q">${gone ? '예전 본문 · ' : row.memo ? '줄거리 기억 · ' : ''}“${H(short(row.raw.quote, 80))}”</small>` : '';
+        const quote = (row.src === 'model' && row.raw.quote ? `<small class="q">${gone ? '예전 본문 · ' : row.memo ? '줄거리 기억 · ' : ''}“${H(short(row.raw.quote, 80))}”</small>` : '') +
+          (row.st === 'no' && row.raw.no && row.raw.no.quote ? `<small class="q">사실이 아니라는 근거 · “${H(short(row.raw.no.quote, 80))}”</small>` : '');
         // 지금 값과 다른 줄만 ‘확정’할 수 있다(모델의 줄이 지금 적용 중이면 그 줄도 직접 확정해 둘 수 있다). 본문에서 사라진 인용은 확정할 근거가 아니다
         const fix = !row.clear && !gone && (cur ? row.src === 'model' : row.key !== own.key || lost);
         const acts = (fix ? act(row, 'apply', lost ? '지금 시점에 적용' : '이대로 확정') : '') + act(row, 'drop', '지우기');
@@ -3173,7 +3001,7 @@ export function initSamguk(api, D, M, pack, lex) {
         // 이 채팅의 지배권 이력은 읽은 결과가 없어도(직접 고친 값만 있어도) 보여 준다. 줄을 누르면 그 거점의 이력이 열린다
         const landLine = x => `<div class="ev"><span>${H(x.text)}<small class="y">${H(x.why || (x.row.src === 'manual' ? `메시지 #${x.row.i}에서 직접 지정` : `작중 변화 · ${x.at}`))}</small>${x.quote ? `<small class="q">${x.ask && x.at ? H(x.at) + ' · ' : ''}“${H(short(x.quote, 90))}”</small>` : ''}</span><button type="button" class="tm-btn tm-ghost" data-go="${H(x.tid)}">${x.ask ? '확인하기' : '이력'}</button></div>`;
         const lands = view.control.lands, asks = view.control.asks;
-        if (asks.length) h += `<div class="maybe ask"><b>확인이 필요한 지배 변화 — 언제 일인지 확인되지 않아 지도에는 반영하지 않았어요</b>${asks.map(x => landLine({ ...x, ask: true })).join('')}</div>`;
+        if (asks.length) h += `<div class="maybe ask"><b>확인이 필요한 지배 기록 — 모델이 지금의 상태로 확정하지 않아 지도에는 반영하지 않았어요</b>${asks.map(x => landLine({ ...x, ask: true })).join('')}</div>`;
         if (lands.length) h += `<div class="maybe diff"><b>이 채팅의 지배 세력 — 직접 고쳤거나 작중에서 바뀐 곳</b>${lands.map(landLine).join('')}</div>`;
         if (entry) {
           if (view.moved.length) h += `<div class="maybe moved"><b>가장 최근 답변에서 달라진 점</b>${view.moved.map(plain).join('')}</div>`;

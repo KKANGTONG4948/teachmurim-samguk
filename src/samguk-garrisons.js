@@ -1,5 +1,8 @@
 // A garrison belongs to a force at one stronghold. Personal travel, provisions and
 // territorial control are never themselves evidence that a force arrived or left.
+// Whether a passage really says so is judged by the analysis model (see `claim` below).
+// The sentence patterns in this file are used only to fill the garrison list of results
+// saved by old versions, which had no garrison list of their own.
 const esc = value => String(value).replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const alternatives = values => [...new Set(values.filter(Boolean))].sort((a,b) => b.length-a.length).map(esc).join('|');
 const unit = '(?:驻军|駐軍|守军|守軍|军队|軍隊|部队|部隊|兵马|兵馬|兵力|部曲|部众|部眾|所部|旧部|舊部|军|軍|兵|部下军士|병력|군대|주둔군|수비군|부대|군)';
@@ -111,8 +114,20 @@ export function resolveGarrisons({claims,people=[],places=[],locate,forms,placeF
       prev.tie=true;
     }
   }
+  // What the model itself reports as stationed or withdrawn is taken as its judgement. The sentence is not
+  // parsed again: only the force (known to the lexicon), the stronghold (a city on the map) and the quote
+  // (found in the text that was sent — source.ok) are checked. If one answer says both "station" and
+  // "withdraw" for the same force at the same stronghold, neither is used: which one is current is the
+  // model's call, and response order or position in the text does not decide it.
+  function claim(force,place,action,source) {
+    if(!force||!place||!['station','withdraw'].includes(action)||!source?.ok||!source.quote)return;
+    const stronghold=site(place);if(!aliases(force).length||!stronghold)return;
+    const {loc}=stronghold,key=JSON.stringify([force,loc.areas,loc.city]),prev=result.get(key);
+    if(!prev)result.set(key,{entry:{force,place:loc.city,loc,action,quote:source.quote,at:source.at,sourceOrder:source.sourceOrder??null,ok:true},tie:false});
+    else if(prev.entry.action!==action)prev.tie=true;
+  }
   if(Array.isArray(claims)){
-    for(const claim of claims)if(claim)accept(claim.force,claim.place,claim.action,mark(claim));
+    for(const item of claims)if(item)claim(item.force,item.place,item.action,mark(item));
   }else{
     const leaders=new Set(people.map(p=>p.name).concat(places.map(p=>p.ruler)).filter(Boolean));
     const locations=new Set(people.map(p=>p.where).concat(places.map(p=>p.place)).filter(Boolean));
