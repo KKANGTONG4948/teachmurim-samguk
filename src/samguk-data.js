@@ -999,6 +999,10 @@ export function makeAtlas(pack, map) {
         fs.forEach(f => { if (f.note) out.notes.push(f.note); (f.src.sources || []).forEach(s => out.sources.push(s)); });
       });
       if (later.deFacto.length) out.blocks.push(later);
+      // 관직만 확인된 쪽(196~197년 예주목 유비)이 상세 기록에 관리로 없으면 주 단위 줄로 맨 앞에 밝힌다
+      // (큰 지도 이름표는 좁은 화면에서 관직을 빼므로, 관직은 이 카드에서 보존해 보인다)
+      const nom = A.holders.find(h => h.nominal), no = nom && A.offs.find(o => o.name === nom.name && o.loc.lv === 'area');
+      if (no && !out.blocks.some(b => b.officers.some(o => o.name === cleanName(no.name)))) out.blocks.unshift({ place: '', officers: [person(no.name, { title: no.title, basis: no.note, when: no.src.year, coop: [] })], deFacto: [], stationed: [], support: [], coop: [] });
     } else {
       const b = { place: '', officers: [], deFacto: [], stationed: [], support: [], coop: [] };
       const rels = view.rels.filter(r => r.loc && r.loc.areas.includes(a) && view.recent(r) && !view.isDead(r.a) && !tokens(r.b).every(view.isDead));

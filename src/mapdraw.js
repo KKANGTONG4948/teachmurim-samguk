@@ -684,6 +684,8 @@ export function renderOverview(map, st = {}, opt = {}) {
     const holdW = () => hs.reduce((w, h, n) => w + textWidth(h.name, subSize) + (hs.length > 1 || h.st ? subSize * 0.95 : 0) + (n ? subSize * 0.75 : 0), 0);
     const need = () => Math.max(widthOf(), holdW()) / 2;
     if (need() > cap * 1.25) { nameSize = fs(13.5); subSize = fs(10); }
+    // 좁은 화면에서 세력 줄이 이웃 권역으로 넘치면 괄호 속 설명(‘유비(예주목)’의 관직)은 뺀다. 상세 지도와 지역 카드에는 그대로 보인다
+    if (holdW() / 2 > cap * 1.25) hs.forEach((h) => { h.name = h.name.replace(/\s*[(（][^)）]*[)）]/g, '') || h.name; });
     const owned = !!ownerOf(hs);
     if (!showHold[i]) hs.length = 0;
     const lines = hs.length ? 2 : 1;
