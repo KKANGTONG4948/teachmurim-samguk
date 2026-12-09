@@ -2017,7 +2017,9 @@ export function initSamguk(api, D, M, pack, lex) {
      · 같은 대상에 사실이 여럿이면 더 나중 시점의 것이 앞선다. 시점은 근거가 적힌 메시지, 또는 그 사실을 확정한 읽기의 기준 시점(seen)이다. 응답 배열의 순서는 보지 않는다.
      · 재분석은 틀린 것으로 확인된 사실만 거둔다(off): 검토 판정이 ‘아님’·‘불확실’이거나, 새 답이 같은 구절을 확정하지 못했거나, 같은 대상의 지금 값을 더 앞선 근거로 다르게 확정한 경우. 새 답에 빠진 것(누락)은 그대로 둔다.
      · 독자가 직접 지운 줄(x)은 다시 읽어도 되살아나지 않는다. 지운 시점보다 뒤의 메시지에서 새로 확인된 같은 주장만 다시 받는다.
-     줄: { k: 'p' 사람 | 'g' 주둔 | 'a' 지역, id, v, mesId, anchor, quote, at, ctx | memo, seen, t, off } */
+     · 재분석이 거둔 줄에는 까닭(rd)을 적어 두고 화면에서 되살릴 수 있게 한다. 독자가 되살린 줄(keep)은 재분석이 다시 거두지 않고 검토 목록에도 넣지 않으며,
+       직접 적은 값처럼 그 근거 메시지까지의 글에서 나온 다른 자동 기록보다 앞선다(그 뒤의 메시지에서 확인된 것만 넘는다).
+     줄: { k: 'p' 사람 | 'g' 주둔 | 'a' 지역, id, v, mesId, anchor, quote, at, ctx | memo, seen, t, off, rd, keep, x, man } */
   const FACT_MAX = 900;
   const factOf = (k, x) => (k === 'p' ? { id: x.name, v: { name: x.name, lord: x.lord, rel: x.rel, where: x.where, state: x.state, why: x.why } }
     : k === 'g' ? { id: x.force + '|' + ((x.loc && x.loc.city) || x.place || ''), v: { force: x.force, place: x.place, loc: x.loc, action: x.action } }
@@ -2103,10 +2105,12 @@ export function initSamguk(api, D, M, pack, lex) {
     for (const it of items) {
       const q = qNorm(it.quote), tg = tgOf(it.k, it.id, it.v), kd = kindOf(it.k, it.v), sp = it.memo ? null : spanAt(it.quote, it.at), cl = factClaim(it.k, it.v);
       if (vetoes.some(r => r.k === it.k && tgOf(r.k, r.id, r.v) === tg && factClaim(r.k, r.v) === cl && (it.memo || r.anchor === it.anchor || it.at <= xAt(r)))) { it.veto = true; continue; }
-      const mine = r => !!r && !r.x && !r.man && r.k === it.k && !!r.v && tgOf(r.k, r.id, r.v) === tg && kindOf(r.k, r.v) === kd && !!r.memo === it.memo && (it.memo || r.anchor === it.anchor);
+      // (독자가 되살린 줄은 내용이 같을 때에만 이 답으로 고쳐 적는다: 소속·있는 곳·생사가 하나라도 다르면 따로 적는다)
+      const kept = r => factClaim(r.k, r.v) === cl && (r.k !== 'p' || ((r.v.where || '') === (it.v.where || '') && (r.v.state || '') === (it.v.state || '')));
+      const mine = r => !!r && !r.x && !r.man && r.k === it.k && !!r.v && tgOf(r.k, r.id, r.v) === tg && kindOf(r.k, r.v) === kd && !!r.memo === it.memo && (it.memo || r.anchor === it.anchor) && (!r.keep || kept(r));
       let row = facts.find(r => mine(r) && r.id === it.id && qNorm(r.quote) === q)
         || facts.find(r => mine(r) && !touched.has(r) && (quoteSame(r.quote, it.quote) || (!it.memo && lap(spanAt(r.quote, it.at), sp))));
-      if (row) { row.id = it.id; row.v = it.v; row.quote = it.quote; if (it.label) row.at = it.label; row.t = t; delete row.off; if (!it.memo) { row.mesId = it.at; row.ctx = it.ctx; } }
+      if (row) { row.id = it.id; row.v = it.v; row.quote = it.quote; if (it.label) row.at = it.label; row.t = t; delete row.off; delete row.rd; if (!it.memo) { row.mesId = it.at; row.ctx = it.ctx; } }
       else { row = { k: it.k, id: it.id, v: it.v, mesId: it.at, anchor: it.anchor, quote: it.quote, at: it.label, t, ...(it.memo ? { memo: true } : { ctx: it.ctx }) }; facts.push(row); }
       if (here) row.seen = [...(Array.isArray(row.seen) ? row.seen : []).filter(x => x && x.anchor !== read), here].slice(-6);
       touched.add(row);
@@ -2115,7 +2119,8 @@ export function initSamguk(api, D, M, pack, lex) {
       // 재분석: 틀린 것으로 확인된 사실만 거둔다(off). 새 답이 그 사실을 적지 않은 것(누락)은 틀렸다는 근거가 아니다: 그대로 둔다.
       // 틀린 것으로 보는 경우 ─ ① 검토 판정이 ‘아님’·‘불확실’이다  ② 새 답이 같은 대상을 같은 구절로 다시 판단했는데 확정하지 못했다(sure가 참이 아니다)
       //   ③ 적용 중이던 사실인데, 새 답이 같은 대상의 지금 값을 다르게 확정했고 그 근거가 이 사실의 근거보다 뒤가 아니다(새로 읽은 판단은 이 구절을 변화로 받아들이지 않았다)
-      // 검토 판정이 ‘맞음’이면 그대로 둔다. 더 나중 근거로 바뀐 옛 상태(과거 이력), 보낸 글에 실리지 않은 사실, 독자가 지운 기록은 건드리지 않는다
+      // 검토 판정이 ‘맞음’이면 그대로 둔다. 더 나중 근거로 바뀐 옛 상태(과거 이력), 보낸 글에 실리지 않은 사실, 독자가 지우거나 되살린 기록은 건드리지 않는다
+      // 거둔 줄에는 까닭을 적는다(rd): 'no'·'unsure' 검토 판정 · 'doubt' ② · 'fix' ③
       const verdict = verdictOf(entry);
       const doubt = [];
       const see = (k, x) => {
@@ -2132,25 +2137,25 @@ export function initSamguk(api, D, M, pack, lex) {
       const differs = (k, a, b) => (k === 'p' ? (a.lord != null && b.lord != null && a.lord !== b.lord) || (!!a.state && !!b.state && a.state !== b.state) || (!!a.where && !!b.where && a.where !== b.where)
         : k === 'g' ? a.action !== b.action : false);
       for (const r of facts) {
-        if (!r || r.off || r.man || touched.has(r) || !r.v) continue;
+        if (!r || r.off || r.man || r.keep || touched.has(r) || !r.v) continue;
         const i = indices.get(r.anchor);
         if (i == null || i < 0 || i > entry.upto || !sentHas(entry.segs, r.quote, !!r.memo, r.anchor)) continue;
         const v = verdict('f', factKey(r));
         if (v === 'ok') continue;
         const tg = tgOf(r.k, r.id, r.v);
-        let wrong = v === 'no' || v === 'unsure' || doubt.some(f => f.k === r.k && f.tg === tg && f.memo === !!r.memo &&
-          (f.memo ? quoteSame(f.quote, r.quote) : f.i === i && (quoteSame(f.quote, r.quote) || lap(spanAt(f.quote, i), spanAt(r.quote, i)))));
+        let wrong = v === 'no' || v === 'unsure' ? v : doubt.some(f => f.k === r.k && f.tg === tg && f.memo === !!r.memo &&
+          (f.memo ? quoteSame(f.quote, r.quote) : f.i === i && (quoteSame(f.quote, r.quote) || lap(spanAt(f.quote, i), spanAt(r.quote, i))))) ? 'doubt' : '';
         if (!wrong && prior.has(r) && !r.memo) {
           const rs = spanAt(r.quote, i);
-          wrong = good.some(it => it.k === r.k && tgOf(it.k, it.id, it.v) === tg && !it.memo && differs(r.k, r.v, it.v) &&
-            (it.at < i || (it.at === i && !!rs && (spanAt(it.quote, i) || [Infinity])[0] <= rs[0])));
+          if (good.some(it => it.k === r.k && tgOf(it.k, it.id, it.v) === tg && !it.memo && differs(r.k, r.v, it.v) &&
+            (it.at < i || (it.at === i && !!rs && (spanAt(it.quote, i) || [Infinity])[0] <= rs[0])))) wrong = 'fix';
         }
-        if (wrong) r.off = t;
+        if (wrong) { r.off = t; r.rd = wrong; }
       }
     }
     if (facts.length > FACT_MAX) {
-      // (독자가 직접 적거나 지운 줄은 덜어 내지 않는다)
-      const spare = new Set(facts.filter(r => !r || (!r.man && !r.x)).sort((a, b) => (!!(b && b.off) - !!(a && a.off)) || (Number(a && a.t) || 0) - (Number(b && b.t) || 0)).slice(0, facts.length - FACT_MAX));
+      // (독자가 직접 적거나 지우거나 되살린 줄은 덜어 내지 않는다)
+      const spare = new Set(facts.filter(r => !r || (!r.man && !r.x && !r.keep)).sort((a, b) => (!!(b && b.off) - !!(a && a.off)) || (Number(a && a.t) || 0) - (Number(b && b.t) || 0)).slice(0, facts.length - FACT_MAX));
       box.facts = facts.filter(r => !spare.has(r));
     }
     return items.length > 0;
@@ -2181,35 +2186,61 @@ export function initSamguk(api, D, M, pack, lex) {
       if (i < 0 || i > p || (i !== r.mesId && !chat[i].send_date)) continue;
       if (r.man) { live.push({ r, i, when: i, t: Number(r.t) || 0, man: 1 }); continue; }
       if (!r.memo) { const spot = quoteSpot(r.quote, chat[i]); if (!spot || (r.ctx && spot.ctx !== r.ctx)) continue; }
+      // 독자가 되살린 자동 기록(keep): 직접 적은 값과 같은 자리에 선다(그 근거 메시지부터 적용)
+      if (r.keep) { live.push({ r, i, when: i, t: Number(r.t) || 0, man: 1 }); continue; }
       const when = Math.max(i, ...(Array.isArray(r.seen) ? r.seen : []).map(x => idx(x && x.anchor)).filter(n => n >= 0 && n <= p));
       live.push({ r, i, when, t: Number(r.t) || 0, man: 0 });
     }
-    // 독자가 직접 적은 값은 그 시점까지의 글에서 나온 자동 기록보다 앞선다: 나중 읽기가 그 앞의 구절을 다시 확인해도 넘지 못한다.
-    // 그 시점보다 뒤의 메시지에서 확인된 것만 직접 적은 값을 넘는다
+    // 독자가 직접 적은 값·되살린 기록은 그 시점까지의 글에서 나온 자동 기록보다 앞선다: 나중 읽기가 그 앞의 구절을 다시 확인해도 넘지 못한다.
+    // 그 시점보다 뒤의 메시지에서 확인된 것만 넘는다.
+    // 견주는 상대 ─ 사람: 같은 사람의 줄 가운데 같은 속성(소속·있는 곳·생사)을 말하는 것(직접 적은 줄은 소속만 말한다) · 주둔: 같은 세력|거점
+    //   · 지역: 같은 줄(되살린 지역 사실은 같은 곳의 자동 기록 모두: 관직의 주인은 곳마다 하나다)
     const mans = live.filter(x => x.man);
+    const says = v => (v.lord != null ? 1 : 0) | (v.where ? 2 : 0) | (v.state ? 4 : 0);
+    const rival = (m, x) => m.r.k === x.r.k && (m.r.k === 'p' ? m.r.id === x.r.id && (says(m.r.v) & says(x.r.v)) !== 0
+      : m.r.k === 'a' && !m.r.man ? (m.r.v.place || '') === (x.r.v.place || '') : m.r.id === x.r.id);
     if (mans.length) for (const x of live) {
-      if (x.man || (x.r.k === 'p' && x.r.v.lord == null)) continue;
-      for (const m of mans) if (m.r.k === x.r.k && m.r.id === x.r.id && x.i <= m.i && x.when > m.i) x.when = m.i;
+      if (x.man) continue;
+      for (const m of mans) if (rival(m, x) && x.i <= m.i && x.when > m.i) x.when = m.i;
     }
     return live.sort((a, b) => a.when - b.when || a.man - b.man || a.t - b.t);
   }
-  /** 독자가 직접 고친 사실 가운데 그 시점까지의 것(지운 자동 기록, 직접 적은 값) → [{ fid, text, quote, man, i }] */
+  /** 독자가 직접 고친 사실 가운데 그 시점까지의 것(지운 자동 기록, 직접 적은 값, 되살린 기록) → [{ fid, text, quote, man, kept, i }] */
   function factFixes(point) {
     const md = point && point.metadata, p = point ? point.mesId : -1;
     const facts = md && md.tm_samguk && md.tm_samguk.facts;
     if (!Array.isArray(facts) || !(p >= 0)) return [];
     const indices = controlIndices(ctx().chat || []), out = [];
     for (const r of facts) {
-      if (!r || !r.v || !(r.x || r.man)) continue;
+      if (!r || !r.v || !(r.x || r.man || r.keep)) continue;
       const i = r.anchor ? indices.get(r.anchor) : null;
-      if (i != null && i >= 0 && i <= p) out.push({ fid: factKey(r), text: factText(r), quote: r.quote || '', man: !!r.man, i });
+      if (i != null && i >= 0 && i <= p) out.push({ fid: factKey(r), text: factText(r), quote: r.quote || '', man: !!r.man, kept: !r.man && !r.x && !!r.keep, i });
     }
     return out;
   }
+  /** 재분석이 거둔 사실 가운데 그 시점까지의 것(근거가 지금도 글에 있는 것만, 나중에 거둔 것부터) → [{ fid, text, quote, at, why }] */
+  const DROP_WHY = { no: '판정 ‘아님’', unsure: '판정 ‘불확실’', doubt: '확정하지 못함', fix: '다른 값으로 고침' };
+  function factDrops(point) {
+    const md = point && point.metadata, p = point ? point.mesId : -1;
+    const facts = md && md.tm_samguk && md.tm_samguk.facts;
+    if (!Array.isArray(facts) || !(p >= 0)) return [];
+    const chat = ctx().chat || [], indices = controlIndices(chat), out = [];
+    for (const r of facts) {
+      if (!r || !r.v || !r.off || r.x || r.man) continue;
+      const i = r.anchor ? indices.get(r.anchor) : null;
+      if (i == null || i < 0 || i > p || (i !== r.mesId && !chat[i].send_date)) continue;
+      if (!r.memo) { const spot = quoteSpot(r.quote, chat[i]); if (!spot || (r.ctx && spot.ctx !== r.ctx)) continue; }
+      out.push({ fid: factKey(r), text: factText(r), quote: r.quote || '', at: r.memo ? r.at || '줄거리 기억' : '대화 #' + i, why: DROP_WHY[r.rd] || '', t: Number(r.off) || 0, i });
+    }
+    return out.sort((a, b) => b.t - a.t || b.i - a.i);
+  }
   let factBusy = false;
   let factForm = { key: '', open: false, msg: '', err: false, vals: {} };
-  /** 사실 한 줄을 지우거나 되살린다. 자동 기록은 지워도 다시 읽을 때 되살아나지 않게 표시만 해 둔다(x). 직접 적은 줄은 그대로 없앤다 */
-  async function factAct(fid, restore) {
+  let factOpen = { key: '', fix: false, drop: false };
+  /** 사실 한 줄을 지우거나 되살린다. 자동 기록은 지워도 다시 읽을 때 되살아나지 않게 표시만 해 둔다(x). 직접 적은 줄은 그대로 없앤다.
+      재분석이 거둔 줄을 되살리면 다음 재분석이 다시 거두지 않게 표시해 둔다(keep).
+      how: 'del' 지우기 · 'undel' 직접 지운 줄 되살리기 · 'keep' 재분석이 거둔 줄 되살리기 */
+  async function factAct(fid, how) {
     const point = controlPoint();
     if (factBusy || !point || !controlPointIsCurrent(point)) return;
     factBusy = true;
@@ -2217,18 +2248,23 @@ export function initSamguk(api, D, M, pack, lex) {
     try {
       ok = await landEdit(point, box => {
         const facts = Array.isArray(box.facts) ? box.facts : [];
-        const r = facts.find(x => x && x.v && factKey(x) === fid);
+        // (같은 구절에서 다른 주장이 나와 이름표가 같은 줄이 둘일 수 있다: 단추가 놓인 목록에 맞는 줄을 고른다.
+        //  지울 때에는 유효한 줄(화면에 보이는 것은 되살린 줄이 먼저다), 되살릴 때에는 직접 지운 줄과 재분석이 거둔 줄을 가린다)
+        const same = facts.filter(x => x && x.v && factKey(x) === fid);
+        const byT = (a, b) => (Number(b.t) || 0) - (Number(a.t) || 0);
+        const r = how === 'keep' ? same.find(x => x.off && !x.x && !x.man) : how === 'undel' ? same.find(x => x.off && x.x && !x.man)
+          : same.find(x => x.man) || same.filter(x => !x.off && x.keep).sort(byT)[0] || same.find(x => !x.off);
         if (!r) return null;
         if (r.man) {
           const at = facts.indexOf(r);
           facts.splice(at, 1);
           return () => { facts.splice(at, 0, r); };
         }
-        if (restore) {
-          if (!r.x) return null;
-          const was = { off: r.off, x: r.x };
+        if (how !== 'del') {
+          const was = { off: r.off, x: r.x, rd: r.rd, keep: r.keep };
           delete r.off; delete r.x;
-          return () => { r.off = was.off; r.x = was.x; };
+          if (how === 'keep') { delete r.rd; r.keep = 1; }
+          return () => { r.off = was.off; for (const k of ['x', 'rd', 'keep']) { if (was[k] === undefined) delete r[k]; else r[k] = was[k]; } };
         }
         if (r.off) return null;
         r.off = Date.now(); r.x = { mesId: point.mesId, anchor: point.anchor };
@@ -2301,7 +2337,8 @@ export function initSamguk(api, D, M, pack, lex) {
         const lead = v.lord != null || !o.quote;
         if (v.lord != null) { o.lord = v.lord; o.rel = v.rel || ''; o.fl = factKey(x.r); }
         if (v.where) o.where = v.where;
-        if (v.state) { o.state = v.state; o.fs = factKey(x.r); }
+        // (생사는 그 줄의 근거를 따로 들고 간다: 소속을 말한 줄과 생사를 말한 줄이 다를 수 있다)
+        if (v.state) { o.state = v.state; o.fs = factKey(x.r); const e = ev(x); o.se = { quote: e.quote, at: e.at, why: manTag(x) || v.why || '' }; }
         if (lead) { o.why = manTag(x) || v.why || ''; Object.assign(o, ev(x)); }
         people.set(x.r.id, o);
       } else if (x.r.k === 'g') gar.set(x.r.id, { ...v, ...ev(x) });
@@ -2680,8 +2717,8 @@ export function initSamguk(api, D, M, pack, lex) {
       const b = baseLord.get(p.name) || '';
       const deadBase = base ? base.isDead(p.name) : false;
       const ev = { who: p.name, quote: p.quote, at: srcTag(p), why: p.why, fid: p.fl || '' };
-      if (isDeadLog(p.name)) { if (!deadBase) changes.push({ ...ev, fid: p.fs || '', kind: '생사', text: `${p.name}: 작중에서는 죽었다 (정사에서는 이때 살아 있음)` }); continue; }
-      if (deadBase && !/행방불명|불명/.test(p.state)) changes.push({ ...ev, fid: p.fs || '', kind: '생사', text: `${p.name}: 작중에서는 살아 있다 (정사에서는 이때 이미 죽음)` });
+      if (isDeadLog(p.name)) { if (!deadBase) changes.push({ ...ev, ...(p.se || {}), fid: p.fs || '', kind: '생사', text: `${p.name}: 작중에서는 죽었다 (정사에서는 이때 살아 있음)` }); continue; }
+      if (deadBase && !/행방불명|불명/.test(p.state)) changes.push({ ...ev, ...(p.se || {}), fid: p.fs || '', kind: '생사', text: `${p.name}: 작중에서는 살아 있다 (정사에서는 이때 이미 죽음)` });
       if (p.lord != null) {
         const relTxt = p.rel && !/휘하/.test(p.rel) ? `(${short(p.rel, 14)})` : '';
         if (b && p.lord !== b) changes.push({ ...ev, kind: '소속', text: p.lord ? `${p.name}: 정사 ${b} 휘하 → 작중 ${p.lord} 휘하${relTxt}` : `${p.name}: 정사 ${b} 휘하 → 작중에서는 따르는 주군 없음${relTxt}` });
@@ -2987,8 +3024,9 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     const why = x => (x.quote && !x.at ? '근거 구절을 보낸 글에서 찾지 못함' : '불확실하다고 표시됨');
     const unsure = [
-      ...d.people.filter(p => !p.ok && (p.lord != null || /사망|전사|처형|자결|죽/.test(p.state))).map(p => `${p.name}: ${p.lord ? p.lord + ' 휘하' : p.lord === '' ? '따르는 주군 없음' : p.where ? p.where + '에 있음' : p.state} — ${why(p)}`),
-      ...d.places.filter(r => !r.ok && r.officer).map(r => `${r.place}: 관리 ${r.officer} — ${why(r)}`),
+      // (같은 내용이 지금 적용 중이면 적지 않는다: 앞선 읽기가 확인했거나 독자가 되살린 기록이다)
+      ...d.people.filter(p => !p.ok && (p.lord != null || /사망|전사|처형|자결|죽/.test(p.state)) && !(p.lord != null && fx.people.some(q => q.name === p.name && q.lord === p.lord))).map(p => `${p.name}: ${p.lord ? p.lord + ' 휘하' : p.lord === '' ? '따르는 주군 없음' : p.where ? p.where + '에 있음' : p.state} — ${why(p)}`),
+      ...d.places.filter(r => !r.ok && r.officer && !fx.places.some(q => q.place === r.place && q.officer === r.officer)).map(r => `${r.place}: 관리 ${r.officer} — ${why(r)}`),
       // (정사에서도 그 주군을 따르던 사람이면 휘하 명단은 이미 그렇게 나오므로 적지 않는다)
       ...d.people.filter(p => p.lordGuess && (baseLord.get(p.name) || '') !== p.lordGuess).map(p => `${p.name}: ${p.lordGuess} 휘하 — ${p.lordWhy}`),
       ...d.people.filter(p => p.whereGuess).map(p => `${p.name}: ${p.whereGuess}에 있음 — ${p.guessWhy}`),
@@ -3003,7 +3041,7 @@ export function initSamguk(api, D, M, pack, lex) {
       card, person: personView, topOf: top, baseTop,
       maybe: base ? base.maybe : [], anchor: base ? base.anchor : null, lastPast: base ? base.lastPast : null, next: base ? base.next : null,
       // 자유 서술에는 폐기한 점령·지배 후보가 섞일 수 있어, 채택한 구조화 항목만 개관에 표시한다.
-      changes, added, same, unsure, unclear, timeText: d.time, fixes: factFixes(point), canFix: !!(point && point.anchor), fixAt: point ? point.mesId : -1,
+      changes, added, same, unsure, unclear, timeText: d.time, fixes: factFixes(point), drops: factDrops(point), canFix: !!(point && point.anchor), fixAt: point ? point.mesId : -1,
       moved: [...lands.filter(x => x.row.src === 'model' && x.changed && !x.row.memo && !!point && x.row.i === point.mesId), ...[...changes, ...added].filter(x => /최근 답변/.test(x.at))].map(x => x.text),
     };
   }
@@ -3108,7 +3146,7 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     for (const x of factLive(md, input.upto)) {
       const r = x.r;
-      if (!r.man && sentHas(input.segs, r.quote, !!r.memo, r.anchor)) out.push({ kind: 'f', id: factKey(r), i: x.i, text: factText(r), quote: r.quote });
+      if (!r.man && !r.keep && sentHas(input.segs, r.quote, !!r.memo, r.anchor)) out.push({ kind: 'f', id: factKey(r), i: x.i, text: factText(r), quote: r.quote });
     }
     const list = out.sort((a, b) => a.i - b.i).slice(-40);
     list.forEach((x, n) => { x.n = n + 1; });
@@ -3508,9 +3546,14 @@ export function initSamguk(api, D, M, pack, lex) {
           if (entry && view.unclear.length) h += `<div class="maybe"><b>엇갈리거나 불분명한 점</b>${view.unclear.map(plain).join('')}</div>`;
         }
         // 직접 고치기: 틀린 자동 기록은 줄의 ‘지우기’로, 빠진 것은 여기에서 적는다(지금 보는 메시지 시점부터 적용)
-        if (view.fixes.length) h += `<details class="maybe gone"><summary>직접 고친 기록 ${view.fixes.length}건</summary>${view.fixes.map(x => `<div class="ev"><span>${H(x.text)}<small class="q">${x.man ? `메시지 #${x.i}에서 직접 적음` : `지움${x.quote ? ` · “${H(short(x.quote, 80))}”` : ''}`}</small></span>${view.canFix ? `<button type="button" class="tm-btn tm-ghost" ${x.man ? 'data-fx' : 'data-fr'}="${H(x.fid)}">${x.man ? '지우기' : '되살리기'}</button>` : ''}</div>`).join('')}</details>`;
+        const fk = chatIdNow() + ':' + view.fixAt;
+        if (factOpen.key !== fk) factOpen = { key: fk, fix: false, drop: false };
+        // (data-fx 지우기 · data-fr 직접 지운 줄 되살리기 · data-fk 재분석이 내린 줄 되살리기)
+        const fbtn = (how, fid, title = '') => (view.canFix ? `<button type="button" class="tm-btn tm-ghost" data-${how}="${H(fid)}"${title ? ` title="${title}"` : ''}>${how === 'fx' ? '지우기' : '되살리기'}</button>` : '');
+        if (view.fixes.length) h += `<details class="maybe gone" data-fo="fix"${factOpen.fix ? ' open' : ''}><summary>직접 고친 기록 ${view.fixes.length}건</summary>${view.fixes.map(x => `<div class="ev"><span>${H(x.text)}<small class="q">${x.man ? `메시지 #${x.i}에서 직접 적음` : `${x.kept ? '되살림' : '지움'}${x.quote ? ` · “${H(short(x.quote, 80))}”` : ''}`}</small></span>${fbtn(x.man || x.kept ? 'fx' : 'fr', x.fid)}</div>`).join('')}</details>`;
+        // 재분석이 내린 기록: 맞는 기록이 내려갔으면 여기에서 되살린다(되살린 기록은 재분석이 다시 내리지 않는다)
+        if (view.drops.length) h += `<details class="maybe gone" data-fo="drop"${factOpen.drop ? ' open' : ''}><summary>재분석에서 내린 기록 ${view.drops.length}건</summary>${view.drops.slice(0, 20).map(x => `<div class="ev"><span>${H(x.text)}<small class="q">${x.why ? H(x.why) + ' · ' : ''}${H(x.at)}${x.quote ? ` · “${H(short(x.quote, 80))}”` : ''}</small></span>${fbtn('fk', x.fid, '다시 적용합니다. 재분석해도 내려가지 않아요')}</div>`).join('')}${view.drops.length > 20 ? '<p>최근에 내린 20건만 보입니다.</p>' : ''}</details>`;
         if (view.canFix) {
-          const fk = chatIdNow() + ':' + view.fixAt;
           if (factForm.key !== fk) factForm = { key: fk, open: false, msg: '', err: false, vals: {} };
           const fin = (k, ph) => `<input type="text" data-e="${k}" maxlength="16" placeholder="${ph}" aria-label="${ph}" value="${H(factForm.vals[k] || '')}">`;
           const fbt = (a, label) => `<button type="button" class="tm-btn" data-a="${a}">${label}</button>`;
@@ -3601,6 +3644,7 @@ export function initSamguk(api, D, M, pack, lex) {
     colorPoint = null;
     lastAreaTap = null;
     factForm = { key: '', open: false, msg: '', err: false, vals: {} };
+    factOpen = { key: '', fix: false, drop: false };
     at.classList.remove('show');
     at.remove();
     atBox.innerHTML = '';
@@ -3694,7 +3738,7 @@ export function initSamguk(api, D, M, pack, lex) {
     }
   }
   at.addEventListener('pointercancel', () => { lastAreaTap = null; });
-  at.addEventListener('toggle', e => { if (e.target.matches?.('details.fixadd')) factForm.open = e.target.open; }, true);
+  at.addEventListener('toggle', e => { if (e.target.matches?.('details.fixadd')) factForm.open = e.target.open; else if (e.target.matches?.('details[data-fo]')) factOpen[e.target.dataset.fo] = e.target.open; }, true);
   at.addEventListener('input', e => { const k = e.target.dataset?.e; if (k && /^fa-/.test(k)) factForm.vals[k] = e.target.value; });
   at.addEventListener('keydown', e => {
     if (e.key === 'Enter' && e.target.matches?.('.fa input')) { e.preventDefault(); e.target.closest('.fa')?.querySelector('button')?.click(); return; }
@@ -3723,8 +3767,8 @@ export function initSamguk(api, D, M, pack, lex) {
     const tok = t.closest('[data-tok]');
     if (tok) { const inp = tok.closest('.tm-tok').querySelector('input'), v = parseInt(inp && inp.value, 10); api.setMaxTokens(Number.isFinite(v) && v > 0 ? v : 0); const again = (S.logErr && S.logErr.mode) || 'update'; S.logErr = null; runLog(again); return; }
     if (t.closest('.tm-tok')) return;
-    const fx = t.closest('button[data-fx], button[data-fr]');
-    if (fx) { void factAct(fx.dataset.fx || fx.dataset.fr, !!fx.dataset.fr); return; }
+    const fx = t.closest('button[data-fx], button[data-fr], button[data-fk]');
+    if (fx) { void factAct(fx.dataset.fx || fx.dataset.fr || fx.dataset.fk, fx.dataset.fk ? 'keep' : fx.dataset.fr ? 'undel' : 'del'); return; }
     const p = t.closest('u[data-p]');
     if (p) { S.pop = p.dataset.p; renderAtlas(); return; }
     const m = t.closest('[data-m]');

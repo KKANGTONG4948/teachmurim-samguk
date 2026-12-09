@@ -494,7 +494,7 @@ body.wx-theme-light .tm-err{color:#a8402b}
 #tm-atlas .maybe .ev small{color:#8f8a78}
 #tm-atlas details.gone>summary,#tm-atlas details.fixadd>summary{cursor:pointer;color:#b9b29c;font-size:12.5px;padding:2px 0}
 #tm-atlas details.gone[open]>summary,#tm-atlas details.fixadd[open]>summary{margin-bottom:4px}
-#tm-atlas details.fixadd p{margin:2px 0 6px;color:#8f8a78;font-size:12px}
+#tm-atlas details.fixadd p,#tm-atlas details.gone>p{margin:2px 0 6px;color:#8f8a78;font-size:12px}
 #tm-atlas details.fixadd p.err{color:#e0a08a}
 #tm-atlas details.fixadd .fa{display:flex;flex-wrap:wrap;align-items:center;gap:6px;padding:6px 0;border-top:1px solid #2a312b}
 #tm-atlas details.fixadd .fa input{flex:1 1 76px;min-width:0;height:38px;margin:0;padding:0 9px;border:1px solid #4a4d3c;border-radius:8px;background:#0f1410;color:#f1ead7;font-size:14px}
