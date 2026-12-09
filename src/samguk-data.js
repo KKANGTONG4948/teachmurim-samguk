@@ -333,11 +333,15 @@ export function readTime(pack, statusText, bodyText) {
 }
 
 /* ───────── 세력 ───────── */
+/* label(해, 이름, 단계): 정사 지도는 단계(ph: 그 시점에 끝난 사건)로 국호를 정한다. 단계가 없으면(작중·연의) 해로 어림한다.
+   조조가 죽은 220년 정월부터 10월 선양 전까지는 조비가 이은 조씨 세력이고, 국호 위는 선양 뒤부터다(촉한 221년 4월, 오 229년 4월도 같다). */
 const FACS = [
-  { key: '조조', hue: 'blue', names: ['조조', '조비', '조예', '조방', '조모', '조환', '위', '조위', '위나라', '조씨', '차주', '조인', '하후돈', '사마의', '사마사', '사마소'], label: (y, n) => (y >= 220 ? '위' : y ? '조조' : n), end: 265 },
-  { key: '유비', hue: 'green', names: ['유비', '유선', '촉한', '촉', '제갈량', '관우'], label: (y, n) => (y >= 221 ? '촉한' : y ? '유비' : n), end: 263 },
-  { key: '손씨', hue: 'red', names: ['손견', '손책', '손권', '손량', '손휴', '손호', '오', '동오', '손씨', '주유', '노숙', '여몽', '육손'], label: (y, n) => (y >= 229 ? '오' : !y ? n : y > 200 ? '손권' : y > 191 ? '손책' : '손견'), end: 280 },
-  { key: '원소', hue: 'orange', names: ['원소', '원담', '원상', '원희', '고간'], label: (y, n) => (y >= 203 && n === '원소' ? '원씨(원상·원담)' : n), end: 207 },
+  { key: '조조', hue: 'blue', names: ['조조', '조비', '조예', '조방', '조모', '조환', '위', '조위', '위나라', '조씨', '차주', '조인', '하후돈', '사마의', '사마사', '사마소'], label: (y, n, ph) => (ph ? (ph.wei ? '위' : ph.caoDead ? '조비' : '조조') : y >= 220 ? '위' : y ? '조조' : n), end: 265 },
+  { key: '유비', hue: 'green', names: ['유비', '유선', '촉한', '촉', '제갈량', '관우'], label: (y, n, ph) => ((ph ? ph.shu : y >= 221) ? '촉한' : y ? '유비' : n), end: 263 },
+  { key: '손씨', hue: 'red', names: ['손견', '손책', '손권', '손량', '손휴', '손호', '오', '동오', '손씨', '주유', '노숙', '여몽', '육손'], label: (y, n, ph) => ((ph ? ph.wu : y >= 229) ? '오' : !y ? n : y > 200 ? '손권' : y > 191 ? '손책' : '손견'), end: 280 },
+  // 고간은 204년 조조에게 항복했다가 205년 겨울 따로 거병했으므로 원씨 세력으로 묶지 않는다
+  // personal: 원소가 죽은 뒤 원담·원상·원희는 서로 싸웠으므로, 원소 본인이 아닌 형제의 거점은 그 사람이 죽거나 쫓겨나면 끝난다
+  { key: '원소', hue: 'orange', names: ['원소', '원담', '원상', '원희'], label: (y, n) => (y >= 203 && n === '원소' ? '원씨(원상·원담)' : n), end: 207, personal: true },
   { key: '유표', hue: 'yellow', names: ['유표', '유종'], end: 208 },
   { key: '원술', hue: 'aqua', names: ['원술'], end: 199 },
   { key: '여포', hue: 'purple', names: ['여포', '진궁', '고순'], end: 198 },
@@ -349,21 +353,31 @@ const FACS = [
   { key: '공손씨', hue: 'gray', names: ['공손씨', '공손도', '공손강', '공손공', '공손연'], label: () => '공손씨', end: 238 },
   { key: '서진', hue: 'purple', names: ['진', '서진', '사마염'] },
 ];
-const PERSON_END = { 장각: 184, 손견: 191, 한복: 191, 공주: 191, 왕광: 191, '반동탁 연합군': 191, 동탁: 192, 왕윤: 192, 도겸: 194, 유언: 194, 장막: 195, 곽사: 197, 이각: 198, 여포: 198, 진궁: 198, 공손찬: 199, 원술: 199, 장수: 199, 손책: 200, 원소: 202, 원담: 205, 고간: 206, 원상: 207, 원희: 207, 유표: 208, 유종: 208, 유기: 209, 마등: 211, 유장: 214, 장로: 215, 한수: 215, 사섭: 226, 공손연: 238,
+/* 죽은 해(정사). 항복·귀순으로 자기 세력만 끝난 사람은 여기 넣지 않고 HOLD_END에 둔다.
+   장수는 199년 귀순 뒤 207년 오환 원정 중 죽었고, 마등은 212년 5월 처형됐다. 유종·유장·장로는 항복 뒤에도 살았으나 죽은 해가 확인되지 않는다. */
+const PERSON_END = { 장각: 184, 손견: 191, 한복: 191, 동탁: 192, 왕윤: 192, 도겸: 194, 유언: 194, 장막: 195, 곽사: 197, 이각: 198, 여포: 198, 진궁: 198, 공손찬: 199, 원술: 199, 장수: 207, 손책: 200, 원소: 202, 원담: 205, 고간: 206, 원상: 207, 원희: 207, 유표: 208, 유기: 209, 마등: 212, 한수: 215, 사섭: 226, 공손연: 238,
   전위: 197, 고순: 198, 태사자: 206, 곽가: 207, 공융: 208, 주유: 210, 순욱: 212, 방통: 214, 순유: 214, 노숙: 217, 악진: 218, 하후연: 219, 관우: 219, 여몽: 219, 조조: 220, 하후돈: 220, 황충: 220, 법정: 220, 장비: 221, 우금: 221, 미축: 221, 장료: 222, 마초: 222, 조인: 223, 유비: 223, 가후: 223, 조비: 226, 서황: 227, 조운: 229, 장합: 231, 조홍: 232, 제갈량: 234, 조예: 239, 육손: 245, 보즐: 247, 사마의: 251, 손권: 252, 사마사: 255, 강유: 264, 사마소: 265 };
+/* 자기 땅·관직·주둔이 끝난 해(죽음과 따로). 이 해가 지나면 그 사람 이름으로 남은 거점·관직·주둔 기록은 쓰지 않지만, 사람은 살아 있는 것으로 둔다.
+   공주·왕광은 191년 뒤 기록이 끊기지만 죽은 해는 확인되지 않는다. 반동탁 연합군은 사람이 아니라 연합이다. */
+const HOLD_END = { 공주: 191, 왕광: 191, '반동탁 연합군': 191, 장수: 199, 유종: 208, 유장: 214, 장로: 215 };
 /* 자료집에 거점 기록이 없어 지도가 비는 큰 변화만 최소한으로 보탠다(정사 지도 전용).
-   같은 해에는 달이 확인될 때만, 아니면 이듬해부터 반영한다. */
+   같은 해에는 달이 확인될 때만(m), 달이 확인되지 않으면(m: null) 이듬해부터 반영한다.
+   사료 감사(a0f70e2) 뒤: 원전에 없는 12월·1월을 지우고, 한 거점의 기록을 주 전체로 넓히던 줄은 그 거점·군으로 좁혔다. */
 const SUPP = [
-  { y: 190, m: 12, place: '요동', who: '공손씨', note: '요동태수 공손도가 요동후·평주목을 일컬으며 독자 세력을 이뤘다.', src: '삼국지 권8 위서 공손도전' },
-  { y: 200, m: 12, place: '합비', who: '조조', note: '양주자사 유복이 빈 성이던 합비에 주의 치소를 세웠다.', src: '삼국지 권15 위서 유복전' },
-  { y: 205, m: 1, place: '청주', who: '조조', note: '남피에서 원담이 죽으면서 원씨의 청주 지배가 끝났다.', src: '삼국지 권1 위서 무제기', loc: '건안 10년 정월' },
-  { y: 205, m: 1, place: '유주', who: '조조', note: '초촉·장남이 원희를 몰아내고 유주를 들어 조조에게 항복했다. 삼군 오환은 207년까지 맞섰다.', src: '삼국지 권1 위서 무제기', loc: '건안 10년 정월' },
-  { y: 210, m: 12, place: '교주', who: '손권', note: '사섭 형제가 교주자사 보즐을 받아들여 손권에게 복속했다. 현지에서는 사섭 일가의 힘이 이어졌다.', src: '삼국지 권49 오서 사섭전', loc: '건안 15년' },
-  { y: 211, m: 12, place: '관중', who: '조조', note: '동관·위남에서 이긴 뒤 하후연을 장안에 남겨 관중을 지키게 했다.', src: '삼국지 권1 위서 무제기', loc: '건안 16년' },
-  { y: 214, m: 12, place: '양주(涼州)', who: '조조', note: '하후연이 마초·한수 세력과 송건을 차례로 물리쳐 농우를 평정했다. 하서 여러 군의 사정은 따로 본다.', src: '삼국지 권9 위서 하후연전', loc: '건안 19년' },
-  { y: 219, m: 12, place: '영릉군', who: '손권', note: '여몽이 형주를 차지한 뒤 영릉도 손권에게 넘어갔다.', src: '삼국지 권54 오서 여몽전', loc: '건안 24년' },
-  { y: 219, m: 12, place: '무릉군', who: '손권', note: '여몽이 형주를 차지한 뒤 무릉도 손권에게 넘어갔다.', src: '삼국지 권54 오서 여몽전', loc: '건안 24년' },
-];
+  { y: 190, m: null, place: '요동', who: '공손씨', note: '요동태수 공손도가 요동을 나눠 다스리고 요동후·평주목을 일컬으며 독자 세력을 이뤘다. 자립한 달은 확인되지 않는다.', src: '삼국지 권8 위서 공손도전' },
+  { y: 200, m: null, place: '합비', who: '조조', note: '양주자사 유복이 말 한 필로 빈 성이던 합비에 가 주의 치소를 세웠다. 달은 확인되지 않는다.', src: '삼국지 권15 위서 유복전' },
+  // who가 없는 줄: 그 주를 쥐던 정권이 끝난 것만 확인될 때 주 단위 기록을 비운다(새 주인을 그달로 칠하지 않는다)
+  { y: 205, m: 1, place: '청주', who: null, note: '205년 정월 원담이 남피에서 죽어 청주의 원씨 지배가 끝났다. 군현별로 넘어간 날은 확인되지 않는다.', src: '삼국지 권1 위서 무제기', loc: '건안 10년 정월' },
+  { y: 205, m: 1, place: '유주', who: null, note: '205년 정월 초촉·장남에게 공격받은 원희·원상이 삼군 오환으로 달아나 유주의 원씨 지배가 끝났다. 초촉 등은 거느린 현만 들어 항복했다.', src: '삼국지 권1 위서 무제기', loc: '건안 10년 정월' },
+  { y: 205, m: null, place: '청주', who: '조조', note: '205년 정월 원담이 남피에서 죽은 뒤 청주의 원씨 지배가 무너졌다. 군현별로 넘어간 달은 확인되지 않아 이듬해부터 칠한다.', src: '삼국지 권1 위서 무제기', loc: '건안 10년' },
+  { y: 205, m: null, place: '유주', who: '조조', note: '초촉·장남은 거느린 현들을 들어 조조에게 항복했다. 고안·광평에서는 그해에도 싸움이 이어졌고 삼군 오환은 207년까지 맞섰으며 요동은 공손씨였다. 이듬해부터 칠한다.', src: '삼국지 권1 위서 무제기', loc: '건안 10년' },
+  { y: 210, m: null, place: '교주', who: '손권', note: '보즐이 교주자사로 내려간 뒤 사섭 형제가 손권에게 복속했다. 7군을 손권이 직접 다스린 것은 아니며 현지에서는 사섭 일가의 힘이 이어졌다.', src: '삼국지 권49 오서 사섭전', loc: '건안 15년' },
+  { y: 211, m: 12, place: '장안', who: '조조', note: '동관·위남에서 이긴 뒤 12월 하후연을 장안에 남겨 지키게 했다. 농우·양주(涼州)까지 넓히지 않는다.', src: '삼국지 권1 위서 무제기', loc: '건안 16년 12월' },
+  { y: 214, m: null, place: '한양군', who: '조조', note: '하후연이 기성 일대의 마초 세력을 물리치고 겨울에 포한의 송건을 평정했다. 서부 양주와 하서 여러 군의 귀속은 따로 보며 한수는 215년까지 살아 있었다.', src: '삼국지 권9 위서 하후연전', loc: '건안 19년' },
+  { y: 215, m: 5, place: '양주(涼州)', who: '조조', note: '서평·금성의 장수 국연·장석 등이 한수의 머리를 베어 보내 양주의 마지막 독자 세력이 무너졌다. 하서 여러 군에서는 그 뒤에도 현지 세력의 반란이 있었다(220~221년 장기가 진압).', src: '삼국지 권1 위서 무제기', loc: '건안 20년 5월' },
+  { y: 219, m: null, place: '영릉군', who: '손권', note: '여몽이 형주를 차지한 뒤 영릉도 손권 쪽으로 들어왔다. 군치가 항복한 날은 확인되지 않는다(215년 학보의 항복과 다른 일).', src: '삼국지 권54 오서 여몽전', loc: '건안 24년' },
+  { y: 219, m: null, place: '무릉군', who: '손권', note: '형주를 차지한 뒤 무릉도 손권 쪽으로 들어왔다. 무릉부종사 번주가 유비 쪽에 붙으려다 반준에게 진압된 일이 있어 한 달에 고스란히 넘어간 것은 아니다.', src: '삼국지 권54 오서 여몽전 / 권61 반준전', loc: '건안 24년' },
+].sort((a, b) => a.y - b.y || (a.m ?? 13) - (b.m ?? 13));
 /* 연의 지도용 보충: 그 회를 지난 뒤(다음 사건이 반영될 때)부터 쓴다. */
 const SUPP_R = [
   { ch: 53, place: '합비', who: '조조', note: '장료가 합비를 지키며 손권의 공격을 막는다.', src: '삼국지연의 제53회' },
@@ -649,6 +663,9 @@ export function makeAtlas(pack, map) {
         // 군의 중심 성이 넘어가면 그 군의 옛 주인 기록은 지운다
         const c = geo.cityByName.get(loc.city), r = loc.region != null ? ctrl.get('R:' + loc.region) : null;
         if (r && c && c.rank <= 2 && r.fac.key !== fac.key && r.ord < ord) ctrl.delete('R:' + loc.region);
+        // 주의 중심 성(업·성도·허 등)이 넘어가면 그 주 전체를 쥐었다던 옛 주인 기록도 끝난다(업 함락 뒤의 원소, 성도 항복 뒤의 유장).
+        // 그 주의 다른 성·군 기록은 그대로 둔다
+        if (c && c.rank === 1) loc.areas.forEach(ar => { const g = ctrl.get('A:' + ar); if (g && g.fac.key !== fac.key && g.ord < ord) ctrl.delete('A:' + ar); });
       } else if (loc.lv === 'region') {
         ctrl.set('R:' + loc.region, f);
         // 군 전체가 넘어가면 그 안의 옛 성 기록도 지운다
@@ -697,13 +714,24 @@ export function makeAtlas(pack, map) {
       }
     };
     const mNow = T.month || ({ 봄: 2, 여름: 5, 가을: 8, 겨울: 11 })[T.season] || 0;
-    const supp = track === 'history' && T.year ? SUPP.filter(x => T.year > x.y || (T.year === x.y && mNow >= x.m)) : [];
+    const supp = track === 'history' && T.year ? SUPP.filter(x => T.year > x.y || (T.year === x.y && x.m != null && mNow >= x.m)) : [];
     let prevOrd = 0;
     const suppR = track === 'romance' ? SUPP_R.slice() : [];
-    const applySupp = x => setCtrl(geo.locate(x.place), x.who, prevOrd + 0.7, { id: 'supp-' + (x.y || 'r' + x.ch) + '-' + x.place, name: '보충 기록(확장에 넣은 큰 흐름)', when: x.y ? x.y + '년' : '제' + x.ch + '회', year: x.y || null, chapter: x.ch || null, sources: [{ title: x.src, locator: x.loc || '' }], supp: true }, x.note, '보충');
+    const applySupp = x => (!x.who ? endArea(x) : setCtrl(geo.locate(x.place), x.who, prevOrd + 0.7, { id: 'supp-' + (x.y || 'r' + x.ch) + '-' + x.place, name: '보충 기록(확장에 넣은 큰 흐름)', when: x.y ? x.y + '년' : '제' + x.ch + '회', year: x.y || null, chapter: x.ch || null, sources: [{ title: x.src, locator: x.loc || '' }], supp: true }, x.note, '보충'));
+    // 그 주를 쥐던 정권이 끝난 것만 확인되고 새 주인은 확인되지 않을 때(205년 정월 원담 사망 뒤의 청주 등):
+    // 주 단위 기록과, 그 주 안에서 같은 세력이 쥐던 성·군 기록을 비운다
+    function endArea(x) {
+      const l = geo.locate(x.place);
+      if (!l || l.lv !== 'area') return;
+      l.areas.forEach(a => {
+        const g = ctrl.get('A:' + a);
+        if (!g) return;
+        for (const [k, h] of [...ctrl]) if (h.loc.areas[0] === a && h.fac.key === g.fac.key) ctrl.delete(k);
+      });
+    }
     for (const ev of evs) {
       if (st.get(ev.id) !== 'past') continue;
-      while (supp.length && (supp[0].y < ev.year || (supp[0].y === ev.year && ev.month != null && supp[0].m < ev.month))) applySupp(supp.shift());
+      while (supp.length && (supp[0].y < ev.year || (supp[0].y === ev.year && ev.month != null && supp[0].m != null && supp[0].m < ev.month))) applySupp(supp.shift());
       while (suppR.length && ev.chapter != null && suppR[0].ch < ev.chapter) applySupp(suppR.shift());
       lastPast = ev;
       const ord = ev.recordOrder; prevOrd = ord;
@@ -741,28 +769,41 @@ export function makeAtlas(pack, map) {
     }
     while (supp.length) applySupp(supp.shift());
     const year = T.year || (lastPast && lastPast.year) || 0;
-    const isDead = n => dead.has(n) || ended.has(n) || (PERSON_END[n] != null && year > PERSON_END[n]);
-    const gone = n => { const x = dead.get(n) || ended.get(n); return !!x || (PERSON_END[n] != null && year > PERSON_END[n]); };
+    // 정사 지도의 단계: 국호·승계·조정은 해가 아니라 그 사건이 끝났는지로 정한다(220년 정월에 10월 선양을 미리 쓰지 않는다).
+    // 사건이 자료에 없으면 해로 어림한다(그 해가 지나면 끝난 것으로).
+    const phaseOf = (id, y) => (tracks.history.byId.has(id) ? st.get(id) === 'past' : year > y);
+    const ph = track === 'history' ? {
+      caoDead: phaseOf('h-0220-caocao-death', 220), wei: phaseOf('h-0220-wei', 220), shu: phaseOf('h-0221-shu', 221), wu: phaseOf('h-0229-wu', 229),
+      shuEnd: phaseOf('h-0263-shu-surrender', 263), jin: phaseOf('h-0265-jin', 265), wuEnd: phaseOf('h-0280-wu-surrender', 280),
+    } : null;
+    // 죽음과 항복을 나눈다: 항복한 사람(유선·손호·유장 등)은 살아 있는 사람으로 두고,
+    // 그 이름으로 남은 거점·관직·주둔 기록만 끝난 것으로 본다(heldOut)
+    const isDead = n => dead.has(n) || (PERSON_END[n] != null && year > PERSON_END[n]);
+    const heldOut = n => ended.has(n) || (HOLD_END[n] != null && year > HOLD_END[n]);
     const stale = f => {
       const d = f.fac.def;
       if (d && d.end != null && year > d.end) return true;
+      // 세력 자체가 망하거나 항복한 뒤(238년 8월 공손씨, 215년 11월 장로): 그 전의 기록은 끝난다
+      const fx = d && ended.get(d.key);
+      if (fx && fx.ord > f.ord) return true;
       // 손견의 장사처럼 뒤를 이은 사람이 물려받지 못한 자리
       if (f.loc.lv !== 'area' && /^손견$/.test(f.holder) && year > PERSON_END['손견']) return true;
-      if (d && d.label) return false;
+      if (d && d.label && !(d.personal && !tokens(f.holder).includes(d.key))) return false;
       const tk = tokens(f.holder);
-      return tk.length > 0 && tk.every(n => { const x = dead.get(n) || ended.get(n); return (x && x.ord > f.ord) || (PERSON_END[n] != null && year > PERSON_END[n]); });
+      return tk.length > 0 && tk.every(n => { const x = dead.get(n) || ended.get(n); return (x && x.ord > f.ord) || (PERSON_END[n] != null && year > PERSON_END[n]) || (HOLD_END[n] != null && year > HOLD_END[n]); });
     };
     const yLab = year === 200 && (dead.has('손책') || mNow >= 5) ? 201 : year;
-    const nameOf = f => (f.fac.def && f.fac.def.label ? f.fac.def.label(yLab, f.holder) : f.holder);
+    const nameOf = f => (f.fac.def && f.fac.def.label ? f.fac.def.label(yLab, f.holder, ph) : f.holder);
     const recent = f => (track === 'history' ? (f.src.year == null || year - f.src.year <= 2) : (lastPast && f.src.chapter != null ? lastPast.chapter - f.src.chapter <= 8 : true));
 
-    // 촉한 → 위(263), 위 → 서진(265), 오 → 서진(280): 망한 나라의 땅은 이듬해부터 이어받은 쪽 것으로 본다
-    const SUCC = { 유비: ['조조', 263], 조조: ['서진', 265], 손씨: ['서진', 280] };
+    // 촉한 → 위(263), 위 → 서진(265), 오 → 서진(280): 망한 나라의 땅은 이어받은 쪽 것으로 본다.
+    // 정사 지도는 항복·선양 사건이 끝난 때부터(263년 11월·265년 12월·280년 3월), 연의 지도는 이듬해부터
+    const SUCC = { 유비: ['조조', 263, 'shuEnd'], 조조: ['서진', 265, 'jin'], 손씨: ['서진', 280, 'wuEnd'] };
     const inherit = f => {
       let g = f;
       for (let i = 0; i < 3; i++) {
         const sc = g.fac.def && SUCC[g.fac.key];
-        if (!sc || year <= sc[1]) break;
+        if (!sc || !(ph ? ph[sc[2]] : year > sc[1])) break;
         const def = FACS.find(d => d.key === sc[0]);
         g = { ...g, fac: { key: def.key, def }, holder: def.key === '서진' ? '서진' : '위', inherited: true, from: g.from || g.holder };
       }
@@ -776,7 +817,7 @@ export function makeAtlas(pack, map) {
     const useFac = (fac, shown) => {
       if (factions[fac.key]) return fac.key;
       const nm = cleanName(shown || fac.key);
-      if (fac.def) { factions[fac.key] = { name: fac.def.label ? fac.def.label(yLab, nm) : nm, hue: fac.def.hue }; usedHue.add(fac.def.hue); }
+      if (fac.def) { factions[fac.key] = { name: fac.def.label ? fac.def.label(yLab, nm, ph) : nm, hue: fac.def.hue }; usedHue.add(fac.def.hue); }
       else { factions[fac.key] = { name: fac.key, hue: null }; needFree.push(fac.key); }
       return fac.key;
     };
@@ -797,28 +838,49 @@ export function makeAtlas(pack, map) {
       const major = f => f.loc.lv === 'area' || (f.loc.lv === 'city' && geo.cityByName.get(f.loc.city).rank <= 2);
       const byFac = new Map();
       live.forEach(f => { const g = byFac.get(f.fac.key) || byFac.set(f.fac.key, { fac: f.fac, facts: [], top: -Infinity, n: 0, name: '' }).get(f.fac.key); g.facts.push(f); g.n++; const w = major(f) ? f.ord : f.ord - 1000; if (w > g.top) { g.top = w; g.name = nameOf(f); } });
-      const groups = [...byFac.values()].sort((x, y) => y.top - x.top || y.n - x.n);
-      // 관직만 확인되는 경우(실제 장악 기록 없음)
+      // 주 전체 기록과 그 주의 큰 성(등급 2 이상)을 함께 쥔 세력은, 다른 세력이 그 주의 다른 큰 성 하나를 새로 얻어도 주의 주인으로 남는다
+      // (198년 10월 팽성만 잃고 하비를 지킨 여포의 서주). 주 전체 기록만 남은 세력(238년 양평을 잃은 공손씨 등)에는 해당하지 않는다
+      const anchored = g => (g.facts.some(f => f.loc.lv === 'area') && g.facts.some(f => f.loc.lv === 'city' && geo.cityByName.get(f.loc.city).rank <= 2) ? 1 : 0);
+      const groups = [...byFac.values()].sort((x, y) => anchored(y) - anchored(x) || y.top - x.top || y.n - x.n);
       const offs = offices.filter(o => o.loc && o.loc.areas[0] === a && officeLive(o));
+      // 주둔(머문 군대): 끝난 세력·자기 땅을 내놓은 사람의 옛 주둔은 뺀다
+      const sts = [...stations.values()].filter(s => s.loc && s.loc.areas[0] === a && !isDead(s.name) && !heldOut(s.name) && !(s.fac.def && s.fac.def.end != null && year > s.fac.def.end) && recentStation(s) && !movedOn(s)).map(s => (s.fac.def ? s : { ...s, fac: lordFac(s.name) }));
+      // 주 단위 관직(목·자사 등)만 있는 경우: 지도에는 빗금으로만 보이고 실세로 치지 않는다.
+      // 다른 세력의 거점 기록이 있어도, 관직을 받은 쪽 군대가 그 주에 머물러 있으면(196~198년 예주목 유비의 소패) 함께 보인다
       let nominal = null;
-      if (!groups.length) { const o = offices.filter(x => x.loc && x.loc.lv === 'area' && x.loc.areas.includes(a) && officeLive(x) && /목|자사|감독|도독/.test(x.title || '')).sort((x, y) => y.ord - x.ord)[0]; if (o) nominal = o; }
+      const office = offices.filter(x => x.loc && x.loc.lv === 'area' && x.loc.areas.includes(a) && officeLive(x) && /목|자사|감독|도독/.test(x.title || '')).sort((x, y) => y.ord - x.ord)[0];
+      if (office) {
+        const ok = factionOf(office.name).key;
+        if (!groups.length) nominal = office;
+        else if (!groups.some(g => g.fac.key === ok) && !live.some(f => f.loc.lv === 'area' && f.ord > office.ord) && sts.some(s => s.fac.key === ok)) nominal = office;
+      }
       const holders = groups.map(g => ({ f: useFac(g.fac, g.name), name: g.name, facts: g.facts }));
-      if (nominal) holders.push({ f: useFac(factionOf(nominal.name), nominal.name), name: nominal.name, nominal: true, facts: [] });
+      if (nominal) holders.push({ f: useFac(factionOf(nominal.name), nominal.name), name: nominal.name, nominal: true, title: nominal.title || '', facts: [] });
       // 상세 지도용 색
       if (holders.length) {
         const p = holders[0];
         if (p.nominal) rs.forEach(r => { hatch[r] = p.f; });
         else if (p.facts.some(f => f.loc.lv === 'area')) rs.forEach(r => { fills[r] = { f: p.f, lv: 'light' }; });
-        else if (groups.length === 1) rs.forEach(r => { fills[r] = { f: p.f, lv: 'light' }; });
+        // 한 세력의 거점 기록만 있으면 주 전체를 옅게 칠하되, 다른 세력의 관직(빗금)이 걸렸거나 다른 세력 군대가 머무는 군에는 넓히지 않는다
+        // (196~197년 허의 조조 기록이 예주목 유비가 머무는 소패까지 조조로 칠하던 문제)
+        else if (groups.length === 1 && !nominal) rs.forEach(r => { if (!sts.some(s => s.loc.region === r && s.fac.key !== p.f)) fills[r] = { f: p.f, lv: 'light' }; });
+        // 한 군에 여러 성 기록이 있으면 치소처럼 등급이 높은 성이, 같은 등급이면 나중 기록이 그 군의 색을 정한다(203~204년 여양만 넘어간 위군은 업의 원상)
+        const byCity = {};
         live.forEach(f => {
           const k = useFac(f.fac);
           if (f.loc.lv === 'region') fills[f.loc.region] = { f: k, lv: 'solid' };
-          if (f.loc.lv === 'city') { mark(f.loc.city, k, 'hold'); if (groups.length > 1) fills[f.loc.region] = { f: k, lv: 'light' }; }
+          if (f.loc.lv === 'city') {
+            mark(f.loc.city, k, 'hold');
+            const r = f.loc.region, rk = (geo.cityByName.get(f.loc.city) || {}).rank || 9, cur = byCity[r];
+            if ((groups.length > 1 || !fills[r] || cur) && (!cur || rk < cur.rk || (rk === cur.rk && f.ord >= cur.ord))) { byCity[r] = { rk, ord: f.ord }; fills[r] = { f: k, lv: 'light' }; }
+          }
         });
+        if (nominal && !p.nominal) rs.forEach(r => { if (!fills[r]) hatch[r] = useFac(factionOf(nominal.name), nominal.name); });
       }
-      const sts = [...stations.values()].filter(s => s.loc && s.loc.areas[0] === a && !isDead(s.name) && recentStation(s) && !movedOn(s)).map(s => (s.fac.def ? s : { ...s, fac: lordFac(s.name) }));
       sts.forEach(s => { if (s.loc.city) mark(s.loc.city, useFac(s.fac, s.name), 'station'); else useFac(s.fac, s.name); });
-      const ovList = holders.map(h => ({ f: h.f, name: h.name }));
+      // 큰 지도 이름표: 관직만 있는 쪽은 nominal로 표시한다(로그 형세도의 ‘정사 바탕’은 이 줄을 실세로 쓰지 않는다).
+      // 실제 거점을 쥔 세력이 따로 있으면 관직 쪽은 점과 이름(○○목)으로만 곁들인다
+      const ovList = holders.map(h => (h.nominal ? { f: h.f, name: groups.length ? `${h.name}(${h.title})` : h.name, nominal: true, ...(groups.length ? { st: true } : {}) } : { f: h.f, name: h.name }));
       sts.forEach(s => { if (ovList.length < 3 && !ovList.some(x => x.f === s.fac.key)) ovList.push({ f: s.fac.key, name: s.name, st: true }); });
       if (ovList.length) ovAreas[a] = ovList;
       view.areas[a] = { holders, lost, offs, sts, snap: areaSnap.get(a) || null, groups };
@@ -826,7 +888,7 @@ export function makeAtlas(pack, map) {
     // 관직 기록: 죽은 사람·사라진 세력의 것은 빼고, 그 뒤 소식이 없는 오래된 임명(정사 8년·연의 24회)은 지금 관리로 보지 않는다.
     // 생몰이 확인되는 사람(PERSON_END)은 살아 있는 동안 둔다. 같은 곳의 같은 관직은 나중 사람만 남긴다.
     function officeLive(o) {
-      if (isDead(o.name)) return false;
+      if (isDead(o.name) || heldOut(o.name)) return false;
       const d = factionOf(o.name).def;
       if (d && d.end != null && year > d.end) return false;
       if (offices.some(x => x !== o && x.ord > o.ord && x.plc === o.plc && x.title === o.title && x.name !== o.name)) return false;
@@ -839,11 +901,16 @@ export function makeAtlas(pack, map) {
     // 남는 색 배정
     needFree.forEach(k => { const h = FREE_HUES.find(x => !usedHue.has(x)) || 'gray'; usedHue.add(h); factions[k].hue = h; });
 
-    // 조정
+    // 조정: 정사 지도는 즉위·선양·항복 사건이 끝났는지로 연다·닫는다(280년 3월 항복 뒤 건업의 오 조정이 남던 문제)
     const courtCities = [];
-    if (year && year <= 220 && !(year === 220 && courts.has('조조'))) courtCities.push(hanCourt);
-    const defCourt = { 조조: [220, 265, '낙양'], 유비: [221, 263, '성도'], 손씨: [229, 280, '건업'], 서진: [265, 999, '낙양'] };
-    for (const [k, [a, b, c]] of Object.entries(defCourt)) if (courts.has(k) ? year <= b : (year > a && year <= b)) courtCities.push(courts.get(k) || c);
+    const defCourt = { 조조: [220, 265, '낙양', 'wei', 'jin'], 유비: [221, 263, '성도', 'shu', 'shuEnd'], 손씨: [229, 280, '건업', 'wu', 'wuEnd'], 서진: [265, 999, '낙양', 'jin', null] };
+    if (ph) {
+      if (year && !ph.wei) courtCities.push(hanCourt);
+      for (const [k, [, , c, open, close]] of Object.entries(defCourt)) if (ph[open] && !(close && ph[close])) courtCities.push(courts.get(k) || c);
+    } else {
+      if (year && year <= 220 && !(year === 220 && courts.has('조조'))) courtCities.push(hanCourt);
+      for (const [k, [a, b, c]] of Object.entries(defCourt)) if (courts.has(k) ? year <= b : (year > a && year <= b)) courtCities.push(courts.get(k) || c);
+    }
     const courtAreas = uniq(courtCities.map(c => { const l = geo.locate(c); return l ? l.areas[0] : null; }).filter(Boolean));
 
     view.factions = factions;
@@ -851,10 +918,10 @@ export function makeAtlas(pack, map) {
     view.detail = { factions, fills, hatch, cities: cityMarks, courtCities };
     view.maybe = evs.filter(e => st.get(e.id) === 'maybe');
     view.next = evs.find(e => st.get(e.id) === 'future') || null;
-    view.dead = dead; view.rels = rels; view.recent = recent; view.isDead = isDead; view.year = year; view.offices = offices;
+    view.dead = dead; view.rels = rels; view.recent = recent; view.isDead = isDead; view.heldOut = heldOut; view.year = year; view.offices = offices;
     view.touches = touches; view.st = st; view.mNow = mNow;
     /** 나라 이름으로 묶인 세력의 그때 임금 → {name, title} (없으면 null) */
-    view.headOf = key => { let h = null; for (const [y, m, n, t] of HEADS[key] || []) if (year > y || (year === y && mNow >= m)) h = { name: n, title: t }; return h && !isDead(h.name) ? h : null; };
+    view.headOf = key => { let h = null; for (const [y, m, n, t] of HEADS[key] || []) if (year > y || (year === y && mNow >= m)) h = { name: n, title: t }; return h && !isDead(h.name) && !heldOut(h.name) ? h : null; };
     return view;
   }
 
@@ -1198,7 +1265,7 @@ export function makeAtlas(pack, map) {
     if (view._lords) return view._lords;
     const out = new Map();
     for (const L of cardPersons) {
-      if (view.isDead(L)) continue;
+      if (view.isDead(L) || view.heldOut(L)) continue; // 죽었거나 항복해 자기 세력이 끝난 사람은 주군으로 치지 않는다
       let info = null;
       try { info = personInfo(view, L); } catch { info = null; }
       if (info) info.subs.forEach(x => { if (x.name && x.name !== L && !out.has(x.name)) out.set(x.name, L); });
@@ -1206,7 +1273,7 @@ export function makeAtlas(pack, map) {
     for (const r of view.rels) {
       if (r.kind !== 'service') continue;
       const lord = tokens(r.b)[0];
-      if (!lord || view.isDead(lord)) continue;
+      if (!lord || view.isDead(lord) || view.heldOut(lord)) continue;
       tokens(r.a).forEach(nm => { if (nm !== lord && !view.isDead(nm)) out.set(nm, lord); });
     }
     view._lords = out;
