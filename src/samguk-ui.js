@@ -1596,6 +1596,15 @@ export function initSamguk(api, D, M, pack, lex) {
       if (it.clash) row.clash = true;
       return row;
     };
+    // 재분석: 이 답을 반영하기 전에 지도에 적용 중이던 자동 줄(거점마다 하나). 그 아래에 깔린 옛 줄은 과거 이력이다
+    let redoApplied = null;
+    if (entry.mode === 'redo' && Array.isArray(entry.segs)) {
+      redoApplied = new Set();
+      for (const tid of Object.keys(events)) {
+        const cur = current(tid);
+        if (cur && cur.src === 'model' && cur.tid === tid) for (const r of [cur.raw, ...cur.dups]) redoApplied.add(r);
+      }
+    }
     // ① 사실 아님: 그 판단이 가리키는 줄만 거둔다
     for (const it of items) {
       if (it.st !== 'no') continue;
@@ -1615,7 +1624,8 @@ export function initSamguk(api, D, M, pack, lex) {
       if (cur.tid !== it.x.tid) { lost.push(`${it.label}: 모델은 ${it.x.ruler} 지배를 사실이 아니라고 보았지만, 지도에는 더 넓은 범위(${landLabel(cur.info)})의 기록으로 반영돼 있어 그대로 둠 — 필요하면 그 거점을 직접 고치세요`); continue; }
       if (!was || was.src === 'manual' || was.key !== it.choice.key) continue;
       if (it.memo || cur.memo) { for (const r of [cur.raw, ...cur.dups]) if (landSt(r) !== 'no') deny(r); }
-      else lost.push(`${it.label}: 모델은 ${it.x.ruler} 지배를 사실이 아니라고 보았지만, 앞서 메시지 #${cur.i}에서 확인한 줄과 근거 구절이 달라 그대로 둠 — 그 줄이 틀렸다면 이력에서 지우세요`);
+      // 부정된 구절이 지금 줄의 근거보다 앞에 적혀 있으면(앞선 메시지, 같은 메시지의 앞 구절) 그 줄보다 먼저 돈 다른 소식이다(헛소문 뒤의 실제 점령): 알릴 것이 없다
+      else if (!(it.at < cur.i || (it.at === cur.i && it.spot && cur.pos >= 0 && it.spot.pos < cur.pos))) lost.push(`${it.label}: 모델은 ${it.x.ruler} 지배를 사실이 아니라고 보았지만, 앞서 메시지 #${cur.i}에서 확인한 줄과 근거 구절이 달라 그대로 둠 — 그 줄이 틀렸다면 이력에서 지우세요`);
     }
     // ② 과거·미확정: 기록으로만 남긴다. 근거가 다르면 줄도 따로 둔다(옛 점령의 기록과 새로 도는 소문이 한 메시지에 있을 수 있다).
     //    같은 근거를 과거와 미확정으로 함께 적은 답은 미확정으로 남긴다(확인할 후보): 과거를 먼저, 미확정을 나중에 적는다
@@ -1636,15 +1646,19 @@ export function initSamguk(api, D, M, pack, lex) {
       // 이미 그 세력으로 그려져 있으면 옛 기록·후보를 따로 쌓지 않는다
       if (!drawn(it.x.tid, it.choice.key)) rowsOf(it.x.tid).push(fresh(it));
     }
-    if (entry.mode === 'redo' && Array.isArray(entry.segs)) {
-      // 재분석: 앞선 자동 판단을 전제하지 않는다. 이번에 모델이 다시 읽은 글에서 나온 확정 가운데 새 답이 같은 근거로 다시 확정하지 않은 줄은 후보(미확정)로 내린다.
-      // 지우지 않으므로 ‘확인이 필요한 지배 기록’에서 다시 채택할 수 있다. 보낸 글에 실리지 않은 줄(범위 밖·한도로 빠진 부분·끈 출처)과 독자가 고친 값은 건드리지 않는다.
-      // 확정(③)보다 먼저 한다: 더 넓은 범위의 옛 줄이 내려간 뒤에야 새 확정이 제 거점에 적힌다
-      const again = items.filter(o => o.st === 'now' && !o.off);
+    if (redoApplied) {
+      // 재분석: 이번에 다시 읽은 글에서 나온 확정 가운데 지금 적용 중인 줄을 다시 판단한다. 새 답이 같은 근거로 다시 확정하지 않았으면 후보(미확정)로 내린다.
+      // 더 나중 변화로 이미 바뀐 옛 점령(과거 이력)은 새 답이 같은 근거를 미확정으로 보았거나 같은 근거로 다른 세력을 지금의 주인으로 적었을 때에만 내린다(‘사실 아님’은 ①에서 거뒀다).
+      // 새 답이 같은 근거로 ‘과거’(실제로 있었던 옛일)라고 확인한 줄, 보낸 글에 실리지 않은 줄(범위 밖·한도로 빠진 부분·끈 출처), 독자가 고친 값은 건드리지 않는다.
+      // 지우지 않으므로 ‘확인이 필요한 지배 기록’에서 다시 채택할 수 있다. 확정(③)보다 먼저 한다: 틀린 줄이 내려간 뒤에야 새 확정이 그 자리에 적힌다
+      const told = items.filter(o => !o.off && !o.clash);
       for (const tid of Object.keys(events)) for (const r of events[tid]) {
-        if (!r || landSt(r) !== 'now' || again.some(it => it.x.tid === tid && rowSame(r, it))) continue;
+        if (!r || landSt(r) !== 'now') continue;
         const i = indices.get(r.anchor);
         if (i == null || i < 0 || i > entry.upto || !sentHas(entry.segs, r.quote, !!r.memo, r.anchor)) continue;
+        const judged = told.filter(it => it.x.tid === tid && !!r.memo === it.memo && (it.memo ? quoteSame(r.quote, it.x.quote) : r.anchor === it.x.anchor && sameSpot(r.quote, it.x.quote, it.at)));
+        if (judged.some(it => it.choice.key === r.key && (it.st === 'now' || it.st === 'past'))) continue;
+        if (!redoApplied.has(r) && !judged.some(it => (it.choice.key === r.key ? it.st === 'open' : it.st === 'now'))) continue;
         r.st = 'open'; r.t = t; r.redo = 1; delete r.held; delete r.seen;
       }
     }
@@ -1983,7 +1997,7 @@ export function initSamguk(api, D, M, pack, lex) {
      · 다시 읽은 답에 빠졌다는 것은 바뀌었다는 근거가 아니다: 앞서 확인한 사실은 근거가 유효한 동안 그대로 쓴다.
      · 근거가 든 메시지가 고쳐지거나 지워지거나 스와이프로 바뀌면 그 근거에 기댄 사실만 풀리고, 그 앞의 유효한 사실(없으면 정사)로 돌아간다. 볼 때마다 가린다(모델을 부르지 않는다).
      · 같은 대상에 사실이 여럿이면 더 나중 시점의 것이 앞선다. 시점은 근거가 적힌 메시지, 또는 그 사실을 확정한 읽기의 기준 시점(seen)이다. 응답 배열의 순서는 보지 않는다.
-     · 재분석은 이번에 다시 읽은 범위에서 나온 사실 가운데 새 답이 다시 확인하지 않은 것만 거둔다(off). 범위 밖의 사실과 앞선 이력은 그대로다.
+     · 재분석은 이번에 다시 읽은 글에서 나온 사실 가운데 지금 적용 중인 것을 다시 판단해, 새 답이 다시 확인하지 않은 것만 거둔다(off). 범위 밖의 사실과 이미 바뀐 옛 상태(과거 이력)는 그대로다.
      줄: { k: 'p' 사람 | 'g' 주둔 | 'a' 지역, id, v, mesId, anchor, quote, at, ctx | memo, seen, t, off } */
   const FACT_MAX = 900;
   const factOf = (k, x) => (k === 'p' ? { id: x.name, v: { name: x.name, lord: x.lord, rel: x.rel, where: x.where, state: x.state, why: x.why } }
@@ -2026,21 +2040,57 @@ export function initSamguk(api, D, M, pack, lex) {
     for (const g of d.garrisons || []) take('g', g);
     for (const r of d.places || []) if (r && (r.officer || (r.coop || []).length || (r.support || []).length)) take('a', r);
     const touched = new Set();
+    // 같은 대상(사람, 세력|거점, 지역의 같은 종류 사실)을 같은 근거로 적은 줄은 한 줄이다: 모델이 같은 일을 읽을 때마다 인용의 길이나 낱말을 조금 달리 적어도 줄이 늘지 않는다.
+    // 같은 근거: 줄거리 기억은 겹치는 구절, 대화는 같은 메시지에서 자리가 겹치는 구절(같은 메시지라도 자리가 다른 구절은 다른 일이다)
+    const spanAt = (quote, i) => { const sp = i == null || i < 0 ? null : quoteSpot(quote, chat[i]); return sp ? [sp.pos, sp.pos + qNorm(quote).length] : null; };
+    const lap = (a, b) => !!a && !!b && a[0] < b[1] && b[0] < a[1];
+    const tgOf = (k, id, v) => (k === 'a' ? (v && v.place) || '' : id);
+    const kindOf = (k, v) => (k === 'a' ? (v.officer ? 'o' : '') + ((v.coop || []).length ? 'c' : '') + ((v.support || []).length ? 's' : '') : '');
     for (const it of items) {
-      const q = qNorm(it.quote);
-      let row = facts.find(r => r && r.k === it.k && r.id === it.id && !!r.memo === it.memo && (it.memo || r.anchor === it.anchor) && qNorm(r.quote) === q);
-      if (row) { row.v = it.v; row.t = t; delete row.off; if (!it.memo) { row.mesId = it.at; row.ctx = it.ctx; } }
+      const q = qNorm(it.quote), tg = tgOf(it.k, it.id, it.v), kd = kindOf(it.k, it.v), sp = it.memo ? null : spanAt(it.quote, it.at);
+      const mine = r => !!r && r.k === it.k && !!r.v && tgOf(r.k, r.id, r.v) === tg && kindOf(r.k, r.v) === kd && !!r.memo === it.memo && (it.memo || r.anchor === it.anchor);
+      let row = facts.find(r => mine(r) && r.id === it.id && qNorm(r.quote) === q)
+        || facts.find(r => mine(r) && !touched.has(r) && (quoteSame(r.quote, it.quote) || (!it.memo && lap(spanAt(r.quote, it.at), sp))));
+      if (row) { row.id = it.id; row.v = it.v; row.quote = it.quote; if (it.label) row.at = it.label; row.t = t; delete row.off; if (!it.memo) { row.mesId = it.at; row.ctx = it.ctx; } }
       else { row = { k: it.k, id: it.id, v: it.v, mesId: it.at, anchor: it.anchor, quote: it.quote, at: it.label, t, ...(it.memo ? { memo: true } : { ctx: it.ctx }) }; facts.push(row); }
       if (here) row.seen = [...(Array.isArray(row.seen) ? row.seen : []).filter(x => x && x.anchor !== read), here].slice(-6);
       touched.add(row);
     }
     if (entry.mode === 'redo' && !old && Array.isArray(entry.segs)) {
-      // 재분석: 이번에 모델이 다시 읽은 글에서 나온 사실 가운데 새 답이 다시 확인하지 않은 것만 거둔다(보낸 글에 실리지 않은 사실은 그대로)
+      // 재분석: 이번에 다시 읽은 글에서 나온 사실 가운데 지금 적용 중인 것을 다시 판단한다. 새 답이 다시 확인하지 않았으면 거둔다(off).
+      // 더 나중 사실로 이미 바뀐 옛 상태(과거 이력: 철수하기 전의 주둔, 귀순하기 전의 소속)는 새 답이 같은 구절을 두고 확정하지 못했을 때에만 거둔다.
+      // 보낸 글에 실리지 않은 사실(범위 밖·한도로 빠진 부분·끈 출처)은 그대로다.
+      const applied = new Set(), last = new Map(), told = new Set();
+      for (const x of factLive(md, entry.upto)) {
+        const r = x.r, v = r.v;
+        // 사람은 속성(소속·있는 곳·생사)마다 가장 나중 줄이 적용된다
+        if (r.k !== 'p') last.set(r.k + '|' + r.id, r);
+        else { if (v.lord != null) last.set('pl|' + r.id, r); if (v.where) last.set('pw|' + r.id, r); if (v.state) last.set('ps|' + r.id, r); }
+      }
+      for (const r of last.values()) applied.add(r);
+      for (const r of touched) told.add(r.k + '|' + tgOf(r.k, r.id, r.v));
+      // 새 답이 근거 구절을 대고도 확정하지 못한 판단(sure가 참이 아니다)
+      const doubt = [];
+      const see = (k, x) => {
+        if (!x || x.ok || !x.quote || !x.at) return;
+        const i = x.anchor ? indices.get(x.anchor) : null;
+        if (x.anchor && (i == null || i < 0)) return;
+        const f = factOf(k, x);
+        doubt.push({ k, tg: tgOf(k, f.id, f.v), memo: !x.anchor, i, quote: x.quote });
+      };
+      for (const x of d.people || []) see('p', x);
+      for (const x of d.garrisons || []) see('g', x);
+      for (const x of d.places || []) see('a', x);
       for (const r of facts) {
-        if (!r || r.off || touched.has(r)) continue;
+        if (!r || r.off || touched.has(r) || !r.v) continue;
         const i = indices.get(r.anchor);
         if (i == null || i < 0 || i > entry.upto || !sentHas(entry.segs, r.quote, !!r.memo, r.anchor)) continue;
-        r.off = t;
+        const tg = tgOf(r.k, r.id, r.v);
+        const doubted = doubt.some(f => f.k === r.k && f.tg === tg && f.memo === !!r.memo &&
+          (f.memo ? quoteSame(f.quote, r.quote) : f.i === i && (quoteSame(f.quote, r.quote) || lap(spanAt(f.quote, i), spanAt(r.quote, i)))));
+        // 철수는 ‘그곳에 그 군대가 없다’는 사실이다: 새 답이 그 군대를 아예 적지 않은 것은 철수와 어긋나지 않는다
+        const quiet = r.k === 'g' && r.v.action === 'withdraw' && !told.has(r.k + '|' + tg);
+        if (doubted || (applied.has(r) && !quiet)) r.off = t;
       }
     }
     if (facts.length > FACT_MAX) {
@@ -2061,14 +2111,10 @@ export function initSamguk(api, D, M, pack, lex) {
     }
     if (any) { const c = ctx(); try { (c.saveMetadataDebounced || c.saveMetadata || (() => {})).call(c); } catch {} }
   }
-  /** 그 시점에 유효한 사실 → { people, places, garrisons } (읽기 결과와 같은 모양). 모델은 부르지 않는다 */
-  function factState(point) {
-    const out = { people: [], places: [], garrisons: [] };
-    const md = point && point.metadata, p = point ? point.mesId : -1;
-    if (!md || !md.tm_samguk || p < 0) return out;
-    factSeed(md);
-    const facts = md.tm_samguk.facts;
-    if (!Array.isArray(facts) || !facts.length) return out;
+  /** 그 시점에 유효한 사실의 줄(오래된 것부터: 뒤의 것이 앞의 것을 덮는다) */
+  function factLive(md, p) {
+    const facts = md && md.tm_samguk && md.tm_samguk.facts;
+    if (!Array.isArray(facts) || !facts.length || !(p >= 0)) return [];
     const chat = ctx().chat || [], indices = controlIndices(chat);
     const idx = a => { const i = a ? indices.get(a) : null; return i == null ? -1 : i; };
     const live = [];
@@ -2079,10 +2125,20 @@ export function initSamguk(api, D, M, pack, lex) {
       if (i < 0 || i > p || (i !== r.mesId && !chat[i].send_date)) continue;
       if (!r.memo) { const spot = quoteSpot(r.quote, chat[i]); if (!spot || (r.ctx && spot.ctx !== r.ctx)) continue; }
       const when = Math.max(i, ...(Array.isArray(r.seen) ? r.seen : []).map(x => idx(x && x.anchor)).filter(n => n >= 0 && n <= p));
-      live.push({ r, when, t: Number(r.t) || 0 });
+      live.push({ r, i, when, t: Number(r.t) || 0 });
     }
-    live.sort((a, b) => a.when - b.when || a.t - b.t); // 오래된 것부터: 뒤의 것이 앞의 것을 덮는다
-    const ev = x => ({ quote: x.r.quote, at: x.r.at || (x.r.memo ? '줄거리 기억' : '대화 #' + x.r.mesId), ok: true });
+    return live.sort((a, b) => a.when - b.when || a.t - b.t);
+  }
+  /** 그 시점에 유효한 사실 → { people, places, garrisons } (읽기 결과와 같은 모양). 모델은 부르지 않는다 */
+  function factState(point) {
+    const out = { people: [], places: [], garrisons: [] };
+    const md = point && point.metadata, p = point ? point.mesId : -1;
+    if (!md || !md.tm_samguk || p < 0) return out;
+    factSeed(md);
+    const live = factLive(md, p);
+    if (!live.length) return out;
+    // 출처는 지금 보는 시점을 기준으로 적는다: 읽을 때 ‘가장 최근 답변’이던 글도 그 뒤에 답변이 더 오면 ‘대화 #n’이다
+    const ev = x => ({ quote: x.r.quote, at: x.r.memo ? x.r.at || '줄거리 기억' : (x.i === p ? '가장 최근 답변 #' : '대화 #') + x.i, ok: true });
     const people = new Map(), gar = new Map(), area = new Map();
     for (const x of live) {
       const v = x.r.v;
@@ -2792,7 +2848,7 @@ export function initSamguk(api, D, M, pack, lex) {
       maybe: base ? base.maybe : [], anchor: base ? base.anchor : null, lastPast: base ? base.lastPast : null, next: base ? base.next : null,
       // 자유 서술에는 폐기한 점령·지배 후보가 섞일 수 있어, 채택한 구조화 항목만 개관에 표시한다.
       changes, added, same, unsure, unclear, timeText: d.time,
-      moved: [...lands.filter(x => x.row.src === 'model' && x.changed), ...changes, ...added].filter(x => /최근 답변/.test(x.at)).map(x => x.text),
+      moved: [...lands.filter(x => x.row.src === 'model' && x.changed && !x.row.memo && !!point && x.row.i === point.mesId), ...[...changes, ...added].filter(x => /최근 답변/.test(x.at))].map(x => x.text),
     };
   }
 
@@ -2948,7 +3004,7 @@ export function initSamguk(api, D, M, pack, lex) {
       point = job.input.point;
       phase('ask');
       const detail = () => ({ rows: job.input.rows, text: LOG_SYS + job.prompt + END_NOTE });
-      conn = await api.ensureConn({ title: redo ? '작중 로그 재분석' : '작중 로그 갱신', tier: 'hi', est: { calls: 1, max: 10000 }, detail,
+      conn = await api.ensureConn({ title: redo ? '작중 로그 재분석' : okEntry(logHeld(chatId, point)) ? '작중 로그 갱신' : '작중 로그 읽기', tier: 'hi', est: { calls: 1, max: 10000 }, detail,
         // 보낼 글의 출처를 켜고 끄면 그 선택을 기억하고 보낼 글을 다시 모은다
         onToggle: (id, on) => { pref.dirty = true; if (id === '*') CFG.LOG_LOOSE = !!on; else CFG.LOG_SRC = { ...(CFG.LOG_SRC || {}), [id]: !!on }; job = make(); return detail(); } });
       // 출처 선택은 요청을 승인했을 때에만 기억한다(취소하면 고르기 전으로 돌린다)
