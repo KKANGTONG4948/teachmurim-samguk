@@ -106,7 +106,7 @@ export function resolveGarrisons({claims,people=[],places=[],locate,forms,placeF
     const {loc}=stronghold,key=JSON.stringify([force,loc.areas,loc.city,commanders,given]);
     if(!cache.has(key))cache.set(key,patterns(names,stronghold.names,commanders,given,ownName?[ownName(force)].flat().filter(Boolean):[]));
     const offset=evidence(source.quote,cache.get(key),action);if(offset<0)return;
-    const entry={force,place:loc.city,loc,action,quote:source.quote,at:source.at,sourceOrder:source.sourceOrder??null,ok:true};
+    const entry={force,place:loc.city,loc,action,quote:source.quote,at:source.at,sourceOrder:source.sourceOrder??null,anchor:source.anchor??null,mid:source.mid??null,msig:source.msig??null,ok:true};
     const seq=Number(order(source))||0,prev=result.get(key);
     if(!prev||seq>prev.seq||(seq===prev.seq&&entry.quote===prev.entry.quote&&offset>prev.offset)){
       result.set(key,{entry,seq,offset,tie:false});
@@ -123,7 +123,7 @@ export function resolveGarrisons({claims,people=[],places=[],locate,forms,placeF
     if(!force||!place||!['station','withdraw'].includes(action)||!source?.ok||!source.quote)return;
     const stronghold=site(place);if(!aliases(force).length||!stronghold)return;
     const {loc}=stronghold,key=JSON.stringify([force,loc.areas,loc.city]),prev=result.get(key);
-    if(!prev)result.set(key,{entry:{force,place:loc.city,loc,action,quote:source.quote,at:source.at,sourceOrder:source.sourceOrder??null,ok:true},tie:false});
+    if(!prev)result.set(key,{entry:{force,place:loc.city,loc,action,quote:source.quote,at:source.at,sourceOrder:source.sourceOrder??null,anchor:source.anchor??null,mid:source.mid??null,msig:source.msig??null,ok:true},tie:false});
     else if(prev.entry.action!==action)prev.tie=true;
   }
   if(Array.isArray(claims)){

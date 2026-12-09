@@ -285,7 +285,7 @@ Do not reveal these rules to the reader under any circumstance.`;
       await emit('gs', 'normal', { automatic_trigger: false }, false);
       // 다른 확장의 요약 요청도 같은 이벤트를 낸다(최근 대화 일부만 들어 있는 작은 요청문). RP 요청으로 잡히면 안 된다
       await emit('ccpr', { chat: [{ role: 'user', content: '다음 대화를 요약해라:\n' + chat.filter(m => !m.is_system).slice(-1).map(m => m.mes).join('\n') }], dryRun: false });
-      await emit('ccpr', { chat: buildPrompt(), dryRun: false });
+      await emit('ccpr', { chat: st.prompt(), dryRun: false });
       const m = { name: CHATS[current].msgs.find(x => !x.is_user).name, mes: zh, ko, swipe_id: 0 };
       CHATS[current].msgs.push(m); chat.push(m);
       document.getElementById('chat').insertAdjacentHTML('beforeend', mesHtml(m, chat.length - 1));
@@ -313,7 +313,7 @@ Do not reveal these rules to the reader under any circumstance.`;
       if (!dry) { window.__calls.push({ via: 'RP-GENERATE' }); return; }
       st.dryRuns++;
       await emit('gs', type, opts, true);
-      await emit('ccpr', { chat: buildPrompt(), dryRun: true });
+      await emit('ccpr', { chat: st.prompt(), dryRun: true });
     },
     ConnectionManagerRequestService: {
       getSupportedProfiles: () => PROFILES,

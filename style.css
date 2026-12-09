@@ -161,6 +161,12 @@ body.wx-off .wx-mes-btn{display:none}
 .wx-search-row .text_pole{flex:1;min-width:0}
 .wx-btns{display:flex;gap:8px;flex-wrap:wrap}
 .wx-btns .wx-btn{flex:1}
+.wx-plab{display:flex;align-items:baseline;gap:8px;margin:0 0 6px}
+.wx-plab small{font-size:.8rem;opacity:.7}
+.wx-prow{display:flex;align-items:center;gap:10px;margin-top:8px}
+.wx-prow .wx-btn.wx-test{flex:0 0 calc(50% - 5px);width:auto}
+.wx-prow .wx-msg{flex:1;min-width:0;margin:0}
+.wx-prow + .wx-plab{margin-top:16px}
 .wx-btn{display:inline-flex;align-items:center;justify-content:center;gap:6px;width:100%;margin:0;padding:10px 12px;border-radius:12px;border:1px solid var(--wx-line);background:var(--wx-soft);color:inherit;font-size:.9rem;font-weight:600;cursor:pointer;transition:filter .15s,background .15s}
 .wx-btn:hover{background:rgba(128,128,128,.16)}
 .wx-btn:disabled{opacity:.5;cursor:wait}
@@ -590,13 +596,27 @@ body.wx-theme-light #wx-sheet .wx-via{color:#7a7168}
 #tm-ask,#tm-ask *{box-sizing:border-box;text-shadow:none}
 @media (min-width:640px){#tm-ask{align-items:center}}
 #tm-ask .tm-askbox{width:min(100%,440px);max-height:88vh;overflow:auto;padding:18px 18px 14px;border:1px solid #3a3f4b;border-top:3px solid #b5473a;border-radius:16px;background:#1b1e25;color:#ececec;box-shadow:0 18px 50px rgba(0,0,0,.5)}
-#tm-ask .tm-askt{display:block;font-size:.84em;font-weight:800;letter-spacing:.3px;color:#d9a441}
+#tm-ask .tm-askj{display:block;margin-bottom:4px;font-size:.8em;font-weight:800;letter-spacing:.3px;color:#d9a441}
+#tm-ask .tm-askt{display:block;font-size:1.12em;font-weight:800}
 #tm-ask p{margin:8px 0 0}
 #tm-ask .tm-askh{font-size:1.06em;font-weight:800}
-#tm-ask .tm-askq{font-size:1.04em;font-weight:700}
+#tm-ask .tm-askq{margin-top:12px;font-weight:700}
 #tm-ask .tm-askd{font-size:.88em;color:#aab0ba}
-#tm-ask .tm-askn{font-size:.9em;font-weight:700;color:#f0cf96}
-body.wx-theme-light #tm-ask .tm-askn{color:#8a4a12}
+#tm-ask dl.tm-askn{margin:12px 0 0;padding:9px 12px;border:1px solid #3a3f4b;border-radius:12px}
+#tm-ask dl.tm-askn div{display:flex;justify-content:space-between;gap:12px;padding:2px 0}
+#tm-ask dl.tm-askn dt{margin:0;font-weight:400;color:#aab0ba}
+#tm-ask dl.tm-askn dd{margin:0;font-weight:800;font-variant-numeric:tabular-nums}
+#tm-ask .tm-askc{display:block;margin-top:8px;font-size:.8em;color:#8b919c;word-break:break-word}
+#tm-ask .tm-asks{margin-top:8px;font-size:.84em;color:#aab0ba}
+#tm-ask .tm-asks[hidden]{display:none}
+#tm-ask .tm-asks summary{cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+#tm-ask .tm-asksr{display:flex;align-items:center;gap:8px;margin:6px 0 0;font-weight:400;cursor:default}
+#tm-ask label.tm-asksr{cursor:pointer}
+#tm-ask .tm-asksr span{flex:1;min-width:0;word-break:break-all}
+#tm-ask .tm-asksr small{flex:none;color:#8b919c}
+#tm-ask .tm-asksr input{flex:none;width:17px;height:17px;margin:0;accent-color:#d9a441}
+body.wx-theme-light #tm-ask dl.tm-askn{border-color:#d9d2c4}
+body.wx-theme-light #tm-ask dl.tm-askn dt,body.wx-theme-light #tm-ask .tm-asks,body.wx-theme-light #tm-ask .tm-askc,body.wx-theme-light #tm-ask .tm-asksr small{color:#655c53}
 #tm-ask .tm-askw{padding:8px 10px;border-radius:10px;background:rgba(230,162,60,.14);color:#f0cf96;font-size:.9em}
 #tm-ask .tm-askl{margin-top:12px;display:flex;flex-direction:column;gap:7px}
 #tm-ask .tm-askl[hidden]{display:none}
@@ -613,7 +633,7 @@ body.wx-theme-light #tm-ask .tm-askb{background:#fbf8f2}
 #tm-ask .tm-askb .tm-askgo{flex:1.4;border-color:#b5473a;background:linear-gradient(135deg,#b5473a,#8f3327);color:#fff}
 #tm-ask .tm-askb .tm-askgo:disabled{opacity:.45;cursor:not-allowed}
 body.wx-theme-light #tm-ask .tm-askbox{background:#fbf8f2;color:#2b2622;border-color:#d9d2c4;border-top-color:#b5473a}
-body.wx-theme-light #tm-ask .tm-askt{color:#855a0c}
+body.wx-theme-light #tm-ask .tm-askj{color:#855a0c}
 body.wx-theme-light #tm-ask .tm-askd,body.wx-theme-light #tm-ask .tm-asko small,body.wx-theme-light #tm-ask .tm-askchg{color:#655c53}
 body.wx-theme-light #tm-ask .tm-askk{color:#4a433c}
 body.wx-theme-light #tm-ask .tm-asko{border-color:#d9d2c4}
@@ -672,3 +692,6 @@ body.wx-theme-light #tm-panel .tm-redo{color:#6d645b}
 body.wx-theme-light #tm-panel .tm-redo .tm-link,body.wx-theme-light #tm-panel .tm-exp b{color:#8a5a10}
 body.wx-theme-light #tm-panel .tm-planchip.on{border-color:#b98a1e;background:rgba(180,130,30,.13)}
 body.wx-theme-light #tm-panel .tm-px:hover{background:rgba(0,0,0,.06)}
+.tm-hint{display:block;margin-top:6px;font-size:.8em;opacity:.72}
+#tm-ask .tm-asksr{flex-wrap:wrap}
+#tm-ask .tm-asksr small{max-width:100%}

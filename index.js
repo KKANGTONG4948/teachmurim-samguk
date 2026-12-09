@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.11-rc.9';
+  const VERSION = '1.8.1-sam.11-rc.10';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -74,7 +74,9 @@
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
   const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, SELECT_ALL: false, PROFILE: '',
     // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 작중 형세도가 읽을 글자 수, 프로필 없이 본 모델 사용 허용
-    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 24000, MAIN_OK: false, MAX_TOKENS: 0, THINK: 'light', LOG_V: 2 }, savedCfg);
+    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_CHARS: 24000, MAIN_OK: false, MAX_TOKENS: 0, THINK: 'light', LOG_V: 2,
+    // 정밀 프로필 칸(HI_SET: 직접 고른 적이 있는가), 작중 로그에 실을 주입 글의 출처별 선택(LOG_SRC)과 출처 없는 글 싣기(LOG_LOOSE)
+    PROFILE_HI: '', HI_SET: false, LOG_SRC: {}, LOG_LOOSE: false }, savedCfg);
   // 작중 형세도가 요약 주입 내용까지 읽도록 기본 분량을 늘렸다(예전 기본값 그대로 쓰던 경우만 한 번 올린다)
   if (savedCfg.LOG_V !== 2) { if (Number(savedCfg.LOG_CHARS) === 14000) CFG.LOG_CHARS = 24000; CFG.LOG_V = 2; }
   if (CFG.THINK !== 'profile') CFG.THINK = 'light';
@@ -543,7 +545,7 @@
   const reexplain = async k => {
     const around = contextFor(k);
     if (!around) { try { toastr.info('문맥을 찾지 못했어요. 본문에서 그 말을 골라 다시 눌러 주세요.'); } catch {} return; }
-    const conn = await ensureConn({ title: '이 문맥으로 다시 풀이', what: `‘${k}’와 앞뒤 글(최대 1,200자)을 보내 이 자리의 뜻을 다시 풉니다. 요청은 한 번이에요.` });
+    const conn = await ensureConn({ title: '이 문맥으로 다시 풀이', what: '낱말과 앞뒤 글을 보냅니다.' });
     if (!conn.ok) { cancelNote(); return; }
     const old = ALL[k];
     showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">이 문맥으로 다시 풀이</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문장을 읽는 중…</div>`, 'lookup');
@@ -675,9 +677,7 @@
   // 프로필에 저장된 실제 모델 ID (프로필 이름과 다를 수 있어 함께 보여 준다)
   const profileModel = id => { const p = profiles().find(x => x.id === id); return p ? String(p.model || '').trim() : ''; };
   // 정밀 프로필(책략 분석·작중 형세도용). 따로 정한 적이 없으면 기본 프로필을 그대로 쓴다
-  // 업데이트한 사용자는 지금 쓰던 프로필을 정밀 칸의 처음 값으로 받는다. 그 뒤로는 두 칸을 따로 정한다
-  if (CFG.PROFILE_HI === undefined || CFG.PROFILE_HI === null) { CFG.PROFILE_HI = CFG.PROFILE || ''; saveCfg(); }
-  const hiProfile = () => CFG.PROFILE_HI || '';
+  const hiProfile = () => (CFG.HI_SET ? CFG.PROFILE_HI || '' : CFG.PROFILE_HI || CFG.PROFILE || '');
   const connLabel = (id = CFG.PROFILE) => (id
     ? `연결 프로필 ‘${profileName(id) || '찾을 수 없음'}’${profileModel(id) ? ` (모델 ${profileModel(id)})` : ''}`
     : `본 RP 모델${mainModelName() ? ` (${mainModelName()})` : ''}`);
@@ -896,20 +896,30 @@
     after.after(row);
   };
 
-  // ── 모델을 부르기 전 확인: 실제로 어느 연결로 나가는지 보여 주고, 정해지지 않았으면 그 자리에서 고르게 한다 ──
-  // opts: { title, headline, question(name) → 묻는 말, what(무엇을 보내는지), go(버튼 글자), always(연결이 정해져 있어도 한 번 묻기) }
+  // ── 모델을 부르기 전 ──
+  // 기본 프로필 작업(쉬운 풀이·추가 해설·사전 풀이·용어 찾기·기본 테스트)은 보낼 연결이 정해져 있으면 묻지 않고 바로 보낸다.
+  // 정밀 프로필 작업(tier 'hi': 책략 분석·작중 로그·정밀 테스트)은 보내기 직전에 한 번 확인을 받는다. 취소하면 아무것도 보내지 않는다.
+  // 같은 연결·같은 모델이어도 어느 프로필의 작업인지(tier)로 가른다.
+  // 어느 쪽이든 연결이 정해지지 않았거나 저장한 프로필이 없어졌으면 그 자리에서 고르게 한다(본 RP 모델로 몰래 넘기지 않는다).
+  // opts: { tier, fixed(보낼 연결이 이미 정해진 요청: 설정의 테스트), title(작업 이름), what(기본 작업에서 연결을 고를 때의 한 줄),
+  //         est: { calls, text(보낼 글 전체), max(최대 출력 토큰) }, detail() → { rows: [{ id, label, note, on, toggle }], text }, onToggle(id, on) → detail }
   // → { ok, profile } (profile ''는 본 RP 모델)
+  /** 입력 토큰 어림값(모델마다 세는 법이 달라 어림만 한다. 글을 어디에도 보내지 않고 글자 수로 센다) */
+  const estTokens = text => {
+    const t = String(text || '');
+    const han = (t.match(/[\u3400-\u9fff\uf900-\ufaff]/g) || []).length, kor = (t.match(/[\uac00-\ud7a3]/g) || []).length;
+    const n = Math.ceil(han * 1.2 + kor * 1.3 + (t.length - han - kor) / 3.5);
+    return n < 1000 ? Math.max(10, Math.round(n / 10) * 10) : Math.round(n / 100) * 100;
+  };
   let askOpen = null;
   function ensureConn(opts = {}) {
     const list = profiles();
-    // tier 'hi': 정밀 프로필을 쓰는 요청(책략 분석·작중 형세도)
     const hi = opts.tier === 'hi', want = hi ? hiProfile() : CFG.PROFILE;
     const saved = want && list.some(p => p.id === want) ? want : '';
     const missing = !!want && !saved;
-    // fixed: 설정 화면의 연결·테스트처럼 보낼 연결이 이미 정해진 요청 (고르는 칸 없이 확인만 받는다)
     const fixed = opts.fixed !== undefined;
     const needPick = !fixed && (missing || (!saved && !CFG.MAIN_OK));
-    // 모델을 부르는 요청은 연결이 정해져 있어도 매번 여기서 확인을 받는다. 확인 전에는 아무것도 보내지 않는다
+    if (!hi && !needPick) return Promise.resolve({ ok: true, profile: fixed ? opts.fixed : saved });
     if (askOpen) askOpen({ ok: false });
     return new Promise(resolve => {
       const box = document.createElement('div');
@@ -918,26 +928,37 @@
       box.setAttribute('aria-modal', 'true');
       const options = [{ id: '', name: connLabel('') }, ...list.map(p => ({ id: p.id, name: connLabel(p.id) }))];
       let pick = fixed ? opts.fixed : needPick ? (options.length === 1 ? '' : null) : saved;
-      const ask0 = name => (opts.question ? opts.question(name) : `${name}(으)로 요청할까요?`);
+      let detail = typeof opts.detail === 'function' ? opts.detail() : null;
       box.innerHTML = '<div class="tm-askbox">' +
-        `<b class="tm-askt">${H(opts.title || '모델 요청')}</b>` +
-        (opts.headline ? `<p class="tm-askh">${H(opts.headline)}</p>` : '') +
-        (missing && !fixed ? '<p class="tm-askw">저장해 둔 분석용 프로필을 찾을 수 없습니다. 다른 모델로 몰래 넘기지 않으니 아래에서 다시 골라 주세요.</p>' : '') +
-        '<p class="tm-askq"></p>' +
-        (opts.what ? `<p class="tm-askd">${H(opts.what)}</p>` : '') +
-        '<p class="tm-askn">누르면 모델을 1회 호출합니다. 취소하면 아무것도 보내지 않아요.</p>' +
+        (hi && opts.title ? `<small class="tm-askj">${H(opts.title)}</small>` : '') +
+        `<b class="tm-askt">${H(hi ? '정밀 프로필로 요청할까요?' : opts.title || '모델 요청')}</b>` +
+        (missing && !fixed ? '<p class="tm-askw">저장한 프로필을 찾을 수 없어요. 다시 골라 주세요.</p>' : '') +
+        (hi ? '<dl class="tm-askn"></dl>' : opts.what ? `<p class="tm-askd">${H(opts.what)}</p>` : '') +
+        '<small class="tm-askc"></small>' +
+        '<details class="tm-asks" hidden><summary>보낼 글</summary><div></div></details>' +
         `<div class="tm-askl"${needPick ? '' : ' hidden'}>` + options.map((o, i) =>
-          `<label class="tm-asko"><input type="radio" name="tm_ask_conn" value="${i}"${pick === o.id ? ' checked' : ''}><span>${H(o.name)}${o.id ? '' : '<small>지금 채팅에 쓰는 모델 그대로 — 비용이 클 수 있어요</small>'}</span></label>`).join('') +
+          `<label class="tm-asko"><input type="radio" name="tm_ask_conn" value="${i}"${pick === o.id ? ' checked' : ''}><span>${H(o.name)}${o.id ? '' : '<small>지금 채팅에 쓰는 모델 — 비용이 클 수 있어요</small>'}</span></label>`).join('') +
         '<label class="tm-askk"><input type="checkbox" class="tm-askkeep"><span></span></label></div>' +
-        (needPick || fixed ? '' : '<button type="button" class="tm-askchg">다른 연결로 보내기</button>') +
-        `<div class="tm-askb"><button type="button" class="tm-askno">취소</button><button type="button" class="tm-askgo">${H(opts.go || '요청')}</button></div></div>`;
-      const qEl = box.querySelector('.tm-askq'), go = box.querySelector('.tm-askgo'), keep = box.querySelector('.tm-askkeep');
-      const listEl = box.querySelector('.tm-askl');
+        (hi ? '<p class="tm-askq">진행하시겠습니까?</p>' : '') +
+        '<div class="tm-askb"><button type="button" class="tm-askno">취소</button><button type="button" class="tm-askgo">요청</button></div></div>';
+      const go = box.querySelector('.tm-askgo'), keep = box.querySelector('.tm-askkeep');
+      const listEl = box.querySelector('.tm-askl'), numEl = box.querySelector('.tm-askn'), connEl = box.querySelector('.tm-askc'), srcEl = box.querySelector('.tm-asks');
       const paint = () => {
         const o = options.find(x => x.id === pick);
-        qEl.textContent = o ? ask0(o.name) : '어느 연결로 보낼지 골라 주세요.';
         go.disabled = !o;
-        keep.nextElementSibling.textContent = pick ? `앞으로 이 프로필을 ${hi ? '정밀' : '기본'} 프로필로 저장` : '앞으로 본 RP 모델을 쓰는 것으로 저장';
+        connEl.textContent = o ? o.name : '어느 연결로 보낼지 골라 주세요.';
+        keep.nextElementSibling.textContent = pick ? `${hi ? '정밀' : '기본'} 프로필로 저장` : '앞으로 본 RP 모델 사용';
+        if (numEl) {
+          const e = opts.est || {}, text = detail && detail.text != null ? detail.text : e.text;
+          const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+          numEl.innerHTML = row('호출 횟수', `${e.calls || 1}회`) + (text != null ? row('예상 입력 토큰', `${estTokens(text).toLocaleString()}개`) : '') + (e.max ? row('최대 출력 토큰', `${tokenCap(e.max).toLocaleString()}개`) : '');
+        }
+        if (detail && Array.isArray(detail.rows) && detail.rows.length) {
+          srcEl.hidden = false;
+          srcEl.lastElementChild.innerHTML = detail.rows.map(r => (r.toggle
+            ? `<label class="tm-asksr"><input type="checkbox" data-src="${H(r.id)}"${r.on ? ' checked' : ''}><span>${H(r.label)}</span><small>${H(r.note || '')}</small></label>`
+            : `<div class="tm-asksr"><span>${H(r.label)}</span><small>${H(r.note || '')}</small></div>`)).join('');
+        }
       };
       const done = res => {
         if (askOpen !== done) return;
@@ -947,18 +968,22 @@
         resolve(res);
       };
       const onKey = e => { if (e.key === 'Escape') { e.stopPropagation(); done({ ok: false }); } };
+      // 실리태번은 열린 서랍(확장 설정) 밖을 누르면 서랍을 접는다. 이 창을 눌러도 설정 화면이 접히지 않게 누름 이벤트를 여기서 멈춘다
+      let pressIn = false;
+      for (const type of ['mousedown', 'touchstart', 'pointerdown']) box.addEventListener(type, e => { e.stopPropagation(); pressIn = e.target !== box; }, { passive: true });
       box.addEventListener('change', e => {
         if (e.target.name === 'tm_ask_conn') { pick = options[Number(e.target.value)].id; paint(); }
+        else if (e.target.dataset.src && typeof opts.onToggle === 'function') { detail = opts.onToggle(e.target.dataset.src, e.target.checked) || detail; paint(); }
       });
       box.addEventListener('click', e => {
         e.stopPropagation();
+        // (창 안에서 글자를 끌다가 바깥에서 놓은 것은 취소로 보지 않는다)
+        if (e.target === box && pressIn) { pressIn = false; return; }
         if (e.target === box || e.target.closest('.tm-askno')) { done({ ok: false }); return; }
-        if (e.target.closest('.tm-askchg')) { listEl.hidden = false; e.target.closest('.tm-askchg').remove(); return; }
         if (e.target.closest('.tm-askgo') && pick != null) {
           if (!listEl.hidden && keep.checked) {
-            if (hi) { CFG.PROFILE_HI = pick || ''; CFG.HI_SET = true; }
-            // 정밀 칸을 아직 정한 적이 없고 비어 있으면, 설정의 ‘연결’ 단추와 똑같이 기본 프로필로 함께 채운다
-            else { CFG.PROFILE = pick || ''; if (pick && !CFG.HI_SET && !CFG.PROFILE_HI) CFG.PROFILE_HI = pick; }
+            // 고른 칸만 저장한다(기본을 골라도 정밀 칸은 건드리지 않는다)
+            if (hi) { CFG.PROFILE_HI = pick || ''; CFG.HI_SET = true; } else CFG.PROFILE = pick || '';
             if (!pick) CFG.MAIN_OK = true;
             saveCfg(); onMaxTokens(); onProfileSaved();
           }
@@ -986,7 +1011,7 @@
       (go.disabled ? box.querySelector('input[type=radio]') : go)?.focus();
     });
   }
-  const cancelNote = () => { try { toastr.info('취소했어요. 모델을 부르지 않았습니다.'); } catch {} };
+  const cancelNote = () => { try { toastr.info('취소했어요.'); } catch {} };
   const askJson = async (prompt, open, close, options) => {
     const reply = await ask(SYS, prompt, options);
     if (typeof reply !== 'string' || !reply.trim()) throw new Error('빈 응답');
@@ -1200,8 +1225,8 @@
       const text = copy.textContent;
       const at = text.indexOf(k);
       const around = at < 0 ? text.slice(-1200) : text.slice(Math.max(0, at - 550), at + k.length + 550);
-      const conn = await ensureConn({ title: '직접 검색', what: `‘${k}’와 이 메시지의 앞뒤 글(최대 1,200자)을 보내 뜻을 풉니다. 요청은 한 번이에요.` });
-      if (!conn.ok) { result.textContent = '취소했어요. 모델을 부르지 않았습니다.'; return; }
+      const conn = await ensureConn({ title: '직접 검색', what: '낱말과 앞뒤 글을 보냅니다.' });
+      if (!conn.ok) { result.textContent = '취소했어요.'; return; }
       submit.disabled = true;
       result.textContent = k + ' 해석 중… (' + connLabel(conn.profile) + ')';
       try {
@@ -1417,7 +1442,7 @@
   async function explainSentence(raw, context, mes = null) {
     const text = String(raw || '').trim();
     const para = text.length > 120;
-    const conn = await ensureConn({ title: para ? '문단 풀이' : '문장 풀이', what: '고른 글만 보내 쉬운 한국어로 다시 씁니다. 요청은 한 번이에요.' });
+    const conn = await ensureConn({ title: para ? '문단 풀이' : '문장 풀이', what: '고른 글만 보냅니다.' });
     if (!conn.ok) { cancelNote(); return; }
     termContext = String(context || ''); termMessage = null;
     showSheet(`<div class="wx-head"><span class="wx-term">${para ? '문단 풀이' : '문장 풀이'}</span></div>` +
@@ -1628,7 +1653,7 @@
     if (!pick) return;
     const core = coreTerm(pick.text);
     let k = core.k;
-    const conn = await ensureConn({ title: '낱말 뜻 찾기', what: `‘${k}’와 앞뒤 글(최대 1,300자)을 보내 뜻을 풉니다. 요청은 한 번이에요.` });
+    const conn = await ensureConn({ title: '낱말 뜻 찾기', what: '낱말과 앞뒤 글을 보냅니다.' });
     if (!conn.ok) { cancelNote(); return; }
     showSheet(`<div class="wx-head"><span class="wx-term">${H(k)}</span><span class="wx-sub">사전에 없는 말</span></div><div class="wx-lookup-result" role="status">모델이 앞뒤 문맥을 읽고 풀이하는 중… (${H(connLabel(conn.profile))})</div>`, 'lookup');
     sheet.style.setProperty('--wx-cat', '#b5473a');
@@ -1685,21 +1710,13 @@
     // 어느 연결로 보낼지 정해져 있지 않으면: 직접 누른 분석은 먼저 묻고, 자동 분석은 부르지 않고 건너뛴다
     let conn = { ok: true, profile: CFG.PROFILE };
     if (manual) {
-      conn = await ensureConn({ title: '새 용어 찾기', what: '이 메시지의 글(최대 3,000자)을 보내 사전에 없는 용어를 찾습니다. 요청은 한 번이에요.' });
-      if (!conn.ok) return '취소했어요. 모델을 부르지 않았습니다.';
+      conn = await ensureConn({ title: '새 용어 찾기', what: '이 메시지의 글을 보냅니다.' });
+      if (!conn.ok) return '취소했어요.';
       if (busy) return '다른 메시지를 분석 중입니다. 잠시 후 다시 눌러 주세요.';
       if (ctx().chat[id] !== msg) return '메시지가 바뀌어 분석하지 않았습니다.';
     } else if (!(CFG.PROFILE ? profiles().some(p => p.id === CFG.PROFILE) : CFG.MAIN_OK)) {
-      if (!scanWarned) { scanWarned = true; notify('info', '새 용어 자동 분석을 건너뛰었어요. 분석에 쓸 연결이 정해지지 않았습니다 (설정 › 모델에서 프로필을 고르거나 ‘프로필 없이 본 모델 사용 허용’을 켜 주세요).'); }
+      if (!scanWarned) { scanWarned = true; notify('info', '새 용어 자동 분석을 건너뛰었어요. 설정 › 모델에서 기본 프로필을 골라 주세요.'); }
       return '';
-    } else {
-      // 자동 분석도 실제로 보내기 전에 확인을 받는다. 취소하면 아무것도 보내지 않는다
-      // 다른 확인창이 떠 있으면(독자가 고르는 중) 그 창을 닫지 않고 이번 자동 분석은 건너뛴다
-      if (askOpen) return '';
-      conn = await ensureConn({ title: '새 용어 자동 분석', what: `새로 온 메시지 #${id}의 글(최대 3,000자)을 보내 사전에 없는 용어를 찾습니다. 요청은 한 번이에요. 매번 묻는 것이 번거로우면 설정 › 모델에서 ‘새 용어 자동 분석’을 꺼 주세요.` });
-      if (!conn.ok) return '';
-      if (busy) { queuedId = id; return ''; }
-      if (ctx().chat[id] !== msg) return '';
     }
     busy = true;
     let status = '';
@@ -1742,7 +1759,7 @@
     </div>
     <div class="inline-drawer-content"><div class="wx-set">
       <div class="wx-hero">
-        <div><b>무협 용어 사전 켜기</b><small>채팅 속 용어 색칠 · 팝업/각주 · 俠 용어 찾기</small></div>
+        <div><b>무협 용어 사전 켜기</b><small>용어 색칠 · 뜻 팝업 · 俠 용어 찾기</small></div>
         <label class="wx-sw wx-sw-lg"><input type="checkbox" id="wx_on" aria-label="무협 용어 사전 켜기"><i></i></label>
       </div>
       <div class="wx-tabs" role="tablist">
@@ -1772,11 +1789,11 @@
           <button type="button" data-t="dark"><i class="fa-solid fa-moon"></i> 다크</button>
         </div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>글자를 골라서 뜻 보기·문장 풀이</b><small>채팅 로그와 이 확장의 창(풀이 창·형세도)에서 글자를 고르면 ‘俠 뜻 보기 · 문장 풀이’ 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
-          <div class="wx-row"><div><b>채팅 밖에서도 버튼 띄우기</b><small>요약 창·입력칸·다른 확장 창에서 고른 글자에도 버튼을 띄워요 (원작 방식). 켜도 이 확장의 설정 화면·뜻 쪽지와, 다른 확장이 따로 띄운 프레임 안에서는 뜨지 않아요. 끄면 로그와 이 확장의 풀이 창·형세도에서만 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_selectall"><i></i></label></div>
-          <div class="wx-row"><div><b>앞에 나온 용어는 옅게</b><small>앞에 이미 나온 용어는 옅은 점선으로만 (누르면 뜻이 뜸, 각주 생략)</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
-          <div class="wx-row wx-sub-row" id="wx_oncewin_row"><div><b>살펴볼 범위</b><small>이보다 오래전에 나왔으면 다시 진하게</small></div><select class="text_pole wx-mini" id="wx_oncewin"><option value="0">채팅 전체</option><option value="20">최근 20개</option><option value="10">최근 10개</option><option value="5">최근 5개</option></select></div>
-          <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비·강남처럼 평소 쓰는 말과 겹치는 용어. 회색 점선으로만 표시</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
+          <div class="wx-row"><div><b>글자를 골라서 뜻 보기·문장 풀이</b><small>글자를 고르면 버튼이 떠요</small></div><label class="wx-sw"><input type="checkbox" id="wx_select"><i></i></label></div>
+          <div class="wx-row"><div><b>채팅 밖에서도 버튼 띄우기</b><small>요약 창·입력칸에서도</small></div><label class="wx-sw"><input type="checkbox" id="wx_selectall"><i></i></label></div>
+          <div class="wx-row"><div><b>앞에 나온 용어는 옅게</b><small>이미 나온 용어는 점선만</small></div><label class="wx-sw"><input type="checkbox" id="wx_once"><i></i></label></div>
+          <div class="wx-row wx-sub-row" id="wx_oncewin_row"><div><b>살펴볼 범위</b><small>더 오래전이면 다시 진하게</small></div><select class="text_pole wx-mini" id="wx_oncewin"><option value="0">채팅 전체</option><option value="20">최근 20개</option><option value="10">최근 10개</option><option value="5">최근 5개</option></select></div>
+          <div class="wx-row"><div><b>일상어와 겹치는 말도 표시</b><small>소주·장비처럼 겹치는 말</small></div><label class="wx-sw"><input type="checkbox" id="wx_common"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 메시지 <b>⋯</b> 메뉴의 <b class="wx-hanzi">俠</b> 버튼으로 그 메시지의 용어를 모아 보고 직접 검색할 수 있어요.</p>
       </section>
@@ -1786,7 +1803,7 @@
         <div class="wx-card">
           <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#e5675c"></span><div><b>무협</b><small id="wx_d1"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_wuxia"><i></i></label></div>
           <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#d4a017"></span><div><b>삼국지</b><small id="wx_d2"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_sam"><i></i></label></div>
-          <div class="wx-row wx-sub-row"><div><b>📜 삼국지 연표</b><small>俠 창 연표 탭, 팝업에 사건 연도 표시 (정사 기준 참고용)</small></div><label class="wx-sw"><input type="checkbox" id="wx_tl"><i></i></label></div>
+          <div class="wx-row wx-sub-row"><div><b>📜 삼국지 연표</b><small>연표 탭 · 팝업에 사건 연도</small></div><label class="wx-sw"><input type="checkbox" id="wx_tl"><i></i></label></div>
           <div class="wx-row"><div class="wx-dict"><span class="wx-ddot" style="--wx-cat:#a875d4"></span><div><b>선협</b><small id="wx_d3"></small></div></div><label class="wx-sw"><input type="checkbox" id="wx_xian"><i></i></label></div>
         </div>
         <div class="wx-lab">사전 찾아보기 <span class="wx-count" id="wx_dtotal"></span></div>
@@ -1826,55 +1843,46 @@
       <section class="wx-pane" id="wx_tab_sam" data-pane="sam">
         <div class="wx-lab">삼국지 독해</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>대사마다 작은 각주 [1] [2]</b><small>번호를 누르면 그 대사의 풀이 창이 열려요. 번호를 붙이는 것만으로는 모델을 부르지 않아요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_utter"><i></i></label></div>
-          <div class="wx-row"><div><b>추가 해설이 더 읽을 앞 메시지</b><small>기본 0개 = 그 대사가 들어 있는 메시지 하나의 원문 전체</small></div><input type="number" class="text_pole wx-num" id="wx_prev" min="0" max="10" inputmode="numeric"></div>
-          <div class="wx-row"><div><b>추가 해설이 더 읽을 뒤 메시지</b><small>많이 읽힐수록 요청 한 번의 비용이 늘어요</small></div><input type="number" class="text_pole wx-num" id="wx_next" min="0" max="10" inputmode="numeric"></div>
+          <div class="wx-row"><div><b>대사마다 작은 각주 [1] [2]</b><small>누르면 풀이 창 (모델 호출 없음)</small></div><label class="wx-sw"><input type="checkbox" id="wx_utter"><i></i></label></div>
+          <div class="wx-row"><div><b>추가 해설이 더 읽을 앞 메시지</b><small>0 = 그 메시지 하나</small></div><input type="number" class="text_pole wx-num" id="wx_prev" min="0" max="10" inputmode="numeric"></div>
+          <div class="wx-row"><div><b>추가 해설이 더 읽을 뒤 메시지</b><small>많을수록 비용 증가</small></div><input type="number" class="text_pole wx-num" id="wx_next" min="0" max="10" inputmode="numeric"></div>
         </div>
         <div class="wx-lab">형세도</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>작중 형세도가 읽을 분량</b><small>지금 RP 모델이 받는 맥락 가운데 최근 대화와, 요약 확장이 넣은 줄거리 기억에서 삼국지 인물·지명이 나오는 대목을 골라 읽어요. 규칙·설정 글은 보내지 않습니다.</small></div><select class="text_pole" id="wx_logchars" style="width:auto"><option value="8000">약 8천 자</option><option value="14000">약 1만4천 자</option><option value="24000">약 2만4천 자</option><option value="40000">약 4만 자</option><option value="60000">약 6만 자</option></select></div>
-          <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>꺼 두면, 분석용 프로필을 고르지 않은 상태에서 쉬운 풀이·추가 해설·작중 형세도를 부를 때마다 먼저 물어봐요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
+          <div class="wx-row"><div><b>작중 로그가 읽을 글 한도</b><small>대화 + 줄거리 기억 (지시문 별도)</small></div><select class="text_pole" id="wx_logchars" style="width:auto"><option value="8000">약 8천 자</option><option value="14000">약 1만4천 자</option><option value="24000">약 2만4천 자</option><option value="40000">약 4만 자</option><option value="60000">약 6만 자</option></select></div>
+          <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>끄면 프로필이 없을 때 먼저 물어요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
         </div>
         <button type="button" class="wx-btn wx-primary" id="wx_atlas" style="margin-top:10px"><i class="fa-solid fa-map"></i> 형세도 열기</button>
-        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도는 메시지 연필(✎) 바로 옆의 <b class="wx-hanzi">圖</b> 버튼, 왼쪽 아래 ☰ 메뉴의 <b>삼국지 형세도</b>, 입력창의 <b>/samguk</b>으로도 열 수 있어요. 정사·연의 지도와 용어 풀이는 동봉한 자료에서 바로 열리고, 모델은 쉬운 풀이·추가 해설·작중 형세도를 누를 때만 불러요.</p>
+        <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도: 메시지 ✎ 옆 <b class="wx-hanzi">圖</b> · ☰ 메뉴 · <b>/samguk</b></p>
         <p class="wx-credit">원작 확장: <b>teachmurim</b> v1.8.1 by <b>Myo</b> (github.com/lolopresent/teachmurim)<br>삼국지 사전·사건·지역 자료: 삼국지 확장 자료집 v2.0.0<br>지도: 이 확장을 위해 새로 그린 개략도 (기존 지도 그림을 옮겨 쓰지 않음)</p>
       </section>
 
       <section class="wx-pane" id="wx_tab_model" data-pane="model">
-        <div class="wx-lab">사전·풀이·해설·형세도가 쓸 모델</div>
+        <div class="wx-lab">연결 프로필</div>
         <div class="wx-card wx-pad">
-          <small class="wx-msg"><b>기본 프로필</b> — 쉬운 풀이·추가 해설·사전 풀이·용어 찾기</small>
+          <label class="wx-plab" for="wx_prof"><b>기본</b><small>풀이 · 해설 · 용어 찾기</small></label>
           <select class="text_pole" id="wx_prof"></select>
-          <div class="wx-btns">
-            <button type="button" class="wx-btn wx-primary" id="wx_connect"><i class="fa-solid fa-plug"></i> 연결</button>
-            <button type="button" class="wx-btn" id="wx_test"><i class="fa-solid fa-vial"></i> 테스트</button>
-          </div>
-          <small class="wx-msg" id="wx_profmsg" role="status"></small>
-        </div>
-        <div class="wx-card wx-pad">
-          <small class="wx-msg"><b>정밀 프로필</b> — 개별 책략 분석·작중 로그 형세도</small>
+          <div class="wx-prow"><button type="button" class="wx-btn wx-test" id="wx_test"><i class="fa-solid fa-vial"></i> 테스트</button><small class="wx-msg" id="wx_profmsg" role="status"></small></div>
+          <label class="wx-plab" for="wx_prof_hi"><b>정밀</b><small>책략 분석 · 작중 로그 — 보내기 전에 확인</small></label>
           <select class="text_pole" id="wx_prof_hi"></select>
-          <div class="wx-btns">
-            <button type="button" class="wx-btn" id="wx_test_hi"><i class="fa-solid fa-vial"></i> 테스트</button>
-          </div>
-          <small class="wx-msg" id="wx_profmsg_hi" role="status"></small>
+          <div class="wx-prow"><button type="button" class="wx-btn wx-test" id="wx_test_hi"><i class="fa-solid fa-vial"></i> 테스트</button><small class="wx-msg" id="wx_profmsg_hi" role="status"></small></div>
         </div>
-        <p class="wx-tip"><i class="fa-solid fa-shield-halved"></i> 연결 프로필을 고르면 <b>그 프로필로만</b> 요청해요. 프로필이 실패하거나 없어져도 다른 모델(본 모델)로 대신 보내지 않고, 실패했다고 알려 줍니다.</p>
+        <p class="wx-tip"><i class="fa-solid fa-shield-halved"></i> 고른 프로필로만 요청합니다. 실패해도 다른 모델로 넘기지 않아요.</p>
         <div class="wx-lab">응답 길이</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>응답 최대 토큰</b><small>비워 두면 기능마다 정해 둔 값(풀이·낱말 4천 · 책략 8천 · 해설·형세도 1만)을 써요. 숫자를 적으면 모든 요청에 그 값을 그대로 보냅니다. 생각(추론)하는 모델은 생각에 쓴 토큰도 이 한도에 들어가서, 값이 작으면 답이 비거나 중간에 끊겨요. 끊긴 답은 끊겼다고 알려 주고 값을 올려 다시 시도할 수 있게 합니다. 모델이 받는 한도보다 크면 요청이 거절됩니다.</small></div><input type="number" class="text_pole wx-num wx-numwide" id="wx_maxtok" min="64" max="200000" step="1" inputmode="numeric" placeholder="자동"></div>
-          <div class="wx-row"><div><b>추론(생각) 강도</b><small><b>가볍게</b>: 이 확장의 요청에만 낮은 추론 강도를 얹어 보내요. 프리셋이 ‘추론 높음’이어도 풀이가 빨리 오고 토큰이 덜 들며, 답이 끊기는 일이 줄어요(프로필·프리셋 자체는 바꾸지 않음). <b>프로필 설정대로</b>: 아무것도 얹지 않고 프로필의 프리셋 그대로 보냅니다.</small></div><select class="text_pole" id="wx_think" style="width:auto"><option value="light">가볍게</option><option value="profile">프로필 설정대로</option></select></div>
+          <div class="wx-row"><div><b title="숫자를 적으면 모든 요청에 그 값을 보냅니다. 생각하는 모델은 생각에 쓴 토큰도 포함되므로 넉넉히 잡으세요.">응답 최대 토큰</b><small>비우면 기능별 기본값</small></div><input type="number" class="text_pole wx-num wx-numwide" id="wx_maxtok" min="64" max="200000" step="1" inputmode="numeric" placeholder="자동"></div>
+          <div class="wx-row"><div><b title="가볍게: 이 확장의 요청에만 낮은 추론 강도를 얹습니다(프로필·프리셋은 바꾸지 않음). 프로필 설정대로: 아무것도 얹지 않습니다.">추론(생각) 강도</b><small>가볍게 = 이 확장의 요청만 낮은 추론</small></div><select class="text_pole" id="wx_think" style="width:auto"><option value="light">가볍게</option><option value="profile">프로필 설정대로</option></select></div>
         </div>
         <div class="wx-lab">자동 분석</div>
         <div class="wx-card">
-          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>봇 답변마다 모델을 한 번 더 불러 사전에 없는 용어를 보라색 점선으로 표시. 답변이 올 때마다 확인창이 뜨고, ‘요청’을 눌러야 보냅니다. 다른 확인창이 열려 있는 동안 온 답변은 건너뜁니다(그 답변은 俠 ‘용어 찾기’로 직접 볼 수 있어요). API 사용량이 늘어요.</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
+          <div class="wx-row"><div><b>새 용어 자동 분석</b><small>답변마다 기본 프로필로 1회 요청</small></div><label class="wx-sw"><input type="checkbox" id="wx_auto"><i></i></label></div>
         </div>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 꺼 둬도 <b class="wx-hanzi">俠</b> 버튼의 <b>새 용어 찾기</b>로 원하는 메시지만 분석할 수 있어요.</p>
       </section>
 
       <section class="wx-pane" id="wx_tab_backup" data-pane="backup">
         <div class="wx-card wx-pad">
-          <p class="wx-desc"><i class="fa-solid fa-cloud"></i> 설정·내 용어·학습 용어는 실리태번 설정에 저장돼서 같은 실리태번이라면 PC·폰 어디서나 같은 사전을 써요.</p>
+          <p class="wx-desc"><i class="fa-solid fa-cloud"></i> 설정과 용어는 실리태번 설정에 저장됩니다.</p>
           <div class="wx-btns">
             <button type="button" class="wx-btn" id="wx_export"><i class="fa-solid fa-file-export"></i> 내보내기</button>
             <button type="button" class="wx-btn" id="wx_import"><i class="fa-solid fa-file-import"></i> 가져오기</button>
@@ -1948,99 +1956,50 @@
       st.classList.toggle('off', !CFG.ON);
       document.querySelector('.wx-set')?.classList.toggle('wx-disabled', !CFG.ON);
     };
-    const fillProf = (refresh = false) => {
-      const sel = q('wx_prof'), ps = profiles();
-      const previous = refresh ? sel.value : CFG.PROFILE;
+    // 연결 프로필: 고르면 그 칸만 바로 저장한다(모델은 부르지 않는다). 테스트는 눌렀을 때만 한 번 보낸다(기본은 바로, 정밀은 확인을 받고)
+    const loSel = q('wx_prof'), hiSel = q('wx_prof_hi'), loMsg = q('wx_profmsg'), hiMsg = q('wx_profmsg_hi');
+    const NONE = '프로필 없음 — 본 RP 모델';
+    const fillSel = (sel, cur) => {
+      const ps = profiles();
       sel.textContent = '';
-      const d = document.createElement('option');
-      d.value = '';
-      d.textContent = '프로필 없음 — 현재 채팅 연결(본 모델) 사용';
-      sel.append(d);
-      ps.forEach(p => {
-        const o = document.createElement('option');
-        o.value = p.id;
-        o.textContent = p.name || p.id;
-        sel.append(o);
-      });
-      const ok = !previous || ps.some(p => p.id === previous);
-      sel.value = ok ? previous : '';
-      if (refresh && ok) return;
-      q('wx_profmsg').textContent = ok
-        ? '분석에 쓸 연결 프로필을 고른 뒤 연결을 눌러 주세요. 테스트는 그 프로필이 실제로 응답하는지만 확인해요.'
-        : '저장된 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니, 프로필을 다시 고르고 연결을 눌러 주세요.';
-    };
-    // 정밀 프로필: 고르면 바로 저장한다(모델은 부르지 않는다). 테스트는 눌렀을 때만, 확인을 받고 보낸다
-    const hiSel = q('wx_prof_hi'), hiMsg = q('wx_profmsg_hi');
-    const fillHi = () => {
-      const ps = profiles(), cur = hiProfile() || '';
-      hiSel.textContent = '';
-      [{ id: '', name: '프로필 없음 — 현재 채팅 연결(본 모델) 사용' }, ...ps.map(p => ({ id: p.id, name: (p.name || p.id) + (p.model ? ` (${p.model})` : '') }))].forEach(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.name; hiSel.append(e); });
+      [{ id: '', name: NONE }, ...ps.map(p => ({ id: p.id, name: (p.name || p.id) + (p.model ? ` (${p.model})` : '') }))].forEach(o => { const e = document.createElement('option'); e.value = o.id; e.textContent = o.name; sel.append(e); });
       const ok = !cur || ps.some(p => p.id === cur);
-      hiSel.value = ok ? cur : '';
-      hiMsg.textContent = ok ? `지금 정밀 프로필: ${connLabel(cur)}. 처음에는 기본 프로필과 같은 값으로 시작하고, 여기서 바꾸면 그 뒤로는 따로 정해집니다.` : '저장된 정밀 프로필을 찾을 수 없습니다. 다른 모델로 대신 보내지 않으니 다시 골라 주세요.';
+      sel.value = ok ? cur : '';
+      return ok;
     };
-    fillHi();
-    hiSel.onfocus = () => { const v = hiSel.value; fillHi(); if ([...hiSel.options].some(o => o.value === v)) hiSel.value = v; };
-    hiSel.onchange = () => { CFG.PROFILE_HI = hiSel.value; CFG.HI_SET = true; saveCfg(); hiMsg.textContent = `정밀 프로필로 저장했습니다: ${connLabel(hiSel.value)}. 모델은 부르지 않았어요.`; hiMsg.dataset.state = 'ok'; };
-    q('wx_test_hi').onclick = async () => {
-      const profile = hiSel.value, label = hiSel.selectedOptions[0].textContent;
-      const okGo = await ensureConn({ fixed: profile, title: '정밀 프로필 테스트', what: '‘OK라고 답하라’는 짧은 글만 보내 응답이 오는지 확인합니다. 채팅 내용은 보내지 않아요. 요청은 한 번이에요.', go: '확인' });
-      if (!okGo.ok) { hiMsg.textContent = '취소했어요. 모델을 부르지 않았습니다.'; hiMsg.dataset.state = ''; return; }
-      hiMsg.textContent = `${label} 응답 확인 중…`; hiMsg.dataset.state = 'busy';
-      try {
-        const reply = await ask('You are responding to a connection check.', 'Reply with OK.', { profile, maxTokens: 2000, strict: true });
-        const good = typeof reply === 'string' && !!reply.trim();
-        hiMsg.textContent = good ? `${label} 테스트 성공 · 모델 응답을 받았습니다.` : `${label} 확인 실패 · 모델의 응답이 비어 있습니다.`;
-        hiMsg.dataset.state = good ? 'ok' : 'err';
-      } catch (err) { const f = failInfo(err); hiMsg.textContent = `${label} 응답 실패 · ${f.text}${f.raw ? ' — ' + f.raw.slice(0, 200) : ''}`; hiMsg.dataset.state = 'err'; }
+    const LOST = '저장한 프로필을 찾을 수 없어요. 다시 골라 주세요.';
+    const say = (el, text, state = '') => { el.textContent = text; el.dataset.state = state; };
+    const fillProf = () => {
+      if (!fillSel(loSel, CFG.PROFILE || '')) say(loMsg, LOST, 'err'); else if (loMsg.dataset.state === 'err' && loMsg.textContent === LOST) say(loMsg, '');
+      if (!fillSel(hiSel, hiProfile())) say(hiMsg, LOST, 'err'); else if (hiMsg.dataset.state === 'err' && hiMsg.textContent === LOST) say(hiMsg, '');
     };
-    const profileSelect = q('wx_prof');
-    const connectBtn = q('wx_connect');
-    const testBtn = q('wx_test');
-    const profileMsg = q('wx_profmsg');
-    profileSelect.onfocus = () => fillProf(true);
-    profileSelect.onchange = () => {
-      profileMsg.textContent = '연결을 누르면 응답 확인 후 이 선택을 저장합니다.';
-    };
-    const checkModel = async saveSelection => {
-      const profile = profileSelect.value;
-      const label = profileSelect.selectedOptions[0].textContent;
-      const okGo = await ensureConn({ fixed: profile, title: saveSelection ? '연결 확인' : '연결 테스트', what: '‘OK라고 답하라’는 짧은 글만 보내 응답이 오는지 확인합니다. 채팅 내용은 보내지 않아요. 요청은 한 번이에요.', go: '확인' });
-      if (!okGo.ok) { profileMsg.textContent = '취소했어요. 모델을 부르지 않았습니다.'; profileMsg.dataset.state = ''; return; }
-      profileSelect.disabled = connectBtn.disabled = testBtn.disabled = true;
-      profileMsg.textContent = `${label} 응답 확인 중…`;
-      profileMsg.dataset.state = 'busy';
+    loSel.onfocus = hiSel.onfocus = e => { const v = e.target.value; fillProf(); if ([...e.target.options].some(o => o.value === v)) e.target.value = v; };
+    loSel.onchange = () => { CFG.PROFILE = loSel.value; saveCfg(); say(loMsg, '저장했어요.', 'ok'); if (!CFG.HI_SET && !CFG.PROFILE_HI) fillSel(hiSel, hiProfile()); };
+    hiSel.onchange = () => { CFG.PROFILE_HI = hiSel.value; CFG.HI_SET = true; saveCfg(); say(hiMsg, '저장했어요.', 'ok'); };
+    const TEST_SYS = 'You are responding to a connection check.', TEST_ASK = 'Reply with OK.';
+    const runTest = async hi => {
+      const sel = hi ? hiSel : loSel, msg = hi ? hiMsg : loMsg, btn = q(hi ? 'wx_test_hi' : 'wx_test'), profile = sel.value;
+      // 프로필을 고르지 않았으면(저장한 프로필이 사라졌을 때 포함) 본 RP 모델로 나간다: 허용해 둔 경우에만 보낸다
+      if (!profile && !CFG.MAIN_OK) { say(msg, '프로필을 골라 주세요.', 'err'); return; }
+      const okGo = await ensureConn({ fixed: profile, tier: hi ? 'hi' : '', title: '연결 테스트', est: { calls: 1, text: TEST_SYS + TEST_ASK, max: 2000 } });
+      if (!okGo.ok) { say(msg, '취소했어요.'); return; }
+      sel.disabled = btn.disabled = true;
+      say(msg, '응답을 기다리는 중…', 'busy');
+      const t0 = Date.now();
       try {
         // 실제 요청과 같은 최대 토큰으로 확인한다 (생각하는 모델은 한도가 작으면 답 없이 끝남)
-        const reply = await ask('You are responding to a connection check.', 'Reply with OK.', {
-          profile, maxTokens: 2000, strict: true
-        });
-        if (typeof reply !== 'string' || !reply.trim()) {
-          profileMsg.textContent = `${label} 확인 실패 · 모델의 응답이 비어 있습니다. 아래 ‘응답 최대 토큰’을 올려 다시 눌러 보세요 (이번 요청: ${lastAsk ? lastAsk.maxTokens.toLocaleString() : '?'}).`;
-          profileMsg.dataset.state = 'err';
-          return;
-        }
-        if (saveSelection) {
-          CFG.PROFILE = profile;
-          // 정밀 칸을 따로 정한 적이 없고 비어 있으면, 처음 연결한 프로필을 정밀 칸의 처음 값으로도 둔다
-          if (!CFG.HI_SET && !CFG.PROFILE_HI) CFG.PROFILE_HI = profile;
-          saveCfg();
-          fillHi();
-        }
-        profileMsg.textContent = saveSelection
-          ? `${label} 연결 성공 · 사전 사용 모델로 저장했습니다.`
-          : `${label} 테스트 성공 · 모델 응답을 받았습니다.`;
-        profileMsg.dataset.state = 'ok';
+        const reply = await ask(TEST_SYS, TEST_ASK, { profile, maxTokens: 2000, strict: true });
+        if (typeof reply !== 'string' || !reply.trim()) throw new Error('빈 응답');
+        const sec = ((Date.now() - t0) / 1000).toFixed(1), text = reply.trim().replace(/\s+/g, ' ');
+        say(msg, `정상 · ${sec}초`, 'ok');
+        try { toastr.success(`응답이 왔어요 (${sec}초) “${text.length > 40 ? text.slice(0, 40) + '…' : text}”`, '연결 프로필 정상', { escapeHtml: true }); } catch {}
       } catch (err) {
         const f = failInfo(err);
-        profileMsg.textContent = `${label} 응답 실패 · ${f.text}${f.raw ? ' — ' + f.raw.slice(0, 200) : ''}${f.hint ? ' ' + f.hint : ''}`;
-        profileMsg.dataset.state = 'err';
-      } finally {
-        profileSelect.disabled = connectBtn.disabled = testBtn.disabled = false;
-      }
+        say(msg, `실패 · ${f.text}${f.raw ? ' — ' + f.raw.slice(0, 160) : ''}`, 'err');
+      } finally { sel.disabled = btn.disabled = false; }
     };
-    connectBtn.onclick = () => checkModel(true);
-    testBtn.onclick = () => checkModel(false);
+    q('wx_test').onclick = () => runTest(false);
+    q('wx_test_hi').onclick = () => runTest(true);
     const saveMine = () => { store.mine = mine; persist(); };
     let dictFilter = 'all';
     let dictLimit = 80;
@@ -2135,7 +2094,7 @@
       document.querySelectorAll('.wx-pane').forEach(p => p.classList.toggle('on', p.dataset.pane === name));
       try { sessionStorage.setItem('wx_tab', name); } catch {}
       if (name === 'dict') renderDict(true);
-      if (name === 'model') fillProf(true);
+      if (name === 'model') fillProf();
     };
     document.querySelector('.wx-tabs').addEventListener('click', e => { const b = e.target.closest('[data-tab]'); if (b) openTab(b.dataset.tab); });
     q('wx_q').oninput = () => renderDict(true);
@@ -2344,8 +2303,8 @@
       const msg = q('wx_msg');
       const sbtn = q('wx_search');
       if (k.length < 2) { msg.textContent = '검색할 용어를 2글자 이상 입력해 주세요.'; return; }
-      const conn = await ensureConn({ title: '모델로 채우기', what: `‘${k}’ 한 낱말만 보내 뜻을 받아 옵니다. 요청은 한 번이에요.` });
-      if (!conn.ok) { msg.textContent = '취소했어요. 모델을 부르지 않았습니다.'; return; }
+      const conn = await ensureConn({ title: '모델로 채우기', what: '이 낱말만 보냅니다.' });
+      if (!conn.ok) { msg.textContent = '취소했어요.'; return; }
       sbtn.disabled = true;
       msg.textContent = `"${k}" 모델에서 검색 중… (${connLabel(conn.profile)})`;
       try {

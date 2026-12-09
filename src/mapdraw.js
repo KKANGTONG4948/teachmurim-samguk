@@ -724,6 +724,10 @@ export function renderOverview(map, st = {}, opt = {}) {
         hx += w;
       });
     }
+    // 이름표가 이웃 권역 위로 넘쳐도(예주의 ‘유비’가 회남 위에 걸림) 이름표를 누르면 이 권역이 열리게, 이름표 크기의 보이지 않는 누름 자리를 깐다
+    const bw = Math.max(w1, hs.length ? holdW() : 0) + px(10), bh = total + px(8);
+    const bx = x - bw / 2, by = a.ly - total / 2 - px(4);
+    out.push(`<path class="tm-area tm-labhit" aria-hidden="true" data-a="${esc(a.id)}" d="M${bx.toFixed(1)} ${by.toFixed(1)}h${bw.toFixed(1)}v${bh.toFixed(1)}h${(-bw).toFixed(1)}z" fill="#000" fill-opacity="0"/>`);
     out.push(`<g pointer-events="none">${g.join('')}</g>`);
   });
 
