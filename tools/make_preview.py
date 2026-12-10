@@ -62,7 +62,7 @@ PAGE_JS = r"""
     var hi = v.theme === 'dark' ? 1 : 0;
     document.body.className = 'theme-' + v.theme;
     document.getElementById('map').innerHTML = renderMap(MAP, state, { theme: v.theme, view: v.view, k: v.k, detail: v.detail, ts: v.ts || 1 });
-    var seg = ['작중 로그', '정사', '연의'].map(function (m) { return '<span class="' + (m === state.mode ? 'on' : '') + '">' + m + '</span>'; }).join('');
+    var seg = ['정사', '연의'].map(function (m) { return '<span class="' + (m === state.mode ? 'on' : '') + '">' + m + '</span>'; }).join('');
     document.getElementById('head').innerHTML = '<div><h1>형세도 · ' + state.title + '</h1><div class="sub">' + state.sub + (v.caption ? ' — ' + v.caption : '') + '</div></div>' + (state.mode ? '<div class="seg">' + seg + '</div>' : '');
     function col(f) { return FACTION_HUES[state.factions[f].hue][hi]; }
     function sw(inner) { return '<svg width="46" height="28" viewBox="0 0 46 28">' + inner + '</svg>'; }
@@ -180,7 +180,7 @@ PHONE_JS = r"""
 
 PHONE_BODY = """
 <div class="bar"><span>형세도</span><span class="x">✕</span></div>
-<div class="seg3"><span>작중 로그</span><span class="on">정사</span><span>연의</span></div>
+<div class="seg3"><span class="on">정사</span><span>연의</span></div>
 <div class="when"><span class="chip">건안 2년(197) 봄</span><span class="chip">완성 전투 뒤</span><span class="link">시점 바꾸기</span></div>
 <div id="map"></div>
 <div class="facs" id="facs"></div>
@@ -287,7 +287,7 @@ OV_JS = r"""
 
 OV_BODY = """
 <div class="bar"><span class="t">형세도</span><span class="x">✕</span></div>
-<div class="seg3"><span>작중 로그</span><span class="on">정사</span><span>연의</span></div>
+<div class="seg3"><span class="on">정사</span><span>연의</span></div>
 <div class="when" id="chips"></div>
 <div id="map"></div>
 <div class="hint">지역을 누르면 그 지역의 상세 지도가 열립니다</div>
@@ -326,7 +326,7 @@ DT_JS = r"""
 
 DT_BODY = """
 <div class="bar"><span class="back">‹ 전체 지도</span><span class="t">서주<small>徐州</small></span><span class="x">✕</span></div>
-<div class="seg3"><span>작중 로그</span><span class="on">정사</span><span>연의</span></div>
+<div class="seg3"><span class="on">정사</span><span>연의</span></div>
 <div class="when"><span class="chip">건안 2년(197) 봄</span><span class="chip">완성 전투 뒤</span><span class="link">시점 바꾸기</span></div>
 <div id="map"></div>
 <div class="keys" id="keys"></div>

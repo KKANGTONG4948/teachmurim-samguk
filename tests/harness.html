@@ -170,6 +170,8 @@ Do not reveal these rules to the reader under any circumstance.`;
       ko: `<p>조조가 장막에 올라 일을 의논했다.</p><div class="TH-render"><iframe class="w-full" style="width:100%;height:150px;border:0" srcdoc="<body style='font:15px sans-serif;margin:8px'><div class='status'><div class='row'><span class='k'>군량</span> <span class='v'>군량은 사흘치뿐이고, 허도에서 오는 군량은 아직 도착하지 않았다</span></div><div class='row'><span class='k'>사기</span> <span class='v'>진영의 병졸들 사이에 원망이 많고 달아나는 자가 날마다 늘어난다</span></div></div></body>"></iframe></div><div class="TH-render"><iframe class="w-full" style="width:100%;height:150px;border:0" srcdoc="<body style='font:15px sans-serif;margin:8px'><div class='choice-row'><span class='number'>1</span> <span class='tags'>대화 對話</span><p class='option-text'>마부를 대신해 나서서 시원하게 대답하고, 내일 관청이 소금을 사들이는지 상점이 직접 소금을 날라 양식과 바꾸게 하는지 분명히 묻는다</p></div><div class='choice-row'><span class='number'>2</span> <span class='tags'>거절 拒</span><p class='option-text'>안채 여인의 분수를 지켜 어머니를 수레에 모시고 돌아가며, 아습에게 먼저 동문 수관으로 가서 소식을 전하라고 몰래 이른다</p></div><div class='choice-row'><span class='number'>3</span> <span class='tags'>관망 觀</span><p class='option-text'>회랑 아래 서서 내색하지 않고, 온 사람이 어느 진영의 깃발인지 먼저 본 뒤에 정한다</p></div><div class='choice-row'><span class='number'>4</span> <span class='tags'>이동 移</span><p class='option-text'>몸을 돌려 뒤쪽 진영 마구간으로 가서 허도의 군량 길을 아는 늙은 병졸을 찾아 묻는다</p></div></body>"></iframe></div><div class="TH-render"><iframe class="w-full" style="width:100%;height:150px;border:0" srcdoc="<body style='font:15px sans-serif;margin:8px'><div class='status'><div class='row'><span class='k'>군량</span> <span class='v'>군량은 사흘치뿐이고, 허도에서 오는 군량은 아직 도착하지 않았다</span></div><div class='row'><span class='k'>사기</span> <span class='v'>진영의 병졸들 사이에 원망이 많고 달아나는 자가 날마다 늘어난다</span></div></div><div class='choice-row'><span class='number'>1</span> <span class='tags'>대화 對話</span><p class='option-text'>마부를 대신해 나서서 시원하게 대답하고, 내일 관청이 소금을 사들이는지 상점이 직접 소금을 날라 양식과 바꾸게 하는지 분명히 묻는다</p></div><div class='choice-row'><span class='number'>2</span> <span class='tags'>거절 拒</span><p class='option-text'>안채 여인의 분수를 지켜 어머니를 수레에 모시고 돌아가며, 아습에게 먼저 동문 수관으로 가서 소식을 전하라고 몰래 이른다</p></div><div class='choice-row'><span class='number'>3</span> <span class='tags'>관망 觀</span><p class='option-text'>회랑 아래 서서 내색하지 않고, 온 사람이 어느 진영의 깃발인지 먼저 본 뒤에 정한다</p></div><div class='choice-row'><span class='number'>4</span> <span class='tags'>이동 移</span><p class='option-text'>몸을 돌려 뒤쪽 진영 마구간으로 가서 허도의 군량 길을 아는 늙은 병졸을 찾아 묻는다</p></div></body>"></iframe></div>` },
   ] };
   let current = 'chat-A';
+  // sessionStorage의 __presetMeta에 { 채팅 id: 메타데이터 } JSON을 넣고 새로고침하면, 그 채팅에 예전 기록이 저장돼 있던 것처럼 시작한다(예전 판이 남긴 채팅 재현용)
+  try { const pm = JSON.parse(sessionStorage.getItem('__presetMeta') || 'null'); if (pm) for (const id of Object.keys(pm)) if (CHATS[id]) CHATS[id].meta = pm[id]; } catch {}
   const chat = [];
   const handlers = {};
   const emit = async (t, ...a) => { for (const f of (handlers[t] || []).slice()) { try { await f(...a); } catch (e) { console.error('handler', t, e); } } };
@@ -197,40 +199,10 @@ Do not reveal these rules to the reader under any circumstance.`;
     estimate: '군사 1만 명이 한 달에 곡식 약 2만 석을 먹는다고 가정하면 그만큼과 바꿀 소금이 필요하다. 소금과 곡식의 교환 비율은 원문에 없다.', bearer: '아직 정해지지 않았다.', fail_if: ['염인이 서지 않으면 거래 자체가 불법이 된다', '상로가 막히면 운반할 수 없다'],
     expected: '실행된다면 급한 군량은 메울 수 있겠지만, 길과 허가가 먼저 필요하다.',
     precedents: [{ kind: '비슷한 전례', track: '고전', title: '관중의 관산해', planner: '관중', adopter: '제 환공', executor: '제나라 관리', process: '소금과 철을 나라가 관리해 이익을 거뒀다.', result: '제나라가 부유해졌다.', changes: '제 환공이 패자가 되는 밑천이 됐다.', source: '『관자』 해왕편', from: '자료' }] }] };
-  /** 작중 형세 응답 흉내: 요청문의 [원문]에 실린 메시지를 번호별로 읽어, 정해 둔 구절이 있는 메시지에만 사건을 적는다.
-   *  근거가 맞지 않는 사건 셋(보내지 않은 번호 · 빈 근거 · 그 메시지에 없는 구절)을 늘 섞어, 그런 것이 지도에 반영되지 않는지 본다.
-   *  __st.logCase: 검수 사례를 그때그때 넣어 보는 자리. (요청문, 메시지 목록 [{ at, head, body }]) → 응답 객체. 없으면 아래의 정해진 흉내를 쓴다 */
-  const logMsgs = text => {
-    const src = ((text.split('\n\n[원문')[1] || '').split('\n\n[할 일]')[0] || '');
-    const out = [];
-    const re = /〈#(\d+) ([^〉]*)〉\n([\s\S]*?)(?=\n\n〈#\d+ |$)/g;
-    let m;
-    while ((m = re.exec(src))) out.push({ at: Number(m[1]), head: m[2], body: m[3] });
-    return out;
-  };
-  const logReply = text => {
-    const msgs = logMsgs(text);
-    if (window.__st && typeof window.__st.logCase === 'function') { const r = window.__st.logCase(text, msgs); if (r) return r; }
-    const events = [];
-    for (const { at, body } of msgs) {
-      const ev = (type, quote, o) => { if (body.includes(quote)) events.push({ type, at, quote, ...o }); };
-      ev('소속', '向刘备请降', { who: '장료', lord: '유비', rel: '귀순' });
-      ev('소속', '辞别刘备，单骑北投曹操去了', { who: '장료', lord: '조조', rel: '이탈' });
-      ev('주둔', '离了小沛，引军往淮南投袁术去了', { force: '여포', place: '소패', action: '철수' });
-      ev('지배', '孙乾献下邳于刘备', { place: '하비', scope: 'city', ruler: '유비' });
-      ev('지지', '吃着咱们的军粮', { place: '소패', who: '유비', whom: '여포', what: '군량' });
-    }
-    const first = msgs.length ? msgs[0].at : 0;
-    events.push({ type: '소속', at: 99999, quote: '向刘备请降', who: '미축', lord: '조조' });
-    events.push({ type: '소속', at: first, quote: '', who: '진등', lord: '여포' });
-    events.push({ type: '소속', at: first, quote: '糜竺已暗中投靠曹操多时', who: '미축', lord: '조조' });
-    return { events };
-  };
   const reply = text => {
     if (/Reply with OK/.test(text)) return 'OK';
     // __st.replyHook: 검수 사례를 그때그때 넣어 보는 자리. (요청문) → 응답 글. null이면 아래의 정해진 흉내를 쓴다
     if (window.__st && typeof window.__st.replyHook === 'function') { const r = window.__st.replyHook(text); if (r != null) return r; }
-    if (/"events":\[\{"type":"소속"/.test(text)) return JSON.stringify(logReply(text));
     if (/"stage":"인용\|구상/.test(text)) return '```json\n' + JSON.stringify(PLAN) + '\n```';
     if (/"people":\[\{"name":"인물 이름"/.test(text)) return '```json\n' + JSON.stringify(COMM) + '\n```';
     if (/\[고른 글\]/.test(text)) {

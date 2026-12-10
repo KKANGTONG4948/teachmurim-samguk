@@ -333,7 +333,7 @@ export function readTime(pack, statusText, bodyText) {
 }
 
 /* ───────── 세력 ───────── */
-/* label(해, 이름, 단계): 정사 지도는 단계(ph: 그 시점에 끝난 사건)로 국호를 정한다. 단계가 없으면(작중·연의) 해로 어림한다.
+/* label(해, 이름, 단계): 정사 지도는 단계(ph: 그 시점에 끝난 사건)로 국호를 정한다. 단계가 없으면(연의) 해로 어림한다.
    조조가 죽은 220년 정월부터 10월 선양 전까지는 조비가 이은 조씨 세력이고, 국호 위는 선양 뒤부터다(촉한 221년 4월, 오 229년 4월도 같다). */
 const FACS = [
   { key: '조조', hue: 'blue', names: ['조조', '조비', '조예', '조방', '조모', '조환', '위', '조위', '위나라', '조씨', '차주', '조인', '하후돈', '사마의', '사마사', '사마소'], label: (y, n, ph) => (ph ? (ph.wei ? '위' : ph.caoDead ? '조비' : '조조') : y >= 220 ? '위' : y ? '조조' : n), end: 265 },
@@ -398,44 +398,6 @@ export function factionOf(holder) {
   const tk = tokens(holder);
   for (const def of FACS) if (tk.some(t => def.names.includes(t) || def.names.some(n => t.startsWith(n + ' ') || (n.length >= 2 && t.startsWith(n + '의'))))) return { key: def.key, def };
   return { key: tk[0] || String(holder || '').trim(), def: null };
-}
-/** 이름 목록에 색을 붙인다(작중 형세도용). → { factions:{key:{name,hue}}, keyOf(name) } */
-export function colorize(names, year = 0) {
-  const factions = {}, used = new Set(), free = [];
-  const keyOf = n => factionOf(n).key;
-  for (const n of names) {
-    const fac = factionOf(n);
-    if (factions[fac.key]) continue;
-    if (fac.def) { factions[fac.key] = { name: fac.def.label && year ? fac.def.label(year, cleanName(n)) : cleanName(n), hue: fac.def.hue }; used.add(fac.def.hue); }
-    else { factions[fac.key] = { name: fac.key, hue: null }; free.push(fac.key); }
-  }
-  free.forEach(k => { const h = FREE_HUES.find(x => !used.has(x)) || 'gray'; used.add(h); factions[k].hue = h; });
-  return { factions, keyOf };
-}
-/** 작중 로그 형세도용 색. 세력은 로그에 나온 우두머리 이름 그대로 하나씩 따로 센다.
- *  정사의 소속표(누가 누구 부하였나)로 묶지 않으므로, 로그에서 갈라서거나 편을 바꾼 사람이 옛 주군의 색으로 칠해지지 않는다.
- *  익숙한 색(조조=파랑 등)은 그 세력의 우두머리에 가장 가까운 이름 하나에만 주고, 나머지는 남는 색을 준다. → { factions:{이름:{name,hue}} } */
-export function colorizeLog(names) {
-  const list = uniq(names.map(cleanName).filter(Boolean));
-  const factions = {}, used = new Set(), best = new Map();
-  for (const n of list) {
-    const fac = factionOf(n);
-    if (!fac.def) continue;
-    const rank = fac.def.names.indexOf(n) < 0 ? 99 : fac.def.names.indexOf(n);
-    const cur = best.get(fac.def.key);
-    if (!cur || rank < cur.rank) best.set(fac.def.key, { n, rank, hue: fac.def.hue });
-  }
-  for (const b of best.values()) if (!used.has(b.hue)) { factions[b.n] = { name: b.n, hue: b.hue }; used.add(b.hue); }
-  for (const n of list) {
-    if (factions[n]) continue;
-    const h = FREE_HUES.find(x => !used.has(x)) || 'gray';
-    used.add(h);
-    factions[n] = { name: n, hue: h };
-  }
-  // 등장 순서를 지킨다(범례 순서)
-  const ordered = {};
-  list.forEach(n => { ordered[n] = factions[n]; });
-  return { factions: ordered };
 }
 const cleanName = s => String(s || '').replace(/\s+등$/, '').trim();
 
@@ -1262,33 +1224,11 @@ export function makeAtlas(pack, map) {
     return best ? { ev: best.ev, word: best.word, phrase: best.phrase || best.word, after: best.after } : null;
   }
 
-  /** 그 시점의 정사(또는 연의)에서 누가 누구를 따르는가 → Map(사람 → 주군).
-   *  인물 카드의 휘하 명단과 사건의 ‘섬김’ 기록을 합친다. 작중 형세도가 기본값으로 쓴다. */
-  const cardPersons = uniq(cards.map(c => c.person));
-  function lordIndex(view) {
-    if (view._lords) return view._lords;
-    const out = new Map();
-    for (const L of cardPersons) {
-      if (view.isDead(L) || view.heldOut(L)) continue; // 죽었거나 항복해 자기 세력이 끝난 사람은 주군으로 치지 않는다
-      let info = null;
-      try { info = personInfo(view, L); } catch { info = null; }
-      if (info) info.subs.forEach(x => { if (x.name && x.name !== L && !out.has(x.name)) out.set(x.name, L); });
-    }
-    for (const r of view.rels) {
-      if (r.kind !== 'service') continue;
-      const lord = tokens(r.b)[0];
-      if (!lord || view.isDead(lord) || view.heldOut(lord)) continue;
-      tokens(r.a).forEach(nm => { if (nm !== lord && !view.isDead(nm)) out.set(nm, lord); });
-    }
-    view._lords = out;
-    return out;
-  }
-
   const policies = list(pack.policies, 'policies');
   function findPolicies(text) {
     const t = String(text || '');
     return policies.filter(p => (p.keywords || []).some(k => k && t.includes(k)));
   }
 
-  return { geo, tracks, statuses, fold, areaCard, personInfo, lordIndex, cardPersons, clueFor, findPolicies, timeLabel, eraLabel, eras, policies, people, personNames, rOfH, hOfR };
+  return { geo, tracks, statuses, fold, areaCard, personInfo, clueFor, findPolicies, timeLabel, eraLabel, eras, policies, people, personNames, rOfH, hOfR };
 }

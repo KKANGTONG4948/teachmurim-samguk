@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.11-rc.15';
+  const VERSION = '1.8.1-sam.12-rc.1';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -73,8 +73,8 @@
   const savedCfg = store.cfg && typeof store.cfg === 'object' ? store.cfg : {};
   // 자동 분석은 답변마다 모델을 한 번 더 호출하므로 새로 설치하면 꺼 둔다 (기존 사용자는 저장된 값 유지)
   const CFG = Object.assign({ ON: true, AUTO_SCAN: false, MODE: 'popup', WUXIA: true, SAM: true, XIAN: true, COMMON: false, THEME: 'auto', STYLE: 'line', ONCE: false, ONCE_WIN: 0, TIMELINE: true, SELECT: true, SELECT_ALL: false, PROFILE: '',
-    // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 작중 형세도가 한 번에 읽는 턴 수(자동 갱신의 주기이기도 하다), 프로필 없이 본 모델 사용 허용
-    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, LOG_TURNS: 20, MAIN_OK: false, MAX_TOKENS: 0, THINK: 'light',
+    // 삼국지 독해·형세도: 대사 각주, 추가 해설이 더 읽을 앞·뒤 메시지 수, 프로필 없이 본 모델 사용 허용
+    UTTER: true, CTX_PREV: 0, CTX_NEXT: 0, MAIN_OK: false, MAX_TOKENS: 0, THINK: 'light',
     // 정밀 프로필 칸(HI_SET: 직접 고른 적이 있는가)
     PROFILE_HI: '', HI_SET: false }, savedCfg);
   if (CFG.THINK !== 'profile') CFG.THINK = 'light';
@@ -674,7 +674,7 @@
   // 실제로 요청이 나갈 연결의 이름 (확인창·실패 안내·결과 아래에 그대로 보여 준다)
   // 프로필에 저장된 실제 모델 ID (프로필 이름과 다를 수 있어 함께 보여 준다)
   const profileModel = id => { const p = profiles().find(x => x.id === id); return p ? String(p.model || '').trim() : ''; };
-  // 정밀 프로필(책략 분석·작중 형세도용). 따로 정한 적이 없으면 기본 프로필을 그대로 쓴다
+  // 정밀 프로필(책략 분석용). 따로 정한 적이 없으면 기본 프로필을 그대로 쓴다
   const hiProfile = () => (CFG.HI_SET ? CFG.PROFILE_HI || '' : CFG.PROFILE_HI || CFG.PROFILE || '');
   const connLabel = (id = CFG.PROFILE) => (id
     ? `연결 프로필 ‘${profileName(id) || '찾을 수 없음'}’${profileModel(id) ? ` (모델 ${profileModel(id)})` : ''}`
@@ -864,7 +864,7 @@
     if (/abort|cancel/i.test(all)) return out('생성이 중단되었습니다');
     if (/선택한 연결 프로필/.test(all)) return { text: chain.find(s => /선택한 연결 프로필/.test(s)), raw: '', limit: 0, hint: '' };
     if (/context (?:length|window)|prompt is too long|input (?:is )?too long|too many (?:input )?tokens|exceeds? the (?:maximum )?context/i.test(all))
-      return out('보낸 글과 응답 한도의 합이 이 모델이 받을 수 있는 길이를 넘었습니다', cur ? Math.max(1024, Math.round(cur / 2)) : 0, '최대 토큰을 낮추거나, 설정에서 읽을 분량(앞뒤 메시지 수·형세도가 읽을 분량)을 줄여 다시 시도하세요.');
+      return out('보낸 글과 응답 한도의 합이 이 모델이 받을 수 있는 길이를 넘었습니다', cur ? Math.max(1024, Math.round(cur / 2)) : 0, '최대 토큰을 낮추거나, 설정에서 읽을 분량(앞뒤 메시지 수)을 줄여 다시 시도하세요.');
     if (/max[_ ]?(?:output[_ ]?|completion[_ ]?)?tokens|maxOutputTokens/i.test(all) && /too (?:large|high|big)|maximum|at most|exceed|valid range|must be|supports?|less than|<=|>|invalid/i.test(all)) {
       const nums = (all.match(/\d[\d,]{2,}/g) || []).map(s => Number(s.replace(/,/g, ''))).filter(n => n >= 256 && (!cur || n < cur));
       const lim = nums.length ? Math.max(...nums) : 0;
@@ -896,12 +896,12 @@
 
   // ── 모델을 부르기 전 ──
   // 기본 프로필 작업(쉬운 풀이·추가 해설·사전 풀이·용어 찾기·기본 테스트)은 보낼 연결이 정해져 있으면 묻지 않고 바로 보낸다.
-  // 정밀 프로필 작업(tier 'hi': 책략 분석·작중 로그·정밀 테스트)은 보내기 직전에 한 번 확인을 받는다. 취소하면 아무것도 보내지 않는다.
+  // 정밀 프로필 작업(tier 'hi': 책략 분석·정밀 테스트)은 보내기 직전에 한 번 확인을 받는다. 취소하면 아무것도 보내지 않는다.
   // 같은 연결·같은 모델이어도 어느 프로필의 작업인지(tier)로 가른다.
   // 어느 쪽이든 연결이 정해지지 않았거나 저장한 프로필이 없어졌으면 그 자리에서 고르게 한다(본 RP 모델로 몰래 넘기지 않는다).
   // opts: { tier, fixed(보낼 연결이 이미 정해진 요청: 설정의 테스트), title(작업 이름), what(기본 작업에서 연결을 고를 때의 한 줄),
-  //         est: { calls, per(되풀이 요청의 주기), rows([[이름, 값]] 덧붙일 줄), text(보낼 글 전체), max(한 번의 최대 출력 토큰) },
-  //         head·ask·go(정밀 요청 창의 제목·물음·승인 단추 글), note([알릴 말]), detail() → { rows: [{ id, label, note, on, toggle }], text }, onToggle(id, on) → detail }
+  //         est: { calls, text(보낼 글 전체), max(한 번의 최대 출력 토큰) },
+  //         detail() → { rows: [{ id, label, note, on, toggle }], text }, onToggle(id, on) → detail }
   // → { ok, profile } (profile ''는 본 RP 모델)
   /** 입력 토큰 어림값(모델마다 세는 법이 달라 어림만 한다. 글을 어디에도 보내지 않고 글자 수로 센다) */
   const estTokens = text => {
@@ -930,17 +930,16 @@
       let detail = typeof opts.detail === 'function' ? opts.detail() : null;
       box.innerHTML = '<div class="tm-askbox">' +
         (hi && opts.title ? `<small class="tm-askj">${H(opts.title)}</small>` : '') +
-        `<b class="tm-askt">${H(hi ? opts.head || '정밀 프로필로 요청할까요?' : opts.title || '모델 요청')}</b>` +
+        `<b class="tm-askt">${H(hi ? '정밀 프로필로 요청할까요?' : opts.title || '모델 요청')}</b>` +
         (missing && !fixed ? '<p class="tm-askw">저장한 프로필을 찾을 수 없어요. 다시 골라 주세요.</p>' : '') +
         (hi ? '<dl class="tm-askn"></dl>' : opts.what ? `<p class="tm-askd">${H(opts.what)}</p>` : '') +
-        (hi && Array.isArray(opts.note) && opts.note.length ? `<ul class="tm-asknote">${opts.note.map(n => `<li>${H(n)}</li>`).join('')}</ul>` : '') +
         '<small class="tm-askc"></small>' +
         '<details class="tm-asks" hidden><summary>보낼 글</summary><div></div></details>' +
         `<div class="tm-askl"${needPick ? '' : ' hidden'}>` + options.map((o, i) =>
           `<label class="tm-asko"><input type="radio" name="tm_ask_conn" value="${i}"${pick === o.id ? ' checked' : ''}><span>${H(o.name)}${o.id ? '' : '<small>지금 채팅에 쓰는 모델 — 비용이 클 수 있어요</small>'}</span></label>`).join('') +
         '<label class="tm-askk"><input type="checkbox" class="tm-askkeep"><span></span></label></div>' +
-        (hi ? `<p class="tm-askq">${H(opts.ask || '진행하시겠습니까?')}</p>` : '') +
-        `<div class="tm-askb"><button type="button" class="tm-askno">취소</button><button type="button" class="tm-askgo">${H((hi && opts.go) || '요청')}</button></div></div>`;
+        (hi ? '<p class="tm-askq">진행하시겠습니까?</p>' : '') +
+        `<div class="tm-askb"><button type="button" class="tm-askno">취소</button><button type="button" class="tm-askgo">요청</button></div></div>`;
       const go = box.querySelector('.tm-askgo'), keep = box.querySelector('.tm-askkeep');
       const listEl = box.querySelector('.tm-askl'), numEl = box.querySelector('.tm-askn'), connEl = box.querySelector('.tm-askc'), srcEl = box.querySelector('.tm-asks');
       const paint = () => {
@@ -953,10 +952,9 @@
           const row = (k, v) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
           const calls = e.calls || 1;
           // 여러 번 부르는 요청: 입력은 모두 더한 어림값, 출력 한도는 한 번마다의 값이다
-          numEl.innerHTML = (e.per ? row('호출 주기', `${H(e.per)} 1회`) : row('호출 횟수', `${calls}회`)) +
-            (Array.isArray(e.rows) ? e.rows.map(([k, v]) => row(H(k), H(v))).join('') : '') +
-            (text != null ? row(`예상 입력 토큰${calls > 1 ? ' (합계)' : e.per ? ' (1회)' : ''}`, `${estTokens(text).toLocaleString()}개`) : '') +
-            (e.max ? row(`최대 출력 토큰${calls > 1 || e.per ? ' (1회)' : ''}`, `${tokenCap(e.max).toLocaleString()}개`) : '');
+          numEl.innerHTML = row('호출 횟수', `${calls}회`) +
+            (text != null ? row(`예상 입력 토큰${calls > 1 ? ' (합계)' : ''}`, `${estTokens(text).toLocaleString()}개`) : '') +
+            (e.max ? row(`최대 출력 토큰${calls > 1 ? ' (1회)' : ''}`, `${tokenCap(e.max).toLocaleString()}개`) : '');
         }
         if (detail && Array.isArray(detail.rows) && detail.rows.length) {
           srcEl.hidden = false;
@@ -1851,13 +1849,10 @@
           <div class="wx-row"><div><b>대사마다 작은 각주 [1] [2]</b><small>누르면 풀이 창 (모델 호출 없음)</small></div><label class="wx-sw"><input type="checkbox" id="wx_utter"><i></i></label></div>
           <div class="wx-row"><div><b>추가 해설이 더 읽을 앞 메시지</b><small>0 = 그 메시지 하나</small></div><input type="number" class="text_pole wx-num" id="wx_prev" min="0" max="10" inputmode="numeric"></div>
           <div class="wx-row"><div><b>추가 해설이 더 읽을 뒤 메시지</b><small>많을수록 비용 증가</small></div><input type="number" class="text_pole wx-num" id="wx_next" min="0" max="10" inputmode="numeric"></div>
-        </div>
-        <div class="wx-lab">형세도</div>
-        <div class="wx-card">
-          <div class="wx-row"><div><b>작중 로그가 한 번에 읽는 분량</b><small>봇 답변 턴 수 · 자동 갱신 주기</small></div><select class="text_pole" id="wx_logturns" style="width:auto"><option value="5">5턴</option><option value="10">10턴</option><option value="15">15턴</option><option value="20">20턴</option><option value="30">30턴</option><option value="40">40턴</option><option value="50">50턴</option></select></div>
           <div class="wx-row"><div><b>프로필 없이 본 모델 사용 허용</b><small>끄면 프로필이 없을 때 먼저 물어요</small></div><label class="wx-sw"><input type="checkbox" id="wx_mainok"><i></i></label></div>
         </div>
-        <button type="button" class="wx-btn wx-primary" id="wx_atlas" style="margin-top:10px"><i class="fa-solid fa-map"></i> 형세도 열기</button>
+        <div class="wx-lab">형세도</div>
+        <button type="button" class="wx-btn wx-primary" id="wx_atlas"><i class="fa-solid fa-map"></i> 형세도 열기</button>
         <p class="wx-tip"><i class="fa-solid fa-lightbulb"></i> 형세도: 메시지 ✎ 옆 <b class="wx-hanzi">圖</b> · ☰ 메뉴 · <b>/samguk</b></p>
         <p class="wx-credit">원작 확장: <b>teachmurim</b> v1.8.1 by <b>Myo</b> (github.com/lolopresent/teachmurim)<br>삼국지 사전·사건·지역 자료: 삼국지 확장 자료집 v2.0.0<br>지도: 이 확장을 위해 새로 그린 개략도 (기존 지도 그림을 옮겨 쓰지 않음)</p>
       </section>
@@ -1868,7 +1863,7 @@
           <label class="wx-plab" for="wx_prof"><b>기본</b><small>풀이 · 해설 · 용어 찾기</small></label>
           <select class="text_pole" id="wx_prof"></select>
           <div class="wx-prow"><button type="button" class="wx-btn wx-test" id="wx_test"><i class="fa-solid fa-vial"></i> 테스트</button><small class="wx-msg" id="wx_profmsg" role="status"></small></div>
-          <label class="wx-plab" for="wx_prof_hi"><b>정밀</b><small>책략 분석 · 작중 로그 — 보내기 전에 확인</small></label>
+          <label class="wx-plab" for="wx_prof_hi"><b>정밀</b><small>책략 분석 — 보내기 전에 확인</small></label>
           <select class="text_pole" id="wx_prof_hi"></select>
           <div class="wx-prow"><button type="button" class="wx-btn wx-test" id="wx_test_hi"><i class="fa-solid fa-vial"></i> 테스트</button><small class="wx-msg" id="wx_profmsg_hi" role="status"></small></div>
         </div>
@@ -1937,7 +1932,6 @@
       q('wx_utter').checked = CFG.UTTER !== false;
       q('wx_prev').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_PREV) || 0)));
       q('wx_next').value = String(Math.max(0, Math.min(10, Number(CFG.CTX_NEXT) || 0)));
-      { const el = q('wx_logturns'), v = String(Math.round(Number(CFG.LOG_TURNS)) || 20); if (![...el.options].some(o => o.value === v)) el.add(new Option(v + '턴', v)); el.value = v; }
       q('wx_think').value = CFG.THINK === 'profile' ? 'profile' : 'light';
       q('wx_mainok').checked = !!CFG.MAIN_OK;
       q('wx_maxtok').value = Number(CFG.MAX_TOKENS) > 0 ? String(CFG.MAX_TOKENS) : '';
@@ -2226,7 +2220,6 @@
     const numSetting = (id, key) => { q(id).onchange = e => { CFG[key] = Math.max(0, Math.min(10, parseInt(e.target.value, 10) || 0)); saveCfg(); sync(); }; };
     numSetting('wx_prev', 'CTX_PREV');
     numSetting('wx_next', 'CTX_NEXT');
-    q('wx_logturns').onchange = e => { CFG.LOG_TURNS = Number(e.target.value) || 20; saveCfg(); };
     q('wx_think').onchange = e => { CFG.THINK = e.target.value === 'profile' ? 'profile' : 'light'; saveCfg(); };
     q('wx_mainok').onchange = e => { CFG.MAIN_OK = e.target.checked; saveCfg(); };
     q('wx_maxtok').onchange = e => { setMaxTokens(parseInt(e.target.value, 10)); };
