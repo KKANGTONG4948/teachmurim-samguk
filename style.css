@@ -635,3 +635,43 @@ body.wx-theme-light #tm-panel .tm-px:hover{background:rgba(0,0,0,.06)}
 .tm-hint{display:block;margin-top:6px;font-size:.8em;opacity:.72}
 #tm-ask .tm-asksr{flex-wrap:wrap}
 #tm-ask .tm-asksr small{max-width:100%}
+
+#tm-ask .tm-asknote{margin:10px 0 0;padding:0 0 0 18px;font-size:.88em;color:#d9c9a0}
+#tm-ask .tm-asknote li{margin:2px 0}
+body.wx-theme-light #tm-ask .tm-asknote{color:#6b5320}
+
+/* 거점 지도 · 작중 로그 */
+#tm-atlas .oc {font-size:14px;line-height:1.45;color:#eee6d1;overflow-wrap:anywhere;padding-bottom:12px}
+#tm-atlas .oc button,#tm-atlas .oc input {margin:0;border:1px solid #6e705e;border-radius:10px;background:#212822;color:#f4ecd6;font:inherit;line-height:1.3;min-width:44px;min-height:44px;padding:8px 12px;box-sizing:border-box;touch-action:manipulation}
+#tm-atlas .oc button {cursor:pointer;width:auto}
+#tm-atlas .oc button:disabled {opacity:.6;cursor:wait}
+#tm-atlas .oc button[aria-pressed=true] {border-color:#edd39a;background:#423c28}
+#tm-atlas .oc button.oc-primary {background:#d6bc7d;border-color:#d6bc7d;color:#111914;font-weight:700}
+#tm-atlas .oc input {font-size:16px;width:4.5em}
+#tm-atlas .oc input[data-custom] {flex:1;width:6em}
+#tm-atlas .oc i {display:inline-block;width:14px;height:14px;vertical-align:-2px;margin-right:5px;border:1px solid #ffffff70;border-radius:4px;box-sizing:border-box}
+#tm-atlas .oc i.oc-here {border:2px solid #f4ecd6}
+#tm-atlas .oc i.oc-sample {width:21px;height:18px;vertical-align:-4px;border-color:var(--line);background:repeating-linear-gradient(135deg,var(--line) 0 1px,#0c1a14 1px 5px)}
+#tm-atlas .oc small,#tm-atlas .oc p {font-size:13px;color:#c3b99e;font-weight:400}
+#tm-atlas .oc p {margin:8px 0}
+#tm-atlas .oc p[role] {margin:8px 16px;color:#ebd099}
+#tm-atlas .oc p[role=alert] {color:#ffae93}
+#tm-atlas .oc-list,#tm-atlas .oc-row {display:flex;align-items:center;flex-wrap:wrap;gap:7px}
+#tm-atlas .oc-row {justify-content:space-between}
+#tm-atlas .oc-row>span:first-child {margin-right:auto}
+#tm-atlas .oc-list {margin:10px auto 14px;justify-content:center}
+#tm-atlas .oc>.oc-list {padding:0 16px;gap:9px 14px;font-size:13px}
+#tm-atlas .oc-pick,#tm-atlas .oc-controls {margin:12px 14px 0;border-top:1px solid #4d5449;padding-top:12px}
+#tm-atlas .oc-pick b,#tm-atlas .oc-ref b {font-size:18px;color:#e7cb89}
+#tm-atlas .oc-pick .oc-list {justify-content:flex-start}
+#tm-atlas .oc-pick button[data-owner] {padding:8px 10px}
+#tm-atlas .oc-controls details {margin-top:10px}
+#tm-atlas .oc-controls summary {cursor:pointer;padding:11px 0;color:#cbb786}
+#tm-atlas .oc-controls [data-occ=restore] {margin-top:12px}
+#tm-atlas .oc-zones {width:100%;display:block;touch-action:manipulation;background:#171e1a;border-block:1px solid #3d4338}
+#tm-atlas .oc-zones g[data-zone] {cursor:pointer}
+#tm-atlas .oc-zones text {font-family:inherit;font-weight:750;fill:#fff4d8;text-anchor:middle;paint-order:stroke;stroke:#0b100bef;stroke-linejoin:round;stroke-width:2.55;pointer-events:none}
+#tm-atlas .oc-zones .oc-owner {font-weight:600;fill:#fff9ed;stroke-width:2.3}
+#tm-atlas .oc-shade {position:fixed;top:0;left:0;width:100vw;height:100vh;height:100dvh;display:grid;place-items:center;z-index:3;background:#080d0ac4}
+#tm-atlas .oc-ref {width:min(86%,330px);padding:18px;box-sizing:border-box;background:#19201b;border:1px solid #b39f6b;border-radius:16px;max-height:90dvh;overflow:auto}
+#tm-atlas .oc-ref .oc-row+.oc-row,#tm-atlas .oc-ref p+.oc-row {border-top:1px solid #484e42;padding:14px 0;font-size:16px}

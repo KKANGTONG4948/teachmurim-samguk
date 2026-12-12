@@ -558,6 +558,88 @@ function mixHex(a, b, t) {
   return '#' + pa.map((v, i) => Math.round(v + (pb[i] - v) * t).toString(16).padStart(2, '0')).join('');
 }
 
+// 'stripes' stores partial claims. All cities in the same disputed area share
+// one paint server. An explicit capture or manual edit clears stripes there.
+export function occupationGroups(region,cells) {
+  const groups = [], disputed = new Map();
+  for (const z of region.zones) {
+    const {owner,stripes} = cells.get(z.id);
+    if (!stripes.length) {
+      groups.push({zones:[z],owners:[owner],partial:false,hatch:false});
+      continue;
+    }
+    const key = JSON.stringify([...stripes].sort());
+    if (!disputed.has(key)) {
+      const g = {zones:[],owners:[...stripes],partial:true,hatch:false};
+      disputed.set(key,g);
+      groups.push(g);
+    }
+    disputed.get(key).zones.push(z);
+  }
+  for (const g of disputed.values()) {
+    if (g.owners.length>1) continue;
+    // A historical record for one city cannot identify the other party
+    // across an entire province. Only keep a common, known prior holder.
+    const other = cells.get(g.zones[0].id).owner;
+    if (other && other!==g.owners[0] && g.zones.every(z=>cells.get(z.id).owner===other))
+      g.owners.unshift(other);
+    else g.hatch = true;
+  }
+  return groups;
+}
+
+// Area to the left of x = integral of min(x, longitude) dy along the outline.
+// Shared edges cancel, even for a concave region or a city excluded in the middle.
+export function occupationCuts(zones,count) {
+  if (count<2) return [];
+  if (zones.length===1 && zones[0].cuts?.[count]) return zones[0].cuts[count];
+  const edges=[];
+  for (const z of zones) {
+    const pts=(z.contour || z.points).split(' ').map(p=>p.split(',').map(Number));
+    for (let i=0;i<pts.length;i++) {
+      const [x,y]=pts[i], [u,v]=pts[(i+1)%pts.length];
+      if (y!==v) edges.push({lo:Math.min(x,u),hi:Math.max(x,u),dy:v-y});
+    }
+  }
+  function area(cut) {
+    let sum=0;
+    for (const {lo,hi,dy} of edges) {
+      const avg = cut>=hi ? (lo+hi)/2 : cut<=lo ? cut : cut-(cut-lo)**2/(2*(hi-lo));
+      sum+=dy*avg;
+    }
+    return sum;
+  }
+  const total=area(360);
+  return Array.from({length:count-1},(_,i)=>{
+    let lo=0,hi=360;
+    const target=total*(i+1)/count;
+    for(let n=0;n<20;n++) {
+      const x=(lo+hi)/2;
+      if (area(x)<target) lo=x;
+      else hi=x;
+    }
+    return +((lo+hi)/2).toFixed(3);
+  });
+}
+
+export const hatchInk = color => color.startsWith('#') ? mixHex(color,'#edf5e8',.115) : color;
+
+export function occupationPaint(key, {colors,cuts,hatch}, width, scale=1) {
+  if (hatch) {
+    const gap = 6.5*scale;
+    const defs = `<pattern id="${key}" patternUnits="userSpaceOnUse" width="${gap}" height="${gap}" patternTransform="rotate(45)">
+      <rect width="${gap}" height="${gap}" fill="#0c1a14"/><rect x="${gap/2}" width="${.9*scale}" height="${gap}" fill="${hatchInk(colors[0])}"/></pattern>`;
+    return {defs,fill:`url(#${key})`};
+  }
+  if (colors.length === 1) return {defs:'',fill:colors[0]};
+  const edges = cuts && [0,...cuts,width];
+  const coords = edges ? `gradientUnits="userSpaceOnUse" x1="0" y1="0" x2="${width}" y2="0"` : '';
+  const stops = colors.map((color,j) => [j,j+1].map(i=>
+    `<stop offset="${edges ? edges[i]/width : i/colors.length}" stop-color="${color}"/>`).join('')).join('');
+  const defs = `<linearGradient id="${key}" ${coords}>${stops}</linearGradient>`;
+  return {defs,fill:`url(#${key})`};
+}
+
 /** 권역의 상세 지도 범위(가로세로 비율 aspect = 너비 ÷ 높이에 맞춰 넓힌다). */
 export function areaView(map, areaId, aspect = 1.25, pad = 0.14) {
   const a = map.overview.areas.find((x) => x.id === areaId);
@@ -592,7 +674,7 @@ export function renderOverview(map, st = {}, opt = {}) {
   const px = (n) => +(n / k).toFixed(2);
   const fs = (n) => +((n * ts) / k).toFixed(2);
   const factions = st.factions || {};
-  const col = (f) => (FACTION_HUES[(factions[f] && factions[f].hue) || 'gray'] || FACTION_HUES.gray)[2];
+  const col = (f) => (st.occupation && factions[f]?.color) || (FACTION_HUES[(factions[f] && factions[f].hue) || 'gray'] || FACTION_HUES.gray)[2];
   const chain = (id, cont) => seg(O.chains[Math.abs(id) - 1], id < 0, cont);
   const areaD = O.areas.map((a) => a.rings.map((r) => r.map((id, n) => chain(id, n > 0)).join('') + 'Z').join(''));
   const landD = O.land.map(ring).join('') + O.islands.filter((i) => i.area >= 0).map((i) => ring(i.p)).join('');
@@ -610,18 +692,25 @@ export function renderOverview(map, st = {}, opt = {}) {
   out.push(`<path d="${outerD}" fill="${T.outer}"/>`);
 
   // 권역 채움
+  const occupationFills = [];
   out.push(`<g clip-path="url(#${idp}-land)">`);
   O.areas.forEach((a, i) => {
     const hs = holders(a.id);
     const own = ownerOf(hs);
     let fill = own ? col(own.f) : T.none;
-    if (i === hereIdx) fill = mixHex(fill, '#f4ecd6', 0.2);
+    const paint = st.occupation?.[a.id];
+    if (paint) {
+      const layer = occupationPaint(idp+'-area-'+i,paint,O.w,.9/k);
+      occupationFills[i] = fill = layer.fill;
+      if (layer.defs) out.push(`<defs>${layer.defs}</defs>`);
+    } else if (i === hereIdx) fill = mixHex(fill, '#f4ecd6', 0.2);
     out.push(`<path class="tm-area" data-a="${esc(a.id)}" d="${areaD[i]}" fill="${fill}"/>`);
   });
   O.islands.forEach((isl) => {
     if (isl.area < 0) return;
     const hs = holders(O.areas[isl.area].id);
-    out.push(`<path d="${ring(isl.p)}" fill="${ownerOf(hs) ? col(ownerOf(hs).f) : T.none}" pointer-events="none"/>`);
+    const fill = occupationFills[isl.area] || (ownerOf(hs) ? col(ownerOf(hs).f) : T.none);
+    out.push(`<path d="${ring(isl.p)}" fill="${fill}" pointer-events="none"/>`);
   });
   out.push(`<g fill="none" stroke="${T.river}" stroke-opacity="0.55" stroke-linecap="round" pointer-events="none">${O.rivers.filter((r) => r.w >= 1.4).map((r) => `<path d="${r.d}" stroke-width="${px(1.7)}"/>`).join('')}</g>`);
   out.push(`<path d="${O.inner.map((i) => seg(O.chains[i], false, false)).join('')}" fill="none" stroke="${T.gold}" stroke-opacity="0.8" stroke-width="${px(1.15)}" stroke-linejoin="round" stroke-linecap="round" pointer-events="none"/>`);
@@ -687,6 +776,9 @@ export function renderOverview(map, st = {}, opt = {}) {
     // 좁은 화면에서 세력 줄이 이웃 권역으로 넘치면 괄호 속 설명(‘유비(예주목)’의 관직)은 뺀다. 상세 지도와 지역 카드에는 그대로 보인다
     if (holdW() / 2 > cap * 1.25) hs.forEach((h) => { h.name = h.name.replace(/\s*[(（][^)）]*[)）]/g, '') || h.name; });
     const owned = !!ownerOf(hs);
+    if (st.occupation && holdW() > 2.5 * cap && hs.length > 1) {
+      hs.splice(0,hs.length,{f:hs[0].f,name:hs.length+'세력'});
+    }
     if (!showHold[i]) hs.length = 0;
     const lines = hs.length ? 2 : 1;
     const total = nameSize + (lines > 1 ? subSize * 1.45 : 0);
@@ -733,4 +825,27 @@ export function renderOverview(map, st = {}, opt = {}) {
 
   out.push('</svg>');
   return out.join('');
+}
+
+// Frame the selectable cells with the same coast, adjacent regions and rivers as
+// the overview. Neighbouring land is only for orientation and has no hit targets.
+export function detailContext(map, region) {
+  if (!region.transform) return { land:'', rivers:'' };
+  const o = map.overview;
+  const matrix = 'matrix(' + region.transform.join(' ') + ')';
+  const land = o.land.map(ring).join('') + o.islands.map(i => ring(i.p)).join('');
+  const rim = new Set(o.areas.find(a=>a.id===region.id).rings.flat().map(n=>Math.abs(n)-1));
+  const borders = o.inner.filter(i=>!rim.has(i)).map(i => seg(o.chains[i],false,false)).join('');
+  const attrs = `transform="${matrix}" pointer-events="none" aria-hidden="true"`;
+  // 형주에서는 벌려 놓은 두 강변의 거점 사이로 장강을 지나게 한다.
+  const water = region.id === '형주'
+    ? `<path stroke-width="3.1" d="M-3 167 C17 173 30 187 34 197 S53 211 67 210 Q99 205 106 219 C111 232 129 226 139 224 S159 222 173 224 Q181 227 188 215 C199 199 221 199 240 207 S255 241 280 249 S299 279 326 267 S341 244 364 241"/>
+       <path stroke-width="1.28" d="M63 -4 C96 18 64 38 86 65 S110 80 99 109 Q88 135 125 142 T171 150 Q189 155 191 179 T202 205"/>`
+    : `<g transform="${matrix}" clip-path="url(#oc-continent)">${o.rivers.map(r => `<path d="${r.d}" stroke-width="${1.52*r.w}" vector-effect="non-scaling-stroke"/>`).join('')}</g>`;
+  return {
+    land: `<g ${attrs}><defs><clipPath id="oc-continent"><path d="${land}"/></clipPath></defs>
+      <path d="${land}" fill="#1c2620" stroke="#41493e" vector-effect="non-scaling-stroke"/>
+      <path d="${borders}" clip-path="url(#oc-continent)" stroke="#414b3f" fill="none" vector-effect="non-scaling-stroke"/></g>`,
+    rivers: `<g aria-hidden="true" pointer-events="none" fill="none" stroke="#2585ae" stroke-opacity=".92" stroke-linecap="round">${water}</g>`
+  };
 }

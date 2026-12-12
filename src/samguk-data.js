@@ -25,7 +25,7 @@ const FILES = {
   calendar: 'calendar.json', eventsH: 'events.history.json', eventsR: 'events.romance.json',
   links: 'event-links.json', views: 'event-views.json', overviews: 'regional-overviews.json',
   aliases: 'map-and-aliases.json', peopleCards: 'people.snapshots.json', glossary: 'glossary.json',
-  lookup: 'glossary.lookup.json', policies: 'policies.json', map: 'map.json',
+  lookup: 'glossary.lookup.json', policies: 'policies.json', map: 'map.json', strongholds: 'strongholds.json',
 };
 export async function loadPack(v) {
   const out = {};

@@ -2,10 +2,10 @@
    · 대사 각주 [1][2] → 대사 풀이 창 (쉬운 풀이 · 추가 해설 · 책략 분석)
    · 추가 해설: 메시지 원문 전체를 읽고 인물별 해설 → 질문과 답 → 이 장면의 정책·책략 목록
    · 책략 분석: 내장 자료가 있으면 바로 열고, 없으면 한 번 확인한 뒤 모델이 분석
-   · 형세도: 정사 / 연의, 큰 지도 → 지역 상세
-   모델 호출은 사용자가 버튼을 눌렀을 때만 한다. 결과는 요청을 시작한 채팅·메시지·스와이프에만 붙인다. */
+   · 형세도: 작중 로그 / 정사 / 연의, 큰 지도 → 지역 상세
+   작중 로그 자동 갱신은 사용자가 채팅별로 켰을 때만 한다. 결과는 요청을 시작한 채팅·메시지·스와이프에만 붙인다. */
 
-export function initSamguk(api, D, M, pack, lex) {
+export function initSamguk(api, D, M, pack, lex, O) {
   const { H, CFG } = api;
   const ctx = api.ctx;
   const map = pack.map || null;
@@ -369,13 +369,17 @@ export function initSamguk(api, D, M, pack, lex) {
   const END_NOTE = '\n\n답을 모두 쓴 뒤 마지막 줄에 [끝] 이라고만 적는다.';
   const END_RE = /\s*[\[［【]\s*끝\s*[\]］】]\s*$/;
   /** → { text, done } done: 모델이 마침 표시까지 적었는가 */
+  let ownCalls = 0; // 독해 요청 중에는 로그 지도의 자동 갱신을 시작하지 않는다.
   async function callModel(sys, prompt, maxTokens, conn, effort) {
-    const reply = await api.ask(sys, prompt + END_NOTE, { maxTokens, profile: conn ? conn.profile : CFG.PROFILE, effort });
-    let s = String(reply || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').trim();
-    const done = END_RE.test(s) || END_RE.test(s.replace(/\s*```\s*$/, ''));
-    s = s.replace(/\s*```\s*$/, m => (END_RE.test(s.slice(0, s.length - m.length)) ? '' : m)).replace(END_RE, '').trim();
-    if (!s) throw new Error('빈 응답');
-    return { text: s, done };
+    ownCalls++;
+    try {
+      const reply = await api.ask(sys, prompt + END_NOTE, { maxTokens, profile: conn ? conn.profile : CFG.PROFILE, effort, occupation: sys === LOG_SYS });
+      let s = String(reply || '').replace(/<think(?:ing)?>[\s\S]*?<\/think(?:ing)?>/gi, '').trim();
+      const done = END_RE.test(s) || END_RE.test(s.replace(/\s*```\s*$/, ''));
+      s = s.replace(/\s*```\s*$/, m => (END_RE.test(s.slice(0, s.length - m.length)) ? '' : m)).replace(END_RE, '').trim();
+      if (!s) throw new Error('빈 응답');
+      return { text: s, done };
+    } finally { ownCalls--; }
   }
   /** → { d, whole } whole: JSON이 끝까지 닫혀 있는가. 중간에 끊긴 JSON은 읽을 수 있는 데까지만 건진다(whole:false) */
   function readJson(reply) {
@@ -1201,9 +1205,9 @@ export function initSamguk(api, D, M, pack, lex) {
   at.setAttribute('aria-label', '삼국지 형세도');
   at.innerHTML = '<div class="tm-at"></div>';
   const atBox = at.firstChild;
-  // mode: 'history'(정사) | 'romance'(연의). mesId: 시점을 읽을 메시지(mes: 열 때 그 자리에 있던 글). T: 지도에 쓰는 시점. read: 상태창에서 읽은 시점(직접 고른 것과 견준다).
+  // mode: 'history'(정사) | 'romance'(연의) | 'log'(작중 로그). mesId: 시점을 읽을 메시지(mes: 열 때 그 자리에 있던 글). T: 지도에 쓰는 시점. read: 상태창에서 읽은 시점(직접 고른 것과 견준다).
   // picks: 직접 고른 시점 — 그 메시지(채팅에 올라와 있는 글 자체)에 붙여 둔다. 메모리에만 두고 채팅에는 저장하지 않는다
-  const S = { open: false, mode: 'history', T: null, read: null, picks: new WeakMap(), anchors: {}, shown: 'history', area: null, mesId: 0, mes: null, edit: false, clue: null, pop: null, status: '', readErr: '', pushed: false };
+  const S = { open: false, mode: 'history', T: null, read: null, picks: new WeakMap(), anchors: {}, shown: 'history', area: null, mesId: 0, mes: null, latest: false, logErr: '', tabNote: '', edit: false, clue: null, pop: null, status: '', readErr: '', pushed: false };
   const emptyT = () => ({ year: null, month: null, day: null, season: null, eraKo: '', anchor: null, here: null, seat: '', src: '' });
   // 시점(연·월·계절)이 같은가. 달이 있으면 계절은 그 달의 계절로 본다(‘시점 바꾸기’ 칸에 보이는 대로). 날·연호는 시점을 고를 때 따라 바뀌는 칸이다
   const TIME_KEYS = ['year', 'month', 'day', 'season', 'eraKo', 'alts'];
@@ -1218,7 +1222,574 @@ export function initSamguk(api, D, M, pack, lex) {
     if (type) return type === 'narrator';
     return !(m.is_system && !m.is_user && SYS_NAMES.has(m.name));
   };
+  /** 완료된 일반 RP 봇 답변인가(이것 하나가 1턴이다) */
+  const isBot = m => okMsg(m) && !m.is_user && !(m.extra && m.extra.type);
   const lastOk = () => { const chat = ctx().chat || []; for (let i = chat.length - 1; i >= 0; i--) if (okMsg(chat[i])) return i; return Math.max(0, chat.length - 1); };
+
+  const tidy = s => String(s || '')
+    .replace(/<(choices?|options?|think(?:ing)?|style|script)\b[^>]*>[\s\S]*?<\/\1\s*>/gi, '')
+    .replace(/```(?:html|css|js|javascript|xml|svg)\b[\s\S]*?```/gi, '')
+    .replace(/!\[[^\]]*\]\([^)]*\)|<img\b[^>]*>/gi, '').trim();
+  function controlAnchor(msg) {
+    if (!msg || typeof msg.mes !== 'string') return '';
+    return D.hash53(JSON.stringify([msg.send_date || msg.mes, msg.name, !!msg.is_user, msg.swipe_id ?? 0]));
+  }
+  function controlIndices(chat) {
+    const indices = new Map();
+    chat.forEach((msg, i) => {
+      const anchor = controlAnchor(msg);
+      if (anchor) indices.set(anchor, indices.has(anchor) ? -1 : i);
+    });
+    return indices;
+  }
+  const LOG_MAX = 10000; // 한 번 호출의 최대 출력 토큰
+  const logTurns = () => clamp(Math.round(Number(CFG.LOG_TURNS)) || 20, 1, 200);
+  /** 메시지 from~upto의 내용(스와이프 포함)이 그대로인지 가리는 서명 */
+  const rangeSig = (chat, from, upto) => D.hash53(chat.slice(Math.max(0, from), upto + 1).map(m => (m && typeof m.mes === 'string' ? (m.swipe_id ?? 0) + ':' + m.mes : '')).join('\u0001'));
+  /** from~upto의 턴 수(완료된 일반 RP 봇 답변의 수) */
+  const turnsIn = (chat, from, upto) => { let n = 0; for (let i = Math.max(0, from); i <= upto && i < chat.length; i++) if (isBot(chat[i])) n++; return n; };
+  /** 이 채팅의 마지막 완료 지점. -1이면 아직 읽지 않았다. */
+  function scanOf(md, chat) {
+    const box = md && md.tm_occupation, last = chat.length - 1;
+    if (!box) return { done: -1 };
+    const sc = box.scan;
+    if (sc && Number.isInteger(sc.done)) {
+      let done = sc.done;
+      if (sc.anchor && done >= 0) {
+        const idx = controlIndices(chat), i = idx.get(sc.anchor);
+        if (i != null && i >= 0) done = i;
+        // 읽은 곳의 메시지를 찾지 못하면(스와이프·삭제·갈래 복사) 그 앞에 찍어 둔 표시 가운데 남아 있는 가장 뒤의 것으로 자리를 잡는다.
+        // 바로 앞(세 글 안)의 표시면 그만큼 뒤까지(끝 글을 스와이프한 경우), 더 떨어진 표시면 그 표시까지만 읽은 것으로 본다(읽지 않은 글을 읽은 것으로 넘기지 않는다)
+        else for (const m of arr(sc.marks).slice().reverse()) {
+          if (!Array.isArray(m) || !Number.isInteger(m[0]) || m[0] > sc.done) continue;
+          const j = m[1] ? idx.get(m[1]) : null;
+          if (j != null && j >= 0) { done = sc.done - m[0] <= 3 ? j + (sc.done - m[0]) : j; break; }
+        }
+      }
+      return { done: Math.min(done, last), saved: sc };
+    }
+    return {done:-1};
+  }
+  const scanPut = (box, chat, done) => {
+    // 표시(marks): 읽은 글 가운데 끝의 40개와, 그 앞은 띄엄띄엄. 읽은 곳의 메시지가 바뀌거나 사라져도 자리를 다시 찾는 데 쓴다
+    const ids = [];
+    for (let i = 0; i <= done && i < chat.length; i++) if (okMsg(chat[i])) ids.push(i);
+    const step = Math.max(10, Math.ceil(ids.length / 30));
+    const marks = ids.filter((i, k) => k >= ids.length - 40 || k % step === 0).map(i => [i, controlAnchor(chat[i])]);
+    box.scan = { v: 1, done, anchor: done >= 0 && chat[done] ? controlAnchor(chat[done]) : '', t: Date.now(), ...(marks.length && { marks }) };
+  };
+  /** 읽을 구간을 나눈다: from~upto의 일반 RP 원문을 per턴마다 한 번에 읽는다 → [{ from, upto, ids, turns }] */
+  function planChunks(chat, from, upto, per) {
+    const out = [];
+    let cur = null;
+    for (let i = Math.max(0, from); i <= upto && i < chat.length; i++) {
+      if (!okMsg(chat[i])) continue;
+      if (!cur) cur = { from: i, upto: i, ids: [], turns: 0 };
+      cur.ids.push(i);
+      cur.upto = i;
+      if (isBot(chat[i]) && ++cur.turns >= per) { out.push(cur); cur = null; }
+    }
+    // 봇 답변 없이 남은 꼬리(사용자 글뿐)는 따로 부르지 않고 앞 구간에 붙인다
+    if (cur) { const prev = out[out.length - 1]; if (!cur.turns && prev) { prev.ids.push(...cur.ids); prev.upto = cur.upto; } else out.push(cur); }
+    return out;
+  }
+  const logFlights = new Map();
+  /* 다른 탭에서 같은 채팅을 읽는 중인지는 localStorage로만 알 수 있다(탭끼리는 기억을 나누지 않는다).
+     채팅 이름은 적지 않고 서명만 적는다. 탭이 닫혀 남은 표시는 10분 뒤 무시한다 */
+  // 읽는 중 표시는 요청을 승인한 뒤에만 세우고, 읽는 동안 TAB_BEAT마다 다시 찍는다. TAB_STALE 동안 소식이 없으면(탭이 닫힘) 무시한다
+  const TAB_ID = Math.random().toString(36).slice(2), TAB_KEY = 'tm_occupation_reading', TAB_TTL = 10 * 60 * 1000, TAB_STALE = 150 * 1000, TAB_BEAT = 20 * 1000;
+  const tabKey = chatId => D.hash53('chat:' + chatId);
+  const tabRead = raw => { try { const o = JSON.parse(raw || '{}'); return o && typeof o === 'object' ? o : {}; } catch { return {}; } };
+  /** 이 탭이 그 채팅을 읽기 시작했다(state 'on') / 결과를 저장하고 끝냈다('done') / 저장 없이 끝냈다('off') */
+  function tabMark(chatId, state) {
+    if (!chatId) return;
+    try {
+      const all = tabRead(localStorage.getItem(TAB_KEY)), now = Date.now(), k = tabKey(chatId);
+      for (const key of Object.keys(all)) if (!all[key] || now - all[key].t > TAB_TTL) delete all[key];
+      if (state === 'off') { if (all[k] && all[k].tab === TAB_ID) delete all[k]; }
+      else all[k] = { tab: TAB_ID, t: now, ...(state === 'done' && { done: true }) };
+      localStorage.setItem(TAB_KEY, JSON.stringify(all));
+    } catch {}
+  }
+  /** 다른 탭이 그 채팅에 남긴 표시: 읽는 중이면 { busy: true }, 방금 읽기를 마쳤으면 { done: true } */
+  function tabOther(chatId, raw) {
+    if (!chatId) return null;
+    try {
+      const f = tabRead(raw === undefined ? localStorage.getItem(TAB_KEY) : raw)[tabKey(chatId)];
+      const age = f ? Date.now() - f.t : 0;
+      return f && f.tab !== TAB_ID && age <= (f.done ? TAB_TTL : TAB_STALE) ? { busy: !f.done, done: !!f.done, left: f.done ? 0 : TAB_STALE - age } : null;
+    } catch { return null; }
+  }
+  window.addEventListener('storage', e => {
+    if (e.key !== TAB_KEY) return;
+    // 다른 탭이 이 채팅을 읽고 저장했다: 이 탭의 채팅 기록에는 그 결과가 없으니 알려 준다
+    const id = chatIdNow(), was = tabOther(id, e.oldValue), now = tabOther(id, e.newValue);
+    if (now && now.done && !(was && was.done)) S.tabNote = id;
+    // 읽는 중 표시를 다시 찍은 것뿐이면(상태가 그대로면) 화면을 다시 그리지 않는다
+    if (S.open && S.mode === 'log' && (!!was?.busy !== !!now?.busy || !!was?.done !== !!now?.done)) renderAtlas(true);
+  });
+  // 이 탭이 닫히면 읽는 중 표시를 거둔다
+  window.addEventListener('pagehide', () => { for (const [id, f] of logFlights) if (f.locked) tabMark(id, 'off'); });
+  /** 다른 탭의 읽는 중 표시가 낡아 풀리는 때에 맞춰 열린 화면을 다시 그린다(탭이 닫혀 끝내 소식이 오지 않는 경우) */
+  let tabTimer = 0;
+  function tabWatch(left) {
+    clearTimeout(tabTimer);
+    tabTimer = setTimeout(() => { if (S.open) renderAtlas(true); }, Math.max(0, left) + 300);
+  }
+  function buildJob(md, chat, ch, T, blank) {
+    const segs = new Map(), rows = [];
+    let lastWhen = '', carry = '';
+    for (const i of ch.ids) {
+      const m = chat[i];
+      // 지문·대사는 그대로 싣고, 선택지·생각·그림처럼 본문 밖의 글과 상태창은 뺀다(상태창의 때와 곳은 머리말에 옮겨 적는다)
+      let body = '';
+      try { body = tidy(D.splitMessage(m.mes).body || ''); } catch {}
+      let when = '';
+      try {
+        const s = statusNear(i);
+        if (s && s.t && s.t.year) when = atlas.timeLabel({ ...emptyT(), year: s.t.year, month: s.t.month, season: s.t.season, eraKo: s.t.eraKo || '' }) + (s.t.seat ? ' · ' + s.t.seat : '');
+      } catch {}
+      // 본문이 없는 글(상태창·추적 태그뿐인 글)은 보내지 않는다: 태그 안의 글은 원문이 아니어서 근거가 될 수 없다. 때와 곳만 다음 글의 머리말로 넘긴다
+      if (!body) { if (when) carry = when; continue; }
+      when = when || carry;
+      carry = '';
+      segs.set(i, { text: body, anchor: controlAnchor(m) });
+      rows.push(`〈#${i} ${m.is_user ? '사용자' : '상대'} ${m.name || ''}${when && when !== lastWhen ? ` | ${when}` : ''}〉\n${body}`);
+      if (when) lastWhen = when;
+    }
+    const records = blank ? [] : (md.tm_occupation?.records || []);
+    const start = timeFor(ch.from).T;
+    const stamp = start.year ? start : T && T.year ? T : null;
+    const base = stamp ? board.base(atlas.fold('history',stamp)) : new Map();
+    const previous = board.state(base, records, ch.from-1);
+    const corrections = records.filter(r => r.manual && r.at >= ch.from && r.at <= ch.upto)
+      .map(r => `#${r.at} ${board.byId.get(r.ids[0])?.name} → ${r.ruler || '미상'}`);
+    const prompt = ['등록 권역 → 거점',board.catalog,'구간 시작 형세',board.digest(previous),
+      ...(corrections.length ? ['구간 안의 직접 정정',...corrections] : []),'이번 원문',...rows].join('\n');
+    return {segs,prompt};
+  }
+
+  const LOG_SYS = O?.SYSTEM;
+  let board = null;
+  try { if (O && pack.strongholds) board = O.createMap(pack.strongholds); }
+  catch (e) { console.warn('[작중 로그] 거점 자료를 읽지 못했어요.', e); }
+  const saving = new Set();
+  // SillyTavern may return undefined even on an HTTP save failure. Verify the revision
+  // from the same chat's header before committing the cursor or spending another call.
+  async function verifySave(c,id,revision) {
+    const char = c.characters?.[c.characterId];
+    if (!c.groupId && !char?.avatar) return; // Temporary chats have no server file.
+    if (!c.getRequestHeaders) throw new Error('채팅 저장을 확인할 수 없어요.');
+    const body = c.groupId ? {id} : {avatar_url:char.avatar, ch_name:char.name, file_name:id};
+    const r = await fetch(c.groupId ? '/api/chats/group/get' : '/api/chats/get', {
+      method:'POST', headers:c.getRequestHeaders(), cache:'no-store', body:JSON.stringify(body)
+    });
+    if (!r.ok || (await r.json())?.[0]?.chat_metadata?.tm_occupation?.revision !== revision)
+      throw new Error('서버에서 지도 저장을 확인하지 못했어요. 채팅을 다시 열어 확인해 주세요.');
+  }
+  const sameChat = p => chatIdNow() === p.chatId && ctx().chatMetadata === p.metadata;
+  async function commitMap(point, change) {
+    const {metadata:md,chatId} = point;
+    if (!chatId || !sameChat(point) || saving.has(chatId)) throw new Error('채팅과 저장 상태를 확인해 주세요.');
+    const c = ctx(), prev = md.tm_occupation, save = c.saveMetadata || c.saveChat;
+    if (!save) throw new Error('이 채팅에는 저장할 수 없어요.');
+    const next = JSON.parse(JSON.stringify(prev || {records:[]}));
+    change(next);
+    next.revision = Date.now()+'-'+Math.random().toString(36).slice(2);
+    saving.add(chatId);
+    md.tm_occupation = next;
+    try {
+      if (await save.call(c) === false) throw new Error('지도를 저장하지 못했어요.');
+      await verifySave(c,chatId,next.revision);
+    } catch (err) {
+      if (md.tm_occupation === next) {
+        if (prev === undefined) delete md.tm_occupation;
+        else md.tm_occupation = prev;
+      }
+      throw err;
+    } finally { saving.delete(chatId); }
+  }
+  function mapFailure(e) {
+    S.logErr = String(e?.message || e);
+    api.notify('error',S.logErr);
+  }
+  async function landEdit(point,change) {
+    if (S.tabNote === point.chatId) return api.notify('warning','다른 탭에서 저장한 지도를 불러오려면 채팅을 다시 열어 주세요.');
+    if (logFlights.has(point.chatId) || tabOther(point.chatId)?.busy || saving.has(point.chatId)) return;
+    try { await commitMap(point,change); S.logErr = ''; }
+    catch(e) { mapFailure(e); }
+  }
+  async function runScan(mode = 'update', pre = null) {
+    const auto = mode === 'auto', full = mode === 'full';
+    const chatId = chatIdNow(), c0 = ctx(), md = c0.chatMetadata, chat = c0.chat || [];
+    const point = {chatId,metadata:md};
+    if (!board || !chatId || !md || saving.has(chatId) || logFlights.has(chatId) || tabOther(chatId)?.busy) return;
+    if (S.tabNote === chatId) return api.notify('warning','다른 탭에서 저장한 지도를 불러오려면 채팅을 다시 열어 주세요.');
+    if (document.body.dataset.generating) return api.notify('info','답변이 끝나면 읽을 수 있어요.');
+    const sc = scanOf(md,chat), upto = auto ? pre.chunk.upto : S.mesId;
+    const chunks = auto ? [pre.chunk] : planChunks(chat,full ? 0 : sc.done+1,upto,logTurns());
+    if (!chunks.length) {
+      if (!full && (upto > sc.done || autoHeld.has(chatId))) {
+        await landEdit(point,b => { if (upto > sc.done) scanPut(b,chat,upto); });
+        autoHeld.delete(chatId);
+      }
+      api.notify('info','새로 읽을 원문이 없어요.');
+      if (S.open) renderAtlas(true);
+      return;
+    }
+    const flight = {n:0,of:0,locked:false,stop:false};
+    logFlights.set(chatId,flight);
+    const refresh = () => { if (S.open && S.mode === 'log' && sameChat(point)) renderAtlas(true); };
+    const check = ch => {
+      if (!sameChat(point)) throw new Error('채팅을 옮겨 읽기를 중단했어요.');
+      if (rangeSig(chat,ch.from,ch.upto) !== ch.signature) throw new Error('원문이 바뀌어 읽기를 중단했어요.');
+    };
+    const getJob = ch => buildJob(md,chat,ch,auto ? null : S.T, false);
+    let timer, stored = false, conn = pre?.conn, count = 0, dropped = 0;
+    try {
+      S.logErr = '';
+      const estimates = [];
+      for (const ch of chunks) {
+        ch.signature = rangeSig(chat,ch.from,ch.upto);
+        const job = buildJob(md,chat,ch,auto ? null : S.T,full);
+        if (job.segs.size) estimates.push(LOG_SYS + job.prompt + END_NOTE);
+      }
+      flight.of = estimates.length;
+      if (full && !flight.of) return api.notify('info','다시 읽을 본문이 없어요.');
+      if (!auto && flight.of) {
+        refresh();
+        conn = await api.ensureConn({title:full ? '전체 재분석' : sc.done >= 0 ? '작중 로그 갱신' : '작중 로그 처음 읽기',
+          tier:'hi', profileOnly:true,
+          note:[...(full ? ['현재 지도와 직접 정정을 백업하고 처음부터 읽어요. 선택한 시점 이후의 기록도 초기화돼요.'] : []),
+            '숨겨 둔 RP 원문도 포함해요.'],
+          est:{calls:flight.of,text:estimates.join('\n'),max:LOG_MAX,each:flight.of>1,
+            rows:[['메시지 범위',`#${chunks[0].from}~#${upto} · ${chunks.reduce((n,ch)=>n+ch.turns,0)}턴`]]}});
+        if (!conn.ok) { if (api.profiles().length) api.notify('info','취소했어요. 모델을 부르지 않았습니다.'); return; }
+        if (!conn.profile) throw new Error('정밀 프로필을 지정해 주세요.');
+        if (tabOther(chatId)?.busy || !sameChat(point)) return;
+      }
+      flight.locked = true;
+      tabMark(chatId,'on');
+      timer = setInterval(() => tabMark(chatId,'on'),TAB_BEAT);
+      check(chunks[0]);
+      if (full) {
+        // Save a durable backup first. Even the first model or save failure leaves the old map visible.
+        await commitMap(point,b => { b.backup = {records:b.records,scan:b.scan}; });
+      }
+      for (const [i,ch] of chunks.entries()) {
+        if (flight.stop) break;
+        check(ch);
+        const job = full && !i ? buildJob(md,chat,ch,S.T,true) : getJob(ch);
+        let accepted = [];
+        if (job.segs.size) {
+          if (++flight.n > flight.of) throw new Error('호출 횟수가 달라져 중단했어요.');
+          refresh();
+          const {text} = await callModel(LOG_SYS,job.prompt,LOG_MAX,conn);
+          check(ch);
+          const events = O.parse(text);
+          accepted = events.map(e=>board.event(e,job.segs)).filter(Boolean);
+          dropped += events.length - accepted.length;
+        }
+        await commitMap(point,b => {
+          if (full && !i) b.records = [];
+          board.append(b.records,accepted,id => {
+            const t = timeFor(id).T;
+            const stamp = t.year ? t : (!auto && S.T?.year ? S.T : null);
+            return stamp ? board.base(atlas.fold('history',stamp)) : new Map();
+          });
+          scanPut(b,chat,i === chunks.length-1 ? upto : ch.upto);
+          b.last = {n:count+accepted.length,dropped};
+        });
+        count += accepted.length;
+        stored = true;
+        autoHeld.delete(chatId);
+        refresh();
+      }
+      api.notify('info',flight.stop ? '완료된 구간까지 저장했어요.' : `형세도 저장 완료 · 사건 ${count}건${dropped ? ' · 제외 '+dropped+'건' : ''}`);
+    } catch(e) {
+      autoHeld.add(chatId);
+      const done = md.tm_occupation?.scan?.done;
+      const msg = `형세도 읽기 중단 · ${done == null ? '새로 저장한 구간이 없어요.' : '#'+done+'까지 저장됨'} ${e.message || e}`;
+      if (sameChat(point)) mapFailure(new Error(msg));
+      else api.notify('warning',msg);
+    } finally {
+      clearInterval(timer);
+      if (flight.locked) tabMark(chatId,stored ? 'done' : 'off');
+      logFlights.delete(chatId);
+      refresh();
+    }
+  }
+
+  let selected = null, reference = false;
+  const clearZone = () => { selected = null; reference = false; };
+  const baseColor = n => {
+    if (!n) return '#505857';
+    const hue = D.factionOf(n).def?.hue;
+    if (hue === 'orange') return '#89683a';
+    if (hue) return hueColor(hue);
+    let seed = 0;
+    for (const c of n) seed = (seed * 31 + c.codePointAt(0)) % 360;
+    return `hsl(${seed} 34% 41%)`;
+  };
+  function occupationPalette(names) {
+    // 원담·원상처럼 같은 집안의 두 이름도 분할 구획에서는 구분해야 한다.
+    const colors = new Map(), used = new Set();
+    const ranked = [...names].map(n=>[n,D.factionOf(n).def?.names[0]===n ? 0 : 1]);
+    for (const [n] of ranked.sort(([a,x],[b,y])=>x-y || a.localeCompare(b,'ko'))) {
+      let color = baseColor(n);
+      if (used.has(color)) {
+        let hue = parseInt(D.hash53(n),36)%360;
+        do {
+          color = `hsl(${hue} 40% 55%)`;
+          hue += 137;
+        } while (used.has(color));
+      }
+      colors.set(n,color);
+      used.add(color);
+    }
+    return n=>colors.get(n) || baseColor(n);
+  }
+  const action = (key, label, disabled=false, style='') =>
+    `<button type="button" data-occ="${key}" class="${style}"${disabled ? ' disabled' : ''}>${label}</button>`;
+  function mapControls(box, busy, flight) {
+    const au = autoOf(box), done = scanOf(ctx().chatMetadata,ctx().chat || []).done;
+    const n = au?.on ? au.n : logTurns(), held = au?.on && autoHeld.has(chatIdNow());
+    return `<div class="oc-controls">
+      <div class="oc-row"><span>${done < 0 ? '아직 읽지 않음' : '#'+done+'까지 읽음'}${au?.on ? ' · 자동 '+n+'턴' : ''}</span>
+      ${busy ? (flight?.locked ? action('stop',flight.stop ? '중단 중…' : '이 구간 뒤 중단',flight.stop) : '읽는 중…')
+        : action('update',done < 0 ? '처음 읽기' : '갱신',false,'oc-primary')+action('full','재분석')}</div>
+      ${held ? '<p>자동 갱신을 멈췄어요. 갱신을 눌러 다시 시작하세요.</p>' : ''}
+      <details><summary>읽기 설정${box.backup ? ' · 백업' : ''}</summary>
+        <p>숨긴 RP도 포함해요. 갱신은 안 읽은 글부터, 재분석은 처음부터 읽어요.</p>
+        <div class="oc-row"><label>한 번에 <input type="number" min="1" max="200" inputmode="numeric" data-interval value="${n}">턴</label>
+        ${action('interval','적용',busy)}${action('auto',au?.on ? '자동 갱신 끄기' : '자동 갱신 켜기',busy)}</div>
+        ${box.backup ? action('restore','재분석 전으로 되돌리기',busy) : ''}
+      </details></div>`;
+  }
+  function zoneMap(region,groups,cells,chipColor) {
+    const shapes = [], labels = [], defs = [];
+    const paintByZone = new Map();
+    for (const g of groups) {
+      const colors = g.owners.map(chipColor);
+      const cuts = M.occupationCuts(g.zones,colors.length);
+      const paint = M.occupationPaint('oc-color-'+g.zones[0].id,{colors,cuts,hatch:g.hatch},360);
+      defs.push(paint.defs);
+      for (const z of g.zones) paintByZone.set(z.id,{group:g,fill:paint.fill});
+    }
+    let outline = '';
+    for (const z of region.zones) {
+      const c = cells.get(z.id), on = selected === z.id;
+      const {group,fill} = paintByZone.get(z.id);
+      const desc = z.name+' · '+group.owners.map(n=>n ? (c.stripes.includes(n) ? '일부 ' : '')+n : '미상').join(' · ');
+      const id = 'oc-cell-'+z.id;
+      shapes.push(`<g data-zone="${z.id}" role="button" tabindex="0" aria-label="${H(desc)}" aria-pressed="${on}" fill="${fill}"
+        stroke-linejoin="round" stroke="#d7cd99" stroke-width=".95"><polygon id="${id}" points="${z.contour || z.points}"/></g>`);
+      if (on) outline = `<use href="#${id}" fill="none" stroke="#fff5ca" stroke-width="3.5" stroke-linejoin="round"/>`;
+      const name = z.name.split('(')[0];
+      const size = name.length > 3 ? 11.5 : name.length === 3 ? 13.5 : 15;
+      // A symbolic split says nothing about which city each ruler holds.
+      const caption = group.partial ? '' : short(c.owner,4);
+      const y = z.y+(caption ? -2 : 5);
+      labels.push(`<circle cx="${z.x-size*name.length/2-2}" cy="${y-5}" r="2.55" fill="#fff2cf" stroke="#10150d" stroke-width="1"/>
+        <text x="${z.x+3}" y="${y}" font-size="${size}">${H(name)}</text>`);
+      if (caption) labels.push(`<text x="${z.x}" y="${z.y+14}" font-size="${caption.length>=4 ? 10.5 : 12.5}" class="oc-owner">${H(caption)}</text>`);
+    }
+    const context = M.detailContext(map,region);
+    return `<svg viewBox="0 0 360 ${region.height}" role="group" aria-label="${H(region.id)} 거점" class="oc-zones">
+      <defs>${defs.join('')}</defs>${context.land}${shapes.join('')}${context.rivers}<g pointer-events="none">${outline}${labels.join('')}</g></svg>`;
+  }
+  function occupationHtml(view,area,W) {
+    if (!board) return '<div class="empty">거점 자료를 불러오지 못했어요.</div>';
+    const md = ctx().chatMetadata, id = chatIdNow(), box = md?.tm_occupation || {};
+    const flight = logFlights.get(id), other = tabOther(id);
+    if (other?.busy) tabWatch(other.left);
+    const busy = !!flight || !!other?.busy;
+    const history = board.base(view), cells = board.state(history,box.records || [],S.mesId);
+    let h = '<div class="oc">';
+    if (S.logErr) h += `<p role="alert">${H(S.logErr)}</p>`;
+    if (flight?.locked) h += `<p role="status">읽는 중… ${flight.n} / ${flight.of}</p>`;
+    if (other?.busy) h += '<p>다른 탭에서 읽는 중…</p>';
+    else if (S.tabNote === id) h += '<p>다른 탭에서 저장했어요. 채팅을 다시 열어 주세요.</p>';
+    const names = new Set(), byArea = new Map();
+    for (const region of pack.strongholds.areas) {
+      const groups = M.occupationGroups(region,cells);
+      byArea.set(region.id,groups);
+      for (const g of groups) for (const n of g.owners) if (n) names.add(n);
+    }
+    const chipColor = occupationPalette(names);
+    const swatch = n => `<i style="background:${chipColor(n)}"></i>${H(n || '미상')}`;
+    const partKey = (n,hatch) => hatch
+      ? `<span><i class="oc-sample" style="--line:${M.hatchInk(chipColor(n))}"></i>${H(n)} 일부 점령</span>`
+      : `<span>${swatch(n)}</span>`;
+    if (!area) {
+      const ov = {areas:{},here:view.ov.here,occupation:{},factions:Object.create(null)};
+      for (const a of pack.strongholds.areas) {
+        const groups = byArea.get(a.id);
+        // Keep western rulers on the left, even when the source catalog is sorted by name.
+        const centers = new Map();
+        for (const g of groups) for (const name of g.owners) {
+          const entry = centers.get(name) || {sum:0,count:0};
+          for (const zone of g.zones) entry.sum += zone.x;
+          entry.count+=g.zones.length;
+          centers.set(name,entry);
+        }
+        const owners = [...centers].sort(([,p],[,q])=>p.sum/p.count-q.sum/q.count).map(([name])=>name);
+        const known = owners.filter(Boolean);
+        const hatch = known.length===1 && groups.some(g=>g.hatch);
+        const colors = (hatch ? known : owners).map(chipColor);
+        ov.occupation[a.id] = {colors,cuts:a.cuts?.[colors.length],hatch};
+        ov.areas[a.id] = known.map(name => ({f:name, name:short(name,4)}));
+        for (const name of known) ov.factions[name] = {name,color:chipColor(name)};
+      }
+      const hasHatch = Object.values(ov.occupation).some(p=>p.hatch);
+      h += `<div class="map">${M.renderOverview(map,ov,{k:W/map.overview.w,ts:1,idp:'ocov'})}</div>
+        <div class="hint">지역을 눌러 거점 보기${hasHatch ? ' · 빗금은 해당 세력의 일부 점령' : ''}</div>
+        <div class="oc-list">${[...names,''].map(n=>`<span>${swatch(n)}</span>`).join('')}${view.ov.here?'<span><i class="oc-here"></i>현재 위치</span>':''}</div>`;
+    } else {
+      const region = board.regions.get(area.id), z = board.byId.get(selected);
+      const groups = byArea.get(area.id);
+      h += zoneMap(region,groups,cells,chipColor);
+      const partial = new Set();
+      for (const g of groups) if (g.partial) for (const n of g.owners) partial.add(partKey(n,g.hatch));
+      if (partial.size) h += `<div class="oc-list">${[...partial].join('')}</div>`;
+      if (z && z.area === area.id) {
+        const c = cells.get(z.id), group = groups.find(g=>g.zones.some(v=>v.id===z.id));
+        if (c.owner) names.add(c.owner);
+        for (const f of Object.values(view.factions)) if (f.name) names.add(f.name);
+        h += `<div class="oc-pick"><div class="oc-row" aria-live="polite"><b>${H(z.name)} <small>${H(z.names[0])}</small></b>
+          ${group.owners.map(n=>partKey(n,group.hatch)).join('')}${action('ref','참고')}</div>
+          ${group.partial && group.zones.length>1 ? '<p>색은 일대의 형세를 나타내요. 이 거점의 점령자는 확정되지 않았어요.</p>' : ''}
+          <p>세력을 누르면 #${S.mesId}부터 이 거점 전체를 해당 세력으로 바꿔요.</p>
+          <div class="oc-list">${[...names,''].map(n=>`<button type="button" data-owner="${H(n)}" aria-pressed="${!group.partial && n===c.owner}"${busy?' disabled':''}>${swatch(n)}</button>`).join('')}</div>
+          <div class="oc-row"><input data-custom maxlength="20" placeholder="다른 수장 또는 국호" aria-label="다른 수장 또는 국호">${action('assign','직접 지정',busy)}</div></div>`;
+        if (reference) {
+          const romance = board.base(atlas.fold('romance',S.T));
+          h += `<div class="oc-shade"><section class="oc-ref" role="dialog" aria-modal="true" aria-label="참고"><div class="oc-row"><b>${H(z.name)} · 참고</b>${action('ref','닫기')}</div>
+            <p>${H(atlas.timeLabel(S.T))}</p>
+            <div class="oc-row">정사<span>${swatch(history.get(z.id))}</span></div>
+            <div class="oc-row">연의<span>${swatch(romance.get(z.id))}</span></div></section></div>`;
+        }
+      } else h += '<div class="hint">거점을 눌러 점령자를 확인하거나 바꿔 보세요.</div>';
+    }
+    return h+mapControls(box,busy,flight)+'</div>';
+  }
+  async function mapAction(t) {
+    if (reference) {
+      if (t.closest('[data-occ="ref"]') || t.matches('.oc-shade')) { reference=false; renderAtlas(true); atBox.querySelector('[data-occ="ref"]')?.focus({preventScroll:true}); }
+      return;
+    }
+    const zone = t.closest('[data-zone]')?.dataset.zone, act = t.closest('[data-occ]')?.dataset.occ;
+    if (zone) {
+      selected = zone; renderAtlas(true);
+      atBox.querySelector('.oc-pick .oc-row')?.scrollIntoView({block:'nearest'});
+      return;
+    }
+    const point = {metadata:ctx().chatMetadata,chatId:chatIdNow()};
+    if (act === 'ref') { reference = true; renderAtlas(true); atBox.querySelector('.oc-ref button')?.focus({preventScroll:true}); return; }
+    if (!point.chatId || !point.metadata) return api.notify('warning','저장할 채팅을 먼저 열어 주세요.');
+    if (act === 'stop') { const f=logFlights.get(point.chatId); if (f) f.stop = true; renderAtlas(true); return; }
+    if (act === 'update' || act === 'full') return runScan(act);
+    const au = autoOf(point.metadata.tm_occupation);
+    const n = clamp(Math.round(Number(atBox.querySelector('[data-interval]')?.value)) || logTurns(),1,200);
+    if (act === 'auto') return autoSet(!au?.on,n);
+    if (act === 'interval') {
+      if (au?.on) return autoSet(true,n);
+      CFG.LOG_TURNS = n;
+      api.saveCfg();
+      api.notify('info',`한 번에 ${n}턴씩 읽어요.`);
+      return;
+    }
+    if (act === 'restore') {
+      if (!window.confirm('현재 지도 대신 재분석 전의 지도를 불러올까요?')) return;
+      await landEdit(point,b => {
+        if (!b.backup) return;
+        const last = {records:b.records,scan:b.scan};
+        Object.assign(b,{records:b.backup.records,scan:b.backup.scan,backup:last});
+        delete b.last;
+      });
+    } else {
+      const choice = t.closest('[data-owner]');
+      if (!selected || (!choice && act !== 'assign')) return;
+      const name = choice ? choice.dataset.owner : O.clean(atBox.querySelector('[data-custom]')?.value);
+      if (!choice && !name) return api.notify('warning','수장이나 국호를 입력해 주세요.');
+      const at = S.mesId, zoneId = selected;
+      await landEdit(point,b => {
+        b.records = b.records.filter(r => !(r.manual && r.at===at && r.ids[0]===zoneId));
+        b.records.push({type:'점령',ruler:name === '미상' ? '' : name,at,ids:[zoneId],manual:true});
+      });
+    }
+    if (S.open && S.mode === 'log' && sameChat(point)) renderAtlas(true);
+  }
+  const autoOf = box => { const au = box && box.auto; return au && typeof au === 'object' && au.chat === chatIdNow() ? au : null; };
+  const autoNoted = new Set(), autoHeld = new Set(); // autoHeld: 이번에 켠 뒤로 자동 갱신이 실패한 채팅(저장하지 못한 경우에도 다시 부르지 않는다)
+  let autoTimer = 0;
+  function autoCheck() {
+    try {
+      const c = ctx(), md = c.chatMetadata, chat = c.chat || [], box = md && md.tm_occupation, au = autoOf(box), chatId = chatIdNow();
+      if (!CFG.ON || !CFG.SAM || !board || !atlas || !au || !au.on || au.hold || !chatId || autoHeld.has(chatId) || logFlights.has(chatId) || ownCalls > 0 || document.body.dataset.generating) return;
+      // 다른 탭이 이 채팅을 읽는 중이거나 방금 읽었으면(이 탭의 기록에는 그 결과가 없다) 부르지 않는다
+      if (S.tabNote === chatId || tabOther(chatId)?.busy) return;
+      const per = clamp(Math.round(Number(au.n)) || logTurns(), 1, 200), sc = scanOf(md, chat), last = lastOk();
+      if (turnsIn(chat, sc.done + 1, last) < per) return;
+      const say = msg => { const k = chatId + '\u0001' + msg; if (autoNoted.has(k)) return; autoNoted.add(k); try { toastr.info(msg); } catch {} };
+      // 동의한 연결이 그대로일 때에만 부른다(다른 연결이나 본 RP 모델로 넘기지 않는다)
+      if (!au.conn || au.conn !== api.hiProfile()) { au.on = false; (c.saveMetadataDebounced || c.saveMetadata || (() => {})).call(c); say('정밀 프로필이 바뀌어 형세도 자동 갱신을 껐어요.'); return; }
+      const chunks = planChunks(chat, sc.done + 1, last, per), full = chunks.filter(ch => ch.turns >= per);
+      if (full.length >= 2) { say(`형세도 자동 갱신이 밀렸어요(${full.length}회분). 형세도에서 갱신해 주세요.`); return; }
+      if (!timeFor(full[0].upto).T.year) { say('시점을 읽지 못해 형세도 자동 갱신을 건너뛰었어요.'); return; }
+      void runScan('auto', { chunk: full[0], per, conn: { ok: true, profile: au.conn } });
+    } catch (e) { console.warn('[삼국지 형세도] 자동 갱신 확인 실패', e); }
+  }
+  const autoSoon = () => {
+    clearTimeout(autoTimer);
+    autoTimer = setTimeout(() => {
+      if (S.open && S.mode === 'log' && S.latest && S.mesId !== lastOk() && !S.edit && !reference) {
+        S.mesId = lastOk();
+        readPickedScene();
+        renderAtlas(true);
+      }
+      autoCheck();
+    },1200);
+  };
+  /** 자동 갱신을 켜거나(동의를 받는다) 끈다. n: 턴 수 */
+  async function autoSet(on, n) {
+    const point = { chatId: chatIdNow(), metadata: ctx().chatMetadata };
+    if (!point.metadata || !point.chatId || !board) return;
+    const per = clamp(Math.round(Number(n)) || logTurns(), 1, 200);
+    const cur = autoOf(point.metadata.tm_occupation);
+    if (!on) {
+      if (cur?.on) await landEdit(point, box => { box.auto.on = false; });
+      if (S.open) renderAtlas(true);
+      return;
+    }
+    // 켤 때 알린다: 실제 연결, 주기, 한 번에 보내는 범위와 어림 토큰. 승인해야 켜진다
+    const chat = ctx().chat || [], last = lastOk();
+    let from = last, turns = 0;
+    for (; from > 0 && turns < per; from--) if (isBot(chat[from])) turns++;
+    const sample = planChunks(chat, Math.max(0, from), last, per)[0];
+    const T = (() => { try { return timeFor(last).T; } catch { return emptyT(); } })();
+    const text = sample ? LOG_SYS + buildJob(point.metadata, chat, sample, T && T.year ? T : S.T || emptyT(), false).prompt + END_NOTE : '';
+    const conn = await api.ensureConn({ title: '형세도 자동 갱신', tier: 'hi', profileOnly:true, ...(cur && cur.on ? { head: '자동 갱신 주기를 바꿀까요?', go: '바꾸기', ask: '바꾸시겠습니까?' } : { head: '자동 갱신을 켤까요?', go: '켜기', ask: '켜시겠습니까?' }),
+      est: { calls: 1, per: `봇 답변 ${per}턴마다`, text, max: LOG_MAX, each: true, rows: [['보내는 글', `그 ${per}턴의 RP 원문`]] },
+      note: ['이 채팅에서만 켜져요. 꺼 두면 스스로 요청하지 않아요.', '숨긴 RP 글도 원문으로 보내요.', '최근 분량으로 어림한 값이에요.'] });
+    if (!conn.ok) { if (S.open) renderAtlas(true); return; }
+    if (!conn.profile || conn.profile !== api.hiProfile()) { try { toastr.warning('자동 갱신은 정밀 프로필을 저장해 두어야 켤 수 있어요.'); } catch {} if (S.open) renderAtlas(true); return; }
+    if (point.chatId !== chatIdNow() || point.metadata !== ctx().chatMetadata) return;
+    if (CFG.LOG_TURNS !== per) { CFG.LOG_TURNS = per; api.saveCfg(); }
+    autoHeld.delete(point.chatId);
+    await landEdit(point, box => { box.auto = { on:true, n:per, conn:conn.profile, chat:point.chatId, t:Date.now() }; });
+    if (S.open) renderAtlas(true);
+  }
+  try {
+    const { eventSource, eventTypes } = ctx();
+    for (const k of ['GENERATION_ENDED', 'CHARACTER_MESSAGE_RENDERED']) if (eventTypes[k]) eventSource.on(eventTypes[k], autoSoon);
+    if (eventTypes.MESSAGE_DELETED) eventSource.on(eventTypes.MESSAGE_DELETED, () => {
+      if (!S.open || S.mode !== 'log') return;
+      S.mesId = Math.min(S.mesId,lastOk());
+      readPickedScene();
+      renderAtlas(true);
+    });
+  } catch {}
 
   /** 보는 형세: 고른 탭(정사·연의)의 자료를 보는 시점까지 접은 것. 내장 자료만 쓴다(모델을 부르지 않고, 채팅에 저장된 값도 읽지 않는다) */
   function currentView() {
@@ -1307,12 +1878,13 @@ export function initSamguk(api, D, M, pack, lex) {
     try { view = currentView(); } catch (e) { console.error('[삼국지 형세도]', e); err = String(e && e.message || e); }
     const areaMeta = S.area ? areas.find(a => a.id === S.area) : null;
     let h = barHtml(areaMeta);
-    h += '<div class="seg3" role="group" aria-label="자료">' + [['history', '정사'], ['romance', '연의']].map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${S.mode === k}"${S.mode === k ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
-    // 시점: 두 지도 모두 같은 시점을 쓴다(상태창에서 읽은 것, 또는 직접 고른 것)
+    h += '<div class="seg3" role="group" aria-label="자료">' + [['log', '작중 로그'], ['history', '정사'], ['romance', '연의']].map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${S.mode === k}"${S.mode === k ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
+    // 시점: 세 지도 모두 같은 시점을 쓴다(상태창에서 읽은 것, 또는 직접 고른 것)
     const chips = [], R = S.read || emptyT(), tl = H(T.year ? atlas.timeLabel(T) : '시점 미상');
     // 직접 고른 시점이면(상태창에서 읽은 것과 다르면) 표시하고, ✕로 상태창의 시점으로 되돌린다
     const picked = !!T.year && !sameTime(T, R);
     chips.push(picked ? `<span class="chip on">${tl} <small>직접 고름</small><button type="button" data-a="reread" aria-label="상태창의 시점으로 되돌리기">✕</button></span>` : `<span class="chip">${tl}</span>`);
+    if (S.mode === 'log') chips.push('<span class="chip">메시지 #'+S.mesId+'</span>');
     if (view && view.anchor) chips.push(`<span class="chip on" title="${H(view.anchor.name)}">${H(short(view.anchor.name, 18))} 뒤 <button type="button" data-a="unanchor" aria-label="되돌리기">✕</button></span>`);
     else if (T.year && T.month) chips.push(`<span class="chip dim">${T.month}월 전 사건까지 반영</span>`);
     else if (T.year && T.season) chips.push(`<span class="chip dim">${T.season} 이전까지 반영</span>`);
@@ -1320,7 +1892,7 @@ export function initSamguk(api, D, M, pack, lex) {
     h += `<div class="when">${chips.join('')}<button type="button" class="link" data-a="edit">시점 바꾸기</button></div>`;
     if (view && view.anchor && S.clue && S.clue.after && S.clue.ev.id === view.anchor.id && sameTime(T, R) && (T.anchor || null) === (R.anchor || null)) h += `<div class="cluenote">로그의 ‘${H(S.clue.phrase)}’${S.clue.from != null ? ` (메시지 #${S.clue.from})` : ''}을(를) 보고 이 사건 뒤의 형세로 맞췄어요. 아니라면 ✕로 되돌리세요.</div>`;
     if (S.edit) {
-      // 연도·달(또는 계절)을 직접 고른다. 정사·연의 두 탭이 같은 시점을 쓴다
+      // 연도·달(또는 계절)을 직접 고른다. 세 탭이 같은 시점을 쓴다
       const opts = (list, cur) => list.map(([v, n]) => `<option value="${H(v)}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${H(n)}</option>`).join('');
       const maybe = view && T.year ? view.maybe : [];
       // 이미 고른 사건(지난 사건이라 목록에 없음)도 그대로 남긴다
@@ -1337,6 +1909,8 @@ export function initSamguk(api, D, M, pack, lex) {
       h += `<div class="empty"><b>시점을 읽지 못했어요.</b><br>최근 메시지의 상태창에서 연호나 연도(예: 建安二年, 197年)를 찾지 못했어요. ${S.edit ? '위에서' : '‘시점 바꾸기’에서'} 연도와 달을 골라 주세요.${S.readErr ? `<br><small>읽는 중 오류: ${H(short(S.readErr, 200))}</small>` : ''}</div>`;
     } else if (!view) {
       h += `<div class="empty">형세를 만들지 못했어요.<br><small>${H(err)}</small></div>`;
+    } else if (S.mode === 'log') {
+      h += occupationHtml(view,areaMeta,W);
     } else if (!areaMeta) {
       h += `<div class="map">${M.renderOverview(map, view.ov, { k: W / map.overview.w, ts: 1, idp: 'tmov' })}</div><div class="hint">지역을 누르면 상세 지도</div>`;
       const used = new Set();
@@ -1421,6 +1995,14 @@ export function initSamguk(api, D, M, pack, lex) {
     else S.picks.set(m, { base: baseKey(), T: { ...S.T } });
   }
   const dropPick = () => { if (S.mes) S.picks.delete(S.mes); };
+  function readPickedScene() {
+    readScene();
+    // 이 메시지에서 직접 고른 것이 있으면 이어 쓴다. 그 뒤로 상태창에서 읽은 것이 달라졌으면 고른 것을 지우고 상태창을 따른다
+    S.mes = mesNow();
+    const kept = S.mes && S.picks.get(S.mes);
+    if (kept && kept.base === baseKey()) S.T = { ...kept.T };
+    else if (kept) S.picks.delete(S.mes);
+  }
   /** 형세도를 연다. mesEl: 메시지의 圖로 열었으면 그 메시지(그 시점), 메뉴·명령·설정으로 열었으면 없음(가장 최근 글의 시점). 늘 정사 전체 지도부터 보인다 */
   function openAtlas(mesEl) {
     if (!atlas) { api.notify('warning', '형세도 자료(data 폴더)를 읽지 못했어요. 확장을 다시 설치해 주세요.'); return; }
@@ -1429,12 +2011,8 @@ export function initSamguk(api, D, M, pack, lex) {
       const id = mesEl && mesEl.getAttribute ? Number(mesEl.getAttribute('mesid')) : last;
       S.mesId = Number.isInteger(id) && id >= 0 ? id : last;
       S.mode = 'history'; S.area = null; S.pop = null; S.edit = false;
-      readScene();
-      // 이 메시지에서 직접 고른 것이 있으면 이어 쓴다. 그 뒤로 상태창에서 읽은 것이 달라졌으면 고른 것을 지우고 상태창을 따른다
-      S.mes = mesNow();
-      const kept = S.mes && S.picks.get(S.mes);
-      if (kept && kept.base === baseKey()) S.T = { ...kept.T };
-      else if (kept) S.picks.delete(S.mes);
+      clearZone(); S.logErr = ''; S.latest = !mesEl;
+      readPickedScene();
       // 시점을 읽지 못했으면 연·월을 고르는 칸을 바로 펼친다
       if (!S.T.year) S.edit = true;
       S.open = true;
@@ -1452,6 +2030,7 @@ export function initSamguk(api, D, M, pack, lex) {
   }
   function closeAtlas(fromPop) {
     if (!S.open) return;
+    clearZone();
     S.open = false;
     S.pop = null;
     at.classList.remove('show');
@@ -1461,12 +2040,15 @@ export function initSamguk(api, D, M, pack, lex) {
   }
   window.addEventListener('popstate', () => { if (S.open) { S.pushed = false; closeAtlas(true); } });
   function openArea(id, e) {
+    clearZone();
     S.area = id;
     at.scrollTop = 0;
     renderAtlas(true);
     if (e.detail === 0) atBox.querySelector('[data-a="back"]')?.focus({ preventScroll: true });
   }
   at.addEventListener('keydown', e => {
+    const zone = e.target.closest('[data-zone]');
+    if (zone && ['Enter',' '].includes(e.key)) { e.preventDefault(); if (!e.repeat) void mapAction(zone); return; }
     const area = e.target.closest('path.tm-area[data-a]');
     if (!area || (e.key !== 'Enter' && e.key !== ' ')) return;
     e.preventDefault();
@@ -1474,20 +2056,23 @@ export function initSamguk(api, D, M, pack, lex) {
   });
   at.addEventListener('click', e => {
     const t = e.target;
+    if (reference || t.closest('[data-zone],[data-occ],[data-owner]')) {
+      void mapAction(t).catch(mapFailure); return;
+    }
     if (S.pop && !t.closest('.tm-pop')) { S.pop = null; renderAtlas(true); return; }
     if (t.closest('.tm-popx')) { S.pop = null; renderAtlas(true); return; }
     const p = t.closest('u[data-p]');
     if (p) { S.pop = p.dataset.p; renderAtlas(true); return; }
     // 탭을 바꾸면 시점(직접 고른 것도)은 그대로 두고 전체 지도로 돌아간다
     const m = t.closest('[data-m]');
-    if (m) { const to = m.dataset.m === 'romance' ? 'romance' : 'history'; if (S.mode !== to) { S.area = null; S.pop = null; at.scrollTop = 0; } S.mode = to; renderAtlas(true); return; }
+    if (m) { const to = m.dataset.m === 'log' ? 'log' : m.dataset.m === 'romance' ? 'romance' : 'history'; if (S.mode !== to) { clearZone(); S.area = null; S.pop = null; at.scrollTop = 0; } S.mode = to; renderAtlas(true); return; }
     const an = t.closest('[data-anchor]');
     if (an) { S.T = { ...S.T, anchor: an.dataset.anchor }; keepPick(); renderAtlas(); return; }
     const a = t.closest('[data-a]');
     if (a && a.tagName !== 'path') {
       const act = a.dataset.a;
       if (act === 'close') closeAtlas();
-      else if (act === 'back') { S.area = null; at.scrollTop = 0; renderAtlas(true); }
+      else if (act === 'back') { clearZone(); S.area = null; at.scrollTop = 0; renderAtlas(true); }
       else if (act === 'edit') { S.edit = !S.edit; renderAtlas(); }
       else if (act === 'unanchor') { S.T = { ...S.T, anchor: null }; keepPick(); renderAtlas(); }
       else if (act === 'reread') { dropPick(); readScene(); S.edit = !S.T.year; renderAtlas(); }
@@ -1591,7 +2176,7 @@ export function initSamguk(api, D, M, pack, lex) {
   });
   document.addEventListener('keydown', e => {
     if (document.getElementById('tm-ask')) return; // 확인창이 떠 있을 때는 확인창이 먼저 받는다
-    if (e.key === 'Escape') { if (S.pop) { S.pop = null; renderAtlas(true); } else if (S.open) closeAtlas(); else closePanel(); }
+    if (e.key === 'Escape') { if (reference) { reference = false; renderAtlas(true); } else if (S.pop) { S.pop = null; renderAtlas(true); } else if (S.open) closeAtlas(); else closePanel(); }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches) {
       if (e.target.matches('#chat .tm-un')) { e.preventDefault(); openUtterance(e.target); }
       else if (e.target.matches('.tm-mes-btn')) { e.preventDefault(); openAtlas(e.target.closest('.mes')); }
@@ -1601,7 +2186,7 @@ export function initSamguk(api, D, M, pack, lex) {
   try {
     const { eventSource, eventTypes } = ctx();
     if (eventTypes.CHAT_CHANGED) eventSource.on(eventTypes.CHAT_CHANGED, () => {
-      closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas();
+      S.tabNote = ''; closePanel(); pBody.innerHTML = ''; cur = null; if (S.open) closeAtlas();
       // 다른 채팅에 있는 동안 받아 둔 풀이·해설이 있으면, 그 채팅으로 돌아온 지금 메시지에 적어 둔다
       setTimeout(() => { try { flushOwed(); } catch (e) { console.warn('[삼국지 독해] 풀이 저장 실패', e); } }, 0);
     });
