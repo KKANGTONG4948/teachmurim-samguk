@@ -3,12 +3,16 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.12-rc.1';
+  const VERSION = '1.8.1-sam.12-rc.2';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
   const catColor = c => CAT_COLOR[c] || '#9aa5b1';
   const notify = (type, text) => { try { toastr[type](text); } catch {} };
+  // 정규식 뒤보기(?<!)를 쓸 수 있는 브라우저인가(iOS 16.3 이하 Safari는 못 써서, 쓰면 사전을 만들다 멈춘다)
+  const LOOKBEHIND = (() => { try { return !!new RegExp('(?<!a)b'); } catch { return false; } })();
+  // Object.hasOwn은 iOS 15.3 이하 Safari에 없어 확장이 시작하지 못한다. 예전부터 있는 방식으로 쓴다
+  const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
   // ── 기본 사전: dictionary.json (파일이 깨져도 플러그인은 내 용어·학습 용어로 계속 동작) ──
   const D = Object.create(null);
@@ -58,7 +62,7 @@
   {
     const lsCfg = readLocal('wx_cfg');
     // 이전 버전이 평문으로 남긴 API 키 제거
-    if (lsCfg && Object.hasOwn(lsCfg, 'API')) { delete lsCfg.API; try { localStorage.setItem('wx_cfg', JSON.stringify(lsCfg)); } catch {} }
+    if (lsCfg && hasOwn(lsCfg, 'API')) { delete lsCfg.API; try { localStorage.setItem('wx_cfg', JSON.stringify(lsCfg)); } catch {} }
     let migrated = false;
     try { migrated = localStorage.getItem('wx_migrated') === '1'; } catch {}
     if (!migrated) {
@@ -84,7 +88,7 @@
   delete CFG.API;
   delete CFG.KEEP_ALL; // v1.6.2에서 줄바꿈 기능 제거
   const saveCfg = () => { store.cfg = { ...CFG }; persist(); };
-  if (Object.hasOwn(savedCfg, 'API') || Object.hasOwn(savedCfg, 'KEEP_ALL')) saveCfg();
+  if (hasOwn(savedCfg, 'API') || hasOwn(savedCfg, 'KEEP_ALL')) saveCfg();
   const H = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const esc = s => s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
   const JOSA = /^(?:들|님|군|씨)?(?:이었습니다|이었지만|이었으나|이었는데|이었다|이었고|이었던|이었을|였습니다|였지만|였으나|였는데|이지만|이므로|이니까|이라도|였다|였고|였던|였을|인데|이니|에게서|으로서|으로써|으로부터|에서부터|께서는|께서도|에게는|에게도|에게만|한테는|한테도|한테서|으로는|으로도|으로만|으로의|에서는|에서도|에서만|이라는|이라고|이라면|이라며|이라서|이나마|조차도|까지도|부터도|께서|에게|한테|에서|으로|로서|로써|부터|까지|마저|조차|밖에|처럼|같이|보다|대로|만큼|마다|이랑|이나|라도|이라도|이란|이며|이고|이다|이라|이야|이여|이든|이든지|인지|인가|만의|만은|만도|만이|만을|로의|로는|로도|로만|과의|와는|과는|와도|과도|에는|에도|에만|은|는|이|가|을|를|의|에|로|와|과|도|만|랑|께|뿐|쯤|씩|나|며|고|다|라|란|야|아|여|든|인|일|임)?(?=$|[^가-힣])/;
@@ -208,7 +212,7 @@
     const keySet = new Set(keys);
     const surfKeys = [...samSurf.keys()].filter(k => !keySet.has(k));
     const alternatives = [...keys, ...surfKeys].sort((a, b) => b.length - a.length).map(k => {
-      if (k === '신의') return '(?<![가-힣A-Za-z0-9])신의(?=\\s+화타|라(?:고\\s*)?\\s*불|로\\s*불)';
+      if (k === '신의') return (LOOKBEHIND ? '(?<![가-힣A-Za-z0-9])' : '') + '신의(?=\\s+화타|라(?:고\\s*)?\\s*불|로\\s*불)';
       return k.split(' ').map(esc).join('\\s*') + (src[k] === D[k] && keySet.has(k) ? contextual[k] || '' : '');
     });
     re = alternatives.length ? new RegExp(alternatives.join('|'), 'g') : /(?!)/g;
@@ -220,7 +224,7 @@
   const persistMine = () => { store.mine = mine; persist(); };
   const saveExtra = () => { store.extra = extra; persist(); };
   const addExtra = (k, o) => {
-    if (!k || k.length < 2 || Object.hasOwn(D, k) || Object.hasOwn(extra, k) || Object.hasOwn(mine, k)) return false;
+    if (!k || k.length < 2 || hasOwn(D, k) || hasOwn(extra, k) || hasOwn(mine, k)) return false;
     const meaning = dictionaryText(o.m);
     if (!meaning) return false;
     extra[k] = [CATS.includes(o.c) ? o.c : '강호', '', meaning, dictionaryText(o.n)];
@@ -255,7 +259,7 @@
         const prev = start > 0 ? t[start - 1] : '';
         const tail = t.slice(end);
         if ((prev && /[가-힣]/.test(prev)) || (tail && /[가-힣]/.test(tail[0]) && !JOSA.test(tail))) continue;
-        let key = Object.hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
+        let key = hasOwn(ALL, m[0]) ? m[0] : spacedKeys.get(m[0].replace(/\s+/g, ''));
         // 삼국지 자료집: 같은 한글 표기라도 중국어 원문(또는 병기된 한자)을 보고 뜻을 고른다
         let alt = null;
         const surf = !pending && !uncertain && pattern === re ? samSurf.get(m[0]) : null;
@@ -560,7 +564,7 @@
       if (!sheet.contains(result)) return;
       const row = [CATS.includes(data.c) ? data.c : (old?.[0] || '강호'), old?.[1] || '', m, dictionaryText(data.n)];
       let note;
-      if (Object.hasOwn(extra, k) && !mine[k]) {
+      if (hasOwn(extra, k) && !mine[k]) {
         extra[k] = row; saveExtra(); rebuild(); onExtraChange();
         note = '학습 용어의 풀이를 이 뜻으로 바꿨어요';
       } else {
@@ -597,7 +601,7 @@
       if (!meaning) { m.focus(); return; }
       mine[k] = [form.querySelector('.wx-ec').value, row ? row[1] || '' : '', meaning, dictionaryText(form.querySelector('.wx-en').value)];
       persistMine();
-      if (Object.hasOwn(extra, k)) { delete extra[k]; saveExtra(); }
+      if (hasOwn(extra, k)) { delete extra[k]; saveExtra(); }
       HIDDEN.delete(k); saveHidden();
       rebuild(); run();
       onMineChange(); onExtraChange();
@@ -1649,7 +1653,7 @@
     sheet.style.setProperty('--wx-cat', '#b5473a');
     sheet.dataset.term = '';
   }
-  const src0 = k => (Object.hasOwn(mine, k) ? mine[k] : Object.hasOwn(extra, k) ? extra[k] : D[k]);
+  const src0 = k => (hasOwn(mine, k) ? mine[k] : hasOwn(extra, k) ? extra[k] : D[k]);
   // 사전에 없는 낱말을 모델로 찾는다 (‘모델로 뜻 찾기’를 눌렀을 때만)
   async function askWord() {
     const pick = wordPick;
@@ -1738,7 +1742,7 @@
       arr.forEach(o => {
         if (!o || typeof o.k !== 'string' || !o.m || !CATS.includes(o.c) || !categoryEnabled(o.c)) return;
         const key = o.k.trim().replace(/\s+/g, ' ');
-        if (key.length >= 2 && key.length <= 20 && text.includes(key) && dictionaryText(o.m) && !ALL[key] && !Object.hasOwn(D, key) && !COMMON.has(key)) terms.set(key, o);
+        if (key.length >= 2 && key.length <= 20 && text.includes(key) && dictionaryText(o.m) && !ALL[key] && !hasOwn(D, key) && !COMMON.has(key)) terms.set(key, o);
       });
       candidates.set(msg, { text: original, terms });
       run(document.querySelectorAll('#chat .mes[mesid="' + Number(id) + '"] .mes_text'));
@@ -2328,7 +2332,7 @@
       if (k.length < 2 || !m) { msg.textContent = '용어(2글자 이상)를 입력하고 모델 검색 또는 뜻을 채워 주세요.'; return; }
       const cat = addGroup === 'sam' ? '삼국지' : addGroup === 'xian' ? '선협'
         : (searchedCat && groupOf(searchedCat) === 'wuxia' ? searchedCat : '강호');
-      const existed = Object.hasOwn(mine, k);
+      const existed = hasOwn(mine, k);
       const hanja = existed ? mine[k][1] : '';
       mine[k] = [cat, hanja, m, q('wx_n').value.trim()];
       saveMine();

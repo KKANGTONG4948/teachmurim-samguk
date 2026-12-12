@@ -439,6 +439,8 @@ body.wx-theme-light .tm-err{color:#a8402b}
 #tm-atlas .editor input,#tm-atlas .editor select{width:100%;min-width:0;height:36px;margin:0;padding:0 8px;border:1px solid #4a4d3c;border-radius:8px;background:#0f1410;color:#f1ead7;font-size:15px}
 #tm-atlas .editor .tm-btn{grid-column:span 1}
 #tm-atlas .editor .tm-btn.tm-ghost{grid-column:span 2}
+#tm-atlas .editor select:disabled{opacity:.5}
+#tm-atlas .chip small{font-size:11px;color:#d6c389}
 #tm-atlas .tm-btn{background:#b9a673;border-color:#b9a673;color:#131915}
 #tm-atlas .tm-btn.tm-ghost{background:transparent;border-color:#4a4d3c;color:#d6c389}
 #tm-atlas .map{line-height:0;border-top:1px solid #3d4338;border-bottom:1px solid #3d4338;touch-action:manipulation}

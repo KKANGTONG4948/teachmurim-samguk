@@ -585,13 +585,15 @@ export function initSamguk(api, D, M, pack, lex) {
 
   /* ───────── 장면 자료 모으기 ───────── */
   const originalOf = m => (m && typeof m.mes === 'string' ? m.mes : '');
+  const isPlace = s => !!(atlas && (atlas.geo.locateHan(s) || atlas.geo.locate(s)));
   function statusNear(id) {
     const chat = ctx().chat || [];
     for (let i = Math.min(id, chat.length - 1), n = 0; i >= 0 && n < 40; i--, n++) {
       const m = chat[i];
       if (!okMsg(m)) continue; // 일반 RP 글(숨긴 것 포함)의 상태창만 읽는다
+      // 독해가 쓰는 상태창(status)에, 날짜를 읽을 때만 상태창으로 치는 꼴(more: 태그 쌍·대괄호 기록·📅 줄)을 더해 읽는다
       const sp = D.splitMessage(m.mes);
-      const t = sp.status ? D.readTime(pack, sp.status, '') : null;
+      const t = sp.status || sp.more ? D.readTime(pack, sp.status, '', { more: sp.more, isPlace }) : null;
       if (t) return { t, status: sp.status, from: i };
     }
     const m = chat[id];
@@ -618,7 +620,7 @@ export function initSamguk(api, D, M, pack, lex) {
             const m = chat[i];
             if (!okMsg(m)) continue;
             const sp = D.splitMessage(m.mes);
-            if (sp.status) { const t = D.readTime(pack, sp.status, ''); if (t && t.year && !same(t)) break; }
+            if (sp.status || sp.more) { const t = D.readTime(pack, sp.status, '', { more: sp.more }); if (t && t.year && !same(t)) break; }
             const shown = String((m.extra && m.extra.display_text) || '').replace(/<[^>]+>/g, ' ');
             const c = atlas.clueFor(view, [sp.status, sp.body, shown].join('\n'), lex);
             if (c && c.after) { clue = { ...c, from: i }; break; }
@@ -1199,9 +1201,14 @@ export function initSamguk(api, D, M, pack, lex) {
   at.setAttribute('aria-label', '삼국지 형세도');
   at.innerHTML = '<div class="tm-at"></div>';
   const atBox = at.firstChild;
-  // mode: 'history'(정사) | 'romance'(연의). mesId: 시점을 읽을 메시지
-  const S = { open: false, mode: 'history', T: null, area: null, mesId: 0, manual: false, edit: false, clue: null, pop: null, status: '', readErr: '', pushed: false };
+  // mode: 'history'(정사) | 'romance'(연의). mesId: 시점을 읽을 메시지(mes: 열 때 그 자리에 있던 글). T: 지도에 쓰는 시점. read: 상태창에서 읽은 시점(직접 고른 것과 견준다).
+  // picks: 직접 고른 시점 — 그 메시지(채팅에 올라와 있는 글 자체)에 붙여 둔다. 메모리에만 두고 채팅에는 저장하지 않는다
+  const S = { open: false, mode: 'history', T: null, read: null, picks: new WeakMap(), anchors: {}, shown: 'history', area: null, mesId: 0, mes: null, edit: false, clue: null, pop: null, status: '', readErr: '', pushed: false };
   const emptyT = () => ({ year: null, month: null, day: null, season: null, eraKo: '', anchor: null, here: null, seat: '', src: '' });
+  // 시점(연·월·계절)이 같은가. 달이 있으면 계절은 그 달의 계절로 본다(‘시점 바꾸기’ 칸에 보이는 대로). 날·연호는 시점을 고를 때 따라 바뀌는 칸이다
+  const TIME_KEYS = ['year', 'month', 'day', 'season', 'eraKo', 'alts'];
+  const seasonOf = t => (t.month ? D.seasonOfMonth(t.month) : t.season || null);
+  const sameTime = (a, b) => (a.year || null) === (b.year || null) && (a.month || null) === (b.month || null) && seasonOf(a) === seasonOf(b);
   /** 일반 RP 글인가. 사용자와 캐릭터가 주고받은 글이면 숨겨 둔 것도 읽는다: 숨김 표시(is_system) 하나로 가르지 않는다.
    *  시스템이 넣은 글(주석·안내·도움말처럼 종류(extra.type)가 붙은 글, 시스템 이름으로 적힌 숨은 글)은 읽지 않는다. 내레이터(/sys) 글은 이야기의 지문이므로 숨긴 것도 읽는다 */
   const SYS_NAMES = new Set(['SillyTavern System', 'System', 'Note']);
@@ -1275,16 +1282,25 @@ export function initSamguk(api, D, M, pack, lex) {
     return h;
   }
   const barHtml = areaMeta => `<div class="bar">${areaMeta ? '<button type="button" class="back" data-a="back">‹ 전체 지도</button>' : ''}<span class="t">${areaMeta ? `${H(areaMeta.id.replace(/\(.*\)/, ''))}<small>${H(areaMeta.hanja)}</small>` : '형세도'}</span><button type="button" class="x" data-a="close" aria-label="닫기">✕</button></div>`;
-  /** 그리다 오류가 나도 빈 화면으로 두지 않는다: 닫기 단추와 오류 글귀를 보여 준다 */
-  function renderAtlas() {
+  // ‘시점 바꾸기’의 칸. 달을 고르면 계절은 그 달로 정해진다(계절 칸은 잠근다)
+  const DRAFT_KEYS = ['year', 'month', 'season', 'here', 'anchor'];
+  function syncSeason() {
+    const mEl = atBox.querySelector('[data-e="month"]'), s = atBox.querySelector('[data-e="season"]'), mo = mEl ? parseInt(mEl.value, 10) : 0;
+    if (!s) return;
+    if (mo) s.value = D.seasonOfMonth(mo);
+    s.disabled = !!mo;
+  }
+  /** 그리다 오류가 나도 빈 화면으로 두지 않는다: 닫기 단추와 오류 글귀를 보여 준다.
+   *  keep: 시점은 그대로인 채 다시 그린다(창 크기 변화·탭 전환·낱말 풀이·지역 이동). ‘시점 바꾸기’에 적어 두고 아직 적용하지 않은 값을 남긴다 */
+  function renderAtlas(keep) {
     if (!S.open) return;
-    try { drawAtlas(); }
+    try { drawAtlas(keep === true); }
     catch (e) {
       console.error('[삼국지 형세도]', e);
       atBox.innerHTML = barHtml(null) + `<div class="empty"><b>형세도를 그리지 못했어요.</b><br>아래 글귀를 제작자에게 알려 주시면 고칠 수 있어요.<br><small>${H(String((e && (e.stack || e.message)) || e).slice(0, 500))}</small></div>`;
     }
   }
-  function drawAtlas() {
+  function drawAtlas(keep) {
     const W = Math.min(560, at.clientWidth || window.innerWidth || 360);
     const T = S.T || emptyT(), areas = map.overview.areas;
     let view = null, err = '';
@@ -1292,26 +1308,33 @@ export function initSamguk(api, D, M, pack, lex) {
     const areaMeta = S.area ? areas.find(a => a.id === S.area) : null;
     let h = barHtml(areaMeta);
     h += '<div class="seg3" role="group" aria-label="자료">' + [['history', '정사'], ['romance', '연의']].map(([k, n]) => `<button type="button" data-m="${k}" aria-pressed="${S.mode === k}"${S.mode === k ? ' class="on"' : ''}>${n}</button>`).join('') + '</div>';
-    // 시점: 두 지도 모두 상태창에서 읽은 같은 시점을 쓴다
-    const chips = [];
-    chips.push(`<span class="chip">${H(T.year ? atlas.timeLabel(T) : '시점 미상')}</span>`);
+    // 시점: 두 지도 모두 같은 시점을 쓴다(상태창에서 읽은 것, 또는 직접 고른 것)
+    const chips = [], R = S.read || emptyT(), tl = H(T.year ? atlas.timeLabel(T) : '시점 미상');
+    // 직접 고른 시점이면(상태창에서 읽은 것과 다르면) 표시하고, ✕로 상태창의 시점으로 되돌린다
+    const picked = !!T.year && !sameTime(T, R);
+    chips.push(picked ? `<span class="chip on">${tl} <small>직접 고름</small><button type="button" data-a="reread" aria-label="상태창의 시점으로 되돌리기">✕</button></span>` : `<span class="chip">${tl}</span>`);
     if (view && view.anchor) chips.push(`<span class="chip on" title="${H(view.anchor.name)}">${H(short(view.anchor.name, 18))} 뒤 <button type="button" data-a="unanchor" aria-label="되돌리기">✕</button></span>`);
     else if (T.year && T.month) chips.push(`<span class="chip dim">${T.month}월 전 사건까지 반영</span>`);
     else if (T.year && T.season) chips.push(`<span class="chip dim">${T.season} 이전까지 반영</span>`);
     else if (T.year) chips.push('<span class="chip dim">전년도까지 반영</span>');
     h += `<div class="when">${chips.join('')}<button type="button" class="link" data-a="edit">시점 바꾸기</button></div>`;
-    if (view && view.anchor && S.clue && S.clue.after && S.clue.ev.id === view.anchor.id && !S.manual) h += `<div class="cluenote">로그의 ‘${H(S.clue.phrase)}’${S.clue.from != null ? ` (메시지 #${S.clue.from})` : ''}을(를) 보고 이 사건 뒤의 형세로 맞췄어요. 아니라면 ✕로 되돌리세요.</div>`;
+    if (view && view.anchor && S.clue && S.clue.after && S.clue.ev.id === view.anchor.id && sameTime(T, R) && (T.anchor || null) === (R.anchor || null)) h += `<div class="cluenote">로그의 ‘${H(S.clue.phrase)}’${S.clue.from != null ? ` (메시지 #${S.clue.from})` : ''}을(를) 보고 이 사건 뒤의 형세로 맞췄어요. 아니라면 ✕로 되돌리세요.</div>`;
     if (S.edit) {
+      // 연도·달(또는 계절)을 직접 고른다. 정사·연의 두 탭이 같은 시점을 쓴다
       const opts = (list, cur) => list.map(([v, n]) => `<option value="${H(v)}"${String(cur ?? '') === String(v) ? ' selected' : ''}>${H(n)}</option>`).join('');
-      const maybe = view ? view.maybe : [];
-      h += `<div class="editor"><label>서기 <input type="number" min="184" max="280" data-e="year" value="${T.year || ''}" inputmode="numeric"></label>` +
-        `<label>계절 <select data-e="season">${opts([['', '모름'], ['봄', '봄'], ['여름', '여름'], ['가을', '가을'], ['겨울', '겨울']], T.month ? '' : T.season)}</select></label>` +
-        `<label>현재 위치 <select data-e="here">${opts([['', '모름'], ...areas.map(a => [a.id, a.id])], T.here)}</select></label>` +
-        `<label class="wide">어느 사건 뒤인가 <select data-e="anchor">${opts([['', '정하지 않음 (확실한 사건까지만)'], ...maybe.map(e => [e.id, e.name + ' 뒤'])], T.anchor)}</select></label>` +
+      const maybe = view && T.year ? view.maybe : [];
+      // 이미 고른 사건(지난 사건이라 목록에 없음)도 그대로 남긴다
+      const anchors = [['', '정하지 않음 (확실한 사건까지만)'], ...(T.anchor && !maybe.some(e => e.id === T.anchor) ? [[T.anchor, (view && view.anchor ? view.anchor.name : '고른 사건') + ' 뒤']] : []), ...maybe.map(e => [e.id, e.name + ' 뒤'])];
+      const months = [['', '모름'], ...Array.from({ length: 12 }, (_, i) => [String(i + 1), `${i + 1}월`])];
+      h += `<div class="editor"><label>서기 <input type="number" min="${D.YEAR_MIN}" max="${D.YEAR_MAX}" step="1" data-e="year" value="${T.year || ''}" inputmode="numeric" placeholder="예: 200"></label>` +
+        `<label>월 <select data-e="month">${opts(months, T.month || '')}</select></label>` +
+        `<label>계절 <select data-e="season"${T.month ? ' disabled' : ''}>${opts([['', '모름'], ['봄', '봄'], ['여름', '여름'], ['가을', '가을'], ['겨울', '겨울']], T.month ? D.seasonOfMonth(T.month) : T.season)}</select></label>` +
+        `<label class="wide">현재 위치 <select data-e="here">${opts([['', '모름'], ...areas.map(a => [a.id, a.id])], T.here)}</select></label>` +
+        (anchors.length > 1 ? `<label class="wide">어느 사건 뒤인가 <select data-e="anchor">${opts(anchors, T.anchor)}</select></label>` : '') +
         '<button type="button" class="tm-btn" data-a="apply">적용</button><button type="button" class="tm-btn tm-ghost" data-a="reread">상태창 다시 읽기</button></div>';
     }
     if (!T.year) {
-      h += `<div class="empty"><b>시점을 읽지 못했어요.</b><br>최근 메시지의 상태창에서 연호(예: 建安二年)를 찾지 못했습니다. ‘시점 바꾸기’에서 서기 연도를 직접 넣어 주세요.${S.readErr ? `<br><small>읽는 중 오류: ${H(short(S.readErr, 200))}</small>` : ''}</div>`;
+      h += `<div class="empty"><b>시점을 읽지 못했어요.</b><br>최근 메시지의 상태창에서 연호나 연도(예: 建安二年, 197年)를 찾지 못했어요. ${S.edit ? '위에서' : '‘시점 바꾸기’에서'} 연도와 달을 골라 주세요.${S.readErr ? `<br><small>읽는 중 오류: ${H(short(S.readErr, 200))}</small>` : ''}</div>`;
     } else if (!view) {
       h += `<div class="empty">형세를 만들지 못했어요.<br><small>${H(err)}</small></div>`;
     } else if (!areaMeta) {
@@ -1347,7 +1370,18 @@ export function initSamguk(api, D, M, pack, lex) {
     h += '<div class="credit">지도는 이 확장을 위해 새로 그린 개략도입니다(실제 경계와 다를 수 있음) · 자료: 삼국지 확장 자료집 v2 · 원작 확장 teachmurim by Myo</div>';
     if (S.pop && view) h += `<div class="tm-pop">${popHtml(view, S.pop)}</div>`;
     const top = at.scrollTop;
+    const fe = k => atBox.querySelector(`.editor [data-e="${k}"]`);
+    const draft = keep && S.edit && fe('year') ? DRAFT_KEYS.map(k => (fe(k) ? fe(k).value : null)) : null;
+    const focused = draft && atBox.contains(document.activeElement) ? document.activeElement.dataset.a || '' : '';
+    // 적용 전에 고른 사건은 탭마다 따로 둔다(정사·연의는 사건 번호가 달라, 다른 탭에 다녀와도 남게)
+    if (draft) { if (fe('anchor')) S.anchors[S.shown] = fe('anchor').value; } else S.anchors = {};
     atBox.innerHTML = h;
+    S.shown = S.mode;
+    if (draft && fe('year')) {
+      DRAFT_KEYS.forEach((k, i) => { const e = fe(k), v = k === 'anchor' ? S.anchors[S.mode] : draft[i]; if (e && v != null && (!e.options || [...e.options].some(o => o.value === v))) e.value = v; });
+      syncSeason();
+      if (focused) atBox.querySelector(`.editor [data-a="${focused}"]`)?.focus({ preventScroll: true });
+    }
     const overview = atBox.querySelector('.tm-overview');
     if (overview) {
       overview.setAttribute('role', 'group');
@@ -1364,13 +1398,29 @@ export function initSamguk(api, D, M, pack, lex) {
     S.readErr = '';
     try {
       const tf = timeFor(S.mesId);
-      S.T = tf.T; S.status = tf.status; S.manual = false; S.clue = tf.clue;
+      S.T = tf.T; S.read = { ...tf.T }; S.status = tf.status; S.clue = tf.clue;
     } catch (e) {
       // 상태창을 읽다 오류가 나도 창은 연다(시점은 ‘시점 바꾸기’로 직접 넣을 수 있다)
       console.error('[삼국지 형세도] 시점 읽기 실패', e);
-      S.T = emptyT(); S.status = ''; S.manual = false; S.clue = null; S.readErr = String((e && e.message) || e);
+      S.T = emptyT(); S.read = emptyT(); S.status = ''; S.clue = null; S.readErr = String((e && e.message) || e);
     }
   }
+  /* 직접 고른 시점. 고른 것은 그 메시지에 통째로 붙여 두고, 같은 메시지를 다시 열면 이어 쓴다.
+     그 메시지까지의 상태창에서 읽은 것(시점·위치·사건 단서)이 고를 때와 달라지면 고른 것을 지우고 상태창을 따른다.
+     지워진 자리에 새로 들어온 글은 본문이 같아도 다른 글이므로 잇지 않는다. 고른 시점은 지도에만 쓴다(추가 해설·책략 분석은 읽은 시점을 쓴다) */
+  const READ_KEYS = ['year', 'month', 'day', 'season', 'eraKo', 'seat', 'here', 'hereCity', 'anchor'];
+  const readKey = t => JSON.stringify(READ_KEYS.map(k => t[k] ?? null));
+  /** 고를 때 읽은 것의 요약: 시점·연호·장소 글·위치·사건, 그리고 글에서 찾은 사건 단서 */
+  const baseKey = () => readKey(S.read || emptyT()) + (S.clue ? `|${S.clue.ev.id}|${S.clue.after ? 1 : 0}|${S.clue.phrase || S.clue.word || ''}` : '');
+  const mesNow = () => { const m = (ctx().chat || [])[S.mesId]; return m && typeof m === 'object' ? m : null; };
+  /** 지금 S.T를 이 메시지의 고른 시점으로 둔다(읽은 것과 같으면 지운다). 열어 둔 사이에 그 자리의 글이 바뀌었으면 두지 않는다 */
+  function keepPick() {
+    const m = S.mes, R = S.read || emptyT();
+    if (!m || mesNow() !== m) return;
+    if (readKey(S.T) === readKey(R)) S.picks.delete(m);
+    else S.picks.set(m, { base: baseKey(), T: { ...S.T } });
+  }
+  const dropPick = () => { if (S.mes) S.picks.delete(S.mes); };
   /** 형세도를 연다. mesEl: 메시지의 圖로 열었으면 그 메시지(그 시점), 메뉴·명령·설정으로 열었으면 없음(가장 최근 글의 시점). 늘 정사 전체 지도부터 보인다 */
   function openAtlas(mesEl) {
     if (!atlas) { api.notify('warning', '형세도 자료(data 폴더)를 읽지 못했어요. 확장을 다시 설치해 주세요.'); return; }
@@ -1380,6 +1430,13 @@ export function initSamguk(api, D, M, pack, lex) {
       S.mesId = Number.isInteger(id) && id >= 0 ? id : last;
       S.mode = 'history'; S.area = null; S.pop = null; S.edit = false;
       readScene();
+      // 이 메시지에서 직접 고른 것이 있으면 이어 쓴다. 그 뒤로 상태창에서 읽은 것이 달라졌으면 고른 것을 지우고 상태창을 따른다
+      S.mes = mesNow();
+      const kept = S.mes && S.picks.get(S.mes);
+      if (kept && kept.base === baseKey()) S.T = { ...kept.T };
+      else if (kept) S.picks.delete(S.mes);
+      // 시점을 읽지 못했으면 연·월을 고르는 칸을 바로 펼친다
+      if (!S.T.year) S.edit = true;
       S.open = true;
       document.body.append(at);
       at.classList.add('show');
@@ -1406,7 +1463,7 @@ export function initSamguk(api, D, M, pack, lex) {
   function openArea(id, e) {
     S.area = id;
     at.scrollTop = 0;
-    renderAtlas();
+    renderAtlas(true);
     if (e.detail === 0) atBox.querySelector('[data-a="back"]')?.focus({ preventScroll: true });
   }
   at.addEventListener('keydown', e => {
@@ -1417,28 +1474,43 @@ export function initSamguk(api, D, M, pack, lex) {
   });
   at.addEventListener('click', e => {
     const t = e.target;
-    if (S.pop && !t.closest('.tm-pop')) { S.pop = null; renderAtlas(); return; }
-    if (t.closest('.tm-popx')) { S.pop = null; renderAtlas(); return; }
+    if (S.pop && !t.closest('.tm-pop')) { S.pop = null; renderAtlas(true); return; }
+    if (t.closest('.tm-popx')) { S.pop = null; renderAtlas(true); return; }
     const p = t.closest('u[data-p]');
-    if (p) { S.pop = p.dataset.p; renderAtlas(); return; }
-    // 탭을 바꾸면 시점은 그대로 두고 전체 지도로 돌아간다
+    if (p) { S.pop = p.dataset.p; renderAtlas(true); return; }
+    // 탭을 바꾸면 시점(직접 고른 것도)은 그대로 두고 전체 지도로 돌아간다
     const m = t.closest('[data-m]');
-    if (m) { const to = m.dataset.m === 'romance' ? 'romance' : 'history'; if (S.mode !== to) { S.area = null; S.pop = null; at.scrollTop = 0; } S.mode = to; S.edit = false; renderAtlas(); return; }
+    if (m) { const to = m.dataset.m === 'romance' ? 'romance' : 'history'; if (S.mode !== to) { S.area = null; S.pop = null; at.scrollTop = 0; } S.mode = to; renderAtlas(true); return; }
     const an = t.closest('[data-anchor]');
-    if (an) { S.T = { ...S.T, anchor: an.dataset.anchor }; S.manual = true; renderAtlas(); return; }
+    if (an) { S.T = { ...S.T, anchor: an.dataset.anchor }; keepPick(); renderAtlas(); return; }
     const a = t.closest('[data-a]');
     if (a && a.tagName !== 'path') {
       const act = a.dataset.a;
       if (act === 'close') closeAtlas();
-      else if (act === 'back') { S.area = null; at.scrollTop = 0; renderAtlas(); }
+      else if (act === 'back') { S.area = null; at.scrollTop = 0; renderAtlas(true); }
       else if (act === 'edit') { S.edit = !S.edit; renderAtlas(); }
-      else if (act === 'unanchor') { S.T = { ...S.T, anchor: null }; S.manual = true; renderAtlas(); }
-      else if (act === 'reread') { readScene(); S.edit = false; renderAtlas(); }
+      else if (act === 'unanchor') { S.T = { ...S.T, anchor: null }; keepPick(); renderAtlas(); }
+      else if (act === 'reread') { dropPick(); readScene(); S.edit = !S.T.year; renderAtlas(); }
       else if (act === 'apply') {
-        const g = k => { const el = atBox.querySelector(`[data-e="${k}"]`); return el ? el.value : ''; };
-        const y = parseInt(g('year'), 10);
-        S.T = { ...S.T, year: y >= 150 && y <= 300 ? y : S.T.year, season: g('season') || null, month: null, day: null, here: g('here') || null, anchor: g('anchor') || null, eraKo: y === S.T.year ? S.T.eraKo : '' };
-        S.manual = true; S.edit = false; renderAtlas();
+        const el = k => atBox.querySelector(`[data-e="${k}"]`), g = k => (el(k) ? el(k).value : '');
+        const cur = S.T, R = S.read || emptyT(), here = g('here') || null;
+        // 연도 칸을 건드리지 않았으면 범위를 따지지 않는다(범위 밖으로 읽은 글에서도 달·위치는 바꿀 수 있게)
+        const yi = el('year'), raw = g('year').trim(), y = raw === String(cur.year || '') ? cur.year || null : Number(raw), mo = parseInt(g('month'), 10) || null;
+        if (y !== (cur.year || null) && (!Number.isInteger(y) || y < D.YEAR_MIN || y > D.YEAR_MAX)) {
+          // 다시 그리지 않고(적던 값이 지워지지 않게) 그 칸에서 알린다
+          if (yi) { yi.setCustomValidity(`${D.YEAR_MIN}~${D.YEAR_MAX} 사이의 서기 연도를 적어 주세요.`); yi.reportValidity(); }
+          return;
+        }
+        const when = { year: y, month: mo, season: mo ? D.seasonOfMonth(mo) : g('season') || null };
+        const T = { ...cur };
+        if (!sameTime(when, cur)) {
+          // 때를 바꿨다. 읽은 때로 돌아왔으면 읽은 날짜·연호·사건을 그대로 쓴다.
+          // 아니면 달이 바뀐 경우에만 날을 비우고, 그때의 ‘어느 사건 뒤’ 목록이 달라지므로 고른 사건도 비운다
+          if (sameTime(when, R)) { TIME_KEYS.forEach(k => { T[k] = R[k] ?? null; }); T.anchor = R.anchor || null; }
+          else Object.assign(T, when, { day: mo && mo === (cur.month || null) ? cur.day || null : null, eraKo: y === cur.year ? cur.eraKo : '', alts: y === cur.year ? cur.alts : [], anchor: null });
+        } else if (el('anchor')) T.anchor = g('anchor') || null; // 칸에 보이던 때 그대로면 때는 건드리지 않는다(읽은 날짜도 그대로)
+        if (here !== (cur.here || null)) Object.assign(T, here === (R.here || null) ? { here, hereCity: R.hereCity || null, seat: R.seat || '' } : { here, hereCity: null, seat: '' });
+        S.T = T; S.edit = false; keepPick(); renderAtlas();
       }
       return;
     }
@@ -1452,8 +1524,11 @@ export function initSamguk(api, D, M, pack, lex) {
       if (to && to !== S.area) openArea(to, e);
     }
   });
-  // (값을 적거나 고르는 중에는 다시 그리지 않는다: 화면 자판이 열리며 창 크기가 바뀌어도 ‘시점 바꾸기’에 적던 값이 지워지지 않게)
-  window.addEventListener('resize', () => { if (S.open && !document.activeElement?.matches?.('#tm-atlas input, #tm-atlas select')) renderAtlas(); });
+  // 연도를 고쳐 적으면 범위 안내를 지운다
+  at.addEventListener('change', e => { if (e.target.matches && e.target.matches('[data-e="month"]')) syncSeason(); });
+  at.addEventListener('input', e => { if (e.target.matches && e.target.matches('[data-e="year"]')) e.target.setCustomValidity(''); });
+  // (값을 적거나 고르는 중에는 다시 그리지 않는다: 화면 자판이 열리며 창 크기가 바뀌어도 자판이 닫히지 않게. 다시 그릴 때도 적어 둔 값은 남긴다)
+  window.addEventListener('resize', () => { if (S.open && !document.activeElement?.matches?.('#tm-atlas input, #tm-atlas select')) renderAtlas(true); });
 
   /* ───────── 버튼·공통 동작 ───────── */
   /** 메시지의 형세도 단추(圖). ‘…’ 메뉴 안이 아니라 연필(편집) 단추 바로 옆에 둔다 — 한 번에 누를 수 있고, 좁은 화면에서 잘리지 않는다 */
@@ -1516,7 +1591,7 @@ export function initSamguk(api, D, M, pack, lex) {
   });
   document.addEventListener('keydown', e => {
     if (document.getElementById('tm-ask')) return; // 확인창이 떠 있을 때는 확인창이 먼저 받는다
-    if (e.key === 'Escape') { if (S.pop) { S.pop = null; renderAtlas(); } else if (S.open) closeAtlas(); else closePanel(); }
+    if (e.key === 'Escape') { if (S.pop) { S.pop = null; renderAtlas(true); } else if (S.open) closeAtlas(); else closePanel(); }
     if ((e.key === 'Enter' || e.key === ' ') && e.target && e.target.matches) {
       if (e.target.matches('#chat .tm-un')) { e.preventDefault(); openUtterance(e.target); }
       else if (e.target.matches('.tm-mes-btn')) { e.preventDefault(); openAtlas(e.target.closest('.mes')); }

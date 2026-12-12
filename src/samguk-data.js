@@ -18,6 +18,8 @@ const list = (x, ...keys) => {
   return Object.values(x).find(Array.isArray) || [];
 };
 const uniq = a => [...new Set(a)];
+// (Object.hasOwn은 iOS 15.3 이하 Safari에 없다)
+const hasOwn = (o, k) => Object.prototype.hasOwnProperty.call(o, k);
 
 const FILES = {
   calendar: 'calendar.json', eventsH: 'events.history.json', eventsR: 'events.romance.json',
@@ -159,6 +161,7 @@ export function splitMessage(raw) {
     return '\n';
   });
   s = s.replace(/```[\s\S]*?```/g, m => { status.push(m.replace(/```\w*/g, '')); return '\n'; });
+  const more = moreStatus(s);
   s = s.replace(/!\[[^\]]*\]\([^)]*\)/g, '').replace(/<img\b[^>]*>/gi, '')
     .replace(/\[(?:img|image|pic|이미지)\s*[:=][^\]]*\]/gi, '').replace(/\{\{(?:img|image|pic)[^}]*\}\}/gi, '');
   s = s.split('\n').filter(line => {
@@ -166,7 +169,62 @@ export function splitMessage(raw) {
     return true;
   }).join('\n');
   s = s.replace(/<\/?[a-z][^>]*>/gi, '');
-  return { body: s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), status: status.join('\n'), choices: choices.join('\n') };
+  return { body: s.replace(/[ \t]+\n/g, '\n').replace(/\n{3,}/g, '\n\n').trim(), status: status.join('\n'), choices: choices.join('\n'), more };
+}
+/* 날짜·장소를 읽을 때만 상태창으로 치는 것(본문에서 걷어내지 않고, 독해에는 쓰지 않는다). 상태창을 그려 주는 정규식 스크립트들이 쓰는 꼴이다
+   · 태그 쌍: <loc>0197.03.15 수|하비</loc>, <date>…</date>, <vnstat>…</vnstat>, <watch>…</watch>
+     이름이 날짜·장소·상태를 뜻하거나(여러 줄이어도 된다), 한 줄 안에서 칸을 ‘|’로 나눈 것. HTML 꾸밈 태그와 선택지, <thought> 같은 것은 뺀다
+   · 대괄호 블록: [PHONEBAR]…[/PHONEBAR], [STATUS]…[/STATUS] (이름이 그렇거나 칸을 ‘|’로 나눈 것). 길면 앞부분만 본다
+   · ‘|’로 칸을 나눈 대괄호 한 줄(머리말이 상태창 이름인 것): [Status|0197-03-15 …|☀️|하비|…], [HUD|…], [Status: … | … | …]
+   · 📅·🗓·📆·📍로 시작하는 줄, ‘🗓 날짜⏎📍 장소’ 두 줄
+   선택지·미니홈피 블록 안은 보지 않는다.
+   이 글에서는 날짜 자리에 적은 날짜만 읽는다(readTime의 opt.more) */
+const HTML_TAG = /^(?:a|abbr|article|aside|audio|b|big|blockquote|br|button|caption|center|cite|code|col|colgroup|dd|del|div|dl|dt|em|figcaption|figure|font|footer|form|h[1-6]|header|hr|i|iframe|img|input|ins|kbd|label|li|link|main|mark|nav|ol|p|pre|q|rp|rt|ruby|s|script|section|small|source|span|strike|strong|style|sub|sup|table|tbody|td|tfoot|th|thead|tr|tt|u|ul|video)$/i;
+// 날짜 칸이 없는 블록: 선택지·연표·속마음, 미니홈피([BLUE_MINI_STATUS])
+const NOT_STATUS = /choice|option|select|branch|timeline|history|thought|think|mini/i;
+const STATUS_NAME = /stat|date|time|loc|place|hud|bar|info|watch|scene|when|where|상태|날짜|시간|장소|위치|정보/i;
+// 여러 줄짜리 태그·블록에서는 첫 줄과 ‘이름: 값’ 줄만 본다(메모·속마음을 이어 쓴 줄의 날짜는 보지 않는다)
+const KEY_LINE = /^[^\p{L}\p{N}]{0,6}[\p{L}\p{N}][\p{L}\p{N} _]{0,19}[ \t]*[:：=]/u;
+const keyLines = inner => { let first = true; return inner.split('\n').filter(l => { if (!l.trim()) return false; if (first) { first = false; return true; } return KEY_LINE.test(l); }).join('\n'); };
+function moreStatus(s) {
+  const out = [], cut = []; // cut: 블록으로 읽은 자리와, 읽지 않는 블록(선택지·미니홈피)의 자리. 아래의 한 줄 꼴은 그 밖에서만 찾는다
+  // 여는 것의 자리를 적어 두었다가 닫는 것을 만나면 그 사이를 본다(글 길이에 비례하는 만큼만 일한다)
+  const pairs = (re, max, lines, html) => {
+    const open = new Map();
+    for (let m; (m = re.exec(s));) {
+      const name = m[2].toLowerCase();
+      if (html && HTML_TAG.test(name)) continue;
+      if (!m[1]) { open.set(name, [m.index, re.lastIndex]); continue; }
+      const o = open.get(name);
+      if (!o) continue;
+      open.delete(name);
+      if (NOT_STATUS.test(name)) { cut.push([o[0], re.lastIndex]); continue; }
+      const inner = s.slice(o[1], Math.min(m.index, o[1] + max)); // 길면 앞부분만 본다(날짜·장소는 앞쪽에 적는다)
+      if (STATUS_NAME.test(name) || ((lines || !inner.includes('\n')) && /[|｜]/.test(inner))) { out.push(inner.includes('\n') ? keyLines(inner) : inner); cut.push([o[0], re.lastIndex]); }
+    }
+  };
+  if (s.includes('</')) pairs(/<(\/?)([^\s<>\/!?=|]{1,30})(?:\s[^<>\n]*)?>/g, 2000, false, true);
+  if (s.includes('[/')) pairs(/\[(\/?)([^\[\]\n\/|]{1,30})\]/g, 3000, true, false);
+  let rest = s;
+  if (cut.length) {
+    cut.sort((a, b) => a[0] - b[0]);
+    const keep = [];
+    let p = 0;
+    for (const [a, b] of cut) { if (a < p) continue; keep.push(s.slice(p, a)); p = b; }
+    keep.push(s.slice(p));
+    rest = keep.join('\n');
+  }
+  // ‘|’로 칸을 나눈 대괄호 한 줄. 머리말이 상태창 이름일 때만 본다([Status|…], [HUD|…], [Status: … | …]).
+  // 본문에 적은 ‘[군량 인수 기록 | 0194/09/02 | 낙양]’ 같은 글은 상태창이 아니다. 그 줄 끝까지 본다(칸 안에 ‘[’·‘]’가 들어 있어도 된다)
+  if (rest.includes('[')) { const rec = /\[([^\[\]\n|｜:：]{1,40})([|｜:：][^\n]{0,800})/g; for (let m; (m = rec.exec(rest));) if (STATUS_NAME.test(m[1]) && /[|｜]/.test(m[2])) out.push((m[1] + m[2]).replace(/\]\s*$/, '')); }
+  // 달력 그림 글자. 바로 아랫줄이 📍이면(🗓 날짜⏎📍 장소) 문장 끝에 붙어 있어도 읽고, 그것을 먼저 본다. 그 밖에는 줄의 맨 앞에 있을 때만 읽는다
+  if (/🗓|📅|📆|📍/.test(rest)) {
+    const blk = /(?:🗓|📅|📆)[^\n]{1,300}\n[ \t]*📍[^\n]{1,300}/g;
+    for (let m; (m = blk.exec(rest));) out.push(m[0]);
+    const line = /^[ \t]*(?:🗓|📅|📆|📍)[^\n]{1,300}/gm;
+    for (let m; (m = line.exec(rest));) out.push(m[0].trim());
+  }
+  return out.join('\n');
 }
 
 /** 따옴표로 묶인 대사를 차례로 뽑는다. → [{text, at, end}] */
@@ -257,6 +315,122 @@ export function alignSeq(n, m, s11, s21 = null, s12 = null, gap = 0.12, base = 0
 const SEASONS = ['봄', '여름', '가을', '겨울'];
 const SI = { 봄: 0, 여름: 1, 가을: 2, 겨울: 3 };
 export const seasonOfMonth = m => (m ? SEASONS[Math.min(3, Math.floor((m - 1) / 3))] : null);
+/** 형세도가 다루는 서기 연도(‘시점 바꾸기’로 고를 수 있는 범위, 연호 없이 적은 연도를 읽는 범위) */
+export const YEAR_MIN = 180, YEAR_MAX = 289;
+// 연호 없이 서기 연도만 적은 것은 상태창에서, 날짜를 적는 자리일 때만 읽는다(본문에서는 읽지 않는다).
+//  · 자리: 칸의 맨 앞(‘197년 3월 15일 | 하비’, ‘📅 197年 春’)이거나 날짜 칸 이름 바로 뒤(‘날짜: 197년 3월’, ‘[시간] 197년’, ‘year: 197’)
+//  · 꼴: 해 바로 뒤가 달·계절이거나(‘197년 3월’, ‘197年 春’, ‘197年初’) 칸이 끝나야 한다(줄 끝, ‘|’·‘,’·‘/’·‘◆’·괄호 따위)
+//  · 그 밖의 칸(출생·수령·생몰·건국 따위)과 문장 속의 수는 읽지 않는다. 날짜를 다 읽어 내려 하지 않는다:
+//    못 읽으면 앞 상태창의 날짜를 쓰거나 ‘시점 바꾸기’로 고른다
+const YEAR_TAIL = '(?=[*_]{0,3}[^\\S\\r\\n]{0,3}(?:$|[\\r\\n|｜,，、·・/)）\\]】」』}"\'<(（;；◆◇•●▪■□]' +
+  '|(?:[윤閏闰]\\s?)?(?:\\d{1,2}|[正元腊臘一二三四五六七八九十]{1,3})\\s{0,2}[월月]|정월' +
+  '|(?:[초늦한]|이른\\s?|[初早仲晚暮孟季盛深隆])?(?:[春夏秋冬]|봄|여름|가을|겨울)|(?:spring|summer|autumn|fall|winter)\\b' +
+  '|(?:[初末底]|초|말)(?:[\\s,，。.]|$)))';
+const YEAR_BARE = new RegExp('(^|[^\\d.,])0?(\\d{3})(?!\\d|[.,]\\d)(\\s{0,2}[년年])?' + YEAR_TAIL, 'gi');
+// 숫자로만 적은 날짜(‘0197/03/15’, ‘197.3.15’, ‘197-03-15’). 해는 세 자리(앞에 0을 붙여도 된다), 가름 기호는 두 번 같아야 한다
+const DATE_NUM = /(^|[^\d.,\/\-])0?(\d{3})([.\/\-])\s?(\d{1,2})\3\s?(\d{1,2})(?!\d|[.\/\-]\d)/g;
+const AD_AT = new RegExp('(?:公元|西元|서기|기원후|AD)\\s*0?(\\d{3})(?!\\d|[.,]\\d)(?:\\s{0,2}[년年])?' + YEAR_TAIL, 'gi');
+// 칸을 나누는 것: 줄바꿈, ‘|’, ◆ 같은 머리표, 줄을 바꾸는 태그
+const FIELD_CHARS = '\r\n|｜◆◇•●▪■□▶▷►';
+const FIELD_CODES = new Set(Array.from(FIELD_CHARS, c => c.charCodeAt(0)));
+const FIELD_SPLIT = new RegExp('[' + FIELD_CHARS + ']');
+const PIPE_SPLIT = /[\r\n|｜]/;
+/** 글을 앞에서부터 한 번만 훑으며, 물은 자리가 든 칸의 처음(start), 그 줄에서 앞에 놓인 ‘|’의 수(pipes), ‘|’로 칸을 나눈 줄인가(piped)를 알려 준다.
+ *  자리는 늘어나는 차례로 물어야 한다. ‘|’로 칸을 나눈 줄에서는 ‘|’만 칸을 나눈다(칸 안의 •·◆·▶는 꾸밈이다).
+ *  ‘|’로 시작하는 줄(표)은 pipes를 세지 않는다 */
+function fieldsOf(s) {
+  let seen = 0, start = 0, pipes = 0, piped = false, table = false, blank = true, line = -1;
+  const enter = i => {
+    let e = s.indexOf('\n', i);
+    if (e < 0) e = s.length;
+    line = i; start = i; pipes = 0; table = false; blank = true; piped = /[|｜]/.test(s.slice(i, e));
+  };
+  return at => {
+    if (line < 0) enter(0);
+    for (; seen < at; seen++) {
+      const c = s.charCodeAt(seen);
+      if (c === 10) enter(seen + 1);
+      else if (c === 124 || c === 65372) { if (blank) table = true; else if (!table) pipes++; blank = false; start = seen + 1; }
+      else { if (blank && c !== 32 && c !== 9 && c !== 13) blank = false; if (c === 13 || (!piped && FIELD_CODES.has(c))) start = seen + 1; }
+    }
+    return { start, pipes, piped };
+  };
+}
+const FIELD_TAG = /<\/?(?:br|div|p|li|tr|hr|h[1-6])\b[^<>]*>/gi;
+const DATE_WORD = '작중|극중|현재|지금|오늘|날짜|일시|일자|시간|시각|시점|시기|때|연도|년도|연월일|연월|년월일|년월|연호|기년|상태|정보|current|ingame|inworld|date|time|year|era|when|now|today|status|info' +
+  '|当前|當前|现在|現在|今日|日期|日时|日時|时间|時間|时刻|時刻|时期|時期|年份|年月日|年月|纪年|紀年|年号|年號|日付';
+const DATE_LABEL = new RegExp('^(?:' + DATE_WORD + '){0,3}$', 'i');
+const YEAR_LABEL = new RegExp('^(?:' + DATE_WORD + '){0,2}(?:연도|년도|year|年份)$', 'i');
+/** 해 앞에 적힌 칸 이름(그 칸의 처음 start부터 해 at까지에서 태그와, 글자·숫자가 아닌 것을 뺀다. 앞뒤의 ‘:’도 뺀다).
+ *  칸의 맨 앞이면 ''. 범위의 끝 해(‘~212년’)이거나 칸이 400자를 넘게 길어 처음을 가릴 수 없으면 null(읽지 않는다) */
+function fieldLabel(s, start, at) {
+  if (at === start) return '';
+  const far = at - start > 400, p = s.slice(far ? at - 400 : start, at);
+  if (/[~～∼〜]\s{0,3}$/.test(p)) return null;
+  let cut = far ? -1 : 0;
+  if (p.includes('<')) { FIELD_TAG.lastIndex = 0; for (let m; (m = FIELD_TAG.exec(p));) cut = m.index + m[0].length; }
+  if (cut < 0) return null;
+  return p.slice(cut).replace(/<[^<>]*>|&[#\w]{1,8};/g, '').replace(/[^\p{L}\p{N}:：=]/gu, '').replace(/^[:：=]+|[:：=]+$/g, '');
+}
+// 날짜 앞에 먼저 적은 시각·요일(‘Date: 07:24, Wed, 0197-03-15’, ‘… Wednesday, …’)
+const CLOCK_END = /(?:\d{1,2}[:：]\d{2}(?:[:：]\d{2})?|am|pm|오전|오후|[上下]午|午[前後后]|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|[월화수목금토일]요일|[月火水木金土日]曜日?|星期.|周.)$/i;
+/** 날짜 자리의 칸 이름: 칸의 맨 앞이면 '', 칸 이름이 want(날짜를 뜻하는 낱말)이면 그 이름, 날짜 자리가 아니면 null. 날짜 앞의 시각·요일은 칸 이름에서 뺀다 */
+function dateLabel(s, start, at, want) {
+  let lab = fieldLabel(s, start, at);
+  if (lab == null) return null;
+  for (let i = 0; i < 4 && lab && !want.test(lab); i++) { const m = CLOCK_END.exec(lab); if (!m) return null; lab = lab.slice(0, m.index).replace(/[:：=]+$/, ''); }
+  return want.test(lab) ? lab : null;
+}
+// 해 뒤에 이어 적은 달·날(‘(197년) 봄 3월 15일’)
+const DATE_REST = /(?:[ \t]*[(（][^)）\n]{0,10}[)）])?[ \t·・,，]*(?:(?:[春夏秋冬]|봄|여름|가을|겨울)[ \t·・,，]*)?(?:(?:正|元|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})[ \t]*[월月](?:[ \t]*(?:[一二三四五六七八九十廿卅]{1,3}|\d{1,2})[ \t]*[일日号號])?)?/y;
+const restEnd = (s, i) => { DATE_REST.lastIndex = i; const m = DATE_REST.exec(s); return m ? i + m[0].length : i; };
+/** 날짜 바로 뒤에 조사가 붙어 문장으로 이어지는가(‘195년 8월 8일의 비보’, ‘겨울잠’, ‘建安元年的那封信’). 요일과 ‘초·말·상순’은 날짜의 일부로 본다 */
+const trails = (s, end) => end > 0 && end < s.length && /[년年월月일日号號\d봄름을울春夏秋冬]/.test(s[end - 1]) &&
+  (/[가-힣]/.test(s[end]) ? !'월화수목금토일초말중상하경쯤'.includes(s[end]) : '的之のにへでがをはも'.includes(s[end]));
+// 달·계절을 적은 칸: 달·계절로 시작하거나(‘3월 15일’, ‘三月十五日’, ‘孟冬’), 칸 이름이 달·계절인 것(‘월 : 4월’, ‘季=夏’).
+// 한자 달·계절 뒤에 다른 한자가 이어지면 지명 따위로 본다(‘五月亭’, ‘夏口’)
+const PART_FIRST = new RegExp('^[^\\p{L}\\p{N}]{0,4}(?:(?:월|달|月份?|month|계절|季[节節]?|[时時][节節]|season)\\s*[:：=]\\s*\\S' +
+  '|(?:正|元|腊|臘|[一二三四五六七八九十]{1,3}|\\d{1,2})\\s*(?:월(?:\\s*\\d{1,2}\\s*일)?|月(?:\\s*初?[一二三四五六七八九十廿卅]{1,3}[日号號]?|\\s*\\d{1,2}\\s*[日号號]|[上中下]旬|[初末底中])?(?![㐀-鿿]))' +
+  '|(?:[초늦한]|이른\\s?|[初早仲晚暮孟季盛深隆])?(?:[春夏秋冬][季天]?(?:(?=\\s*(?:正|元|腊|臘|[一二三四五六七八九十]{1,3})\\s*月)|(?![㐀-鿿]))|봄|여름|가을|겨울))', 'iu');
+// 시각·요일만 적은 칸(‘07:24 PM’, ‘2 PM’, ‘오후 1시 30분’, ‘정오’, ‘수요일’, ‘(수)’)
+const DAY_PART = 'a\\.?m\\.?|p\\.?m\\.?|오전|오후|새벽|아침|저녁|심야|정오|자정|noon|midnight|dawn|morning|afternoon|evening|night|[上下中正]午|午[前後后夜]|凌晨|早上|傍晚|晚上';
+const TIME_TOKEN = new RegExp('(?:' + DAY_PART + ')\\s*\\d{1,2}(?![\\d:：시時时点點])|\\d{1,2}\\s*(?:a\\.?m\\.?|p\\.?m\\.?)|\\d{1,2}\\s?[:：]\\s?\\d{2}(?:\\s?[:：]\\s?\\d{2})?|\\d{1,2}\\s?[시時时点點](?:\\s?\\d{1,2}\\s?[분分])?(?:\\s?반)?|' + DAY_PART +
+  '|[월화수목금토일]요일|[月火水木金土日]曜日?|星期.|周[一二三四五六日天]|mon(?:day)?|tue(?:s(?:day)?)?|wed(?:nesday)?|thu(?:r(?:s(?:day)?)?)?|fri(?:day)?|sat(?:urday)?|sun(?:day)?|[월화수목금토일月火水木金土日낮밤]', 'gi');
+const timeOnly = c => { const r = c.replace(TIME_TOKEN, ''); return r !== c && !/[\p{L}\p{N}]/u.test(r); };
+// 장소 칸 이름
+const SEAT_WORD = 'seat|location|loc|place|where|地点|地點|位置|所在地?|场所|場所|现在位置|現在地|现在地|현재\\s*위치|현재지|소재지|장소|위치';
+const SEAT_RX = new RegExp('(?:' + SEAT_WORD + ')\\s*[:：=]\\s*([^\\n◆|]+)', 'gi');
+const SEAT_LEAD = new RegExp('현재|지금|current|当前|當前|现在|現在|' + SEAT_WORD, 'gi');
+/** 장소 이름표가 붙은 글 → { val, end }. strict: 칸의 맨 앞에 붙은 것만. 아니면 rc.1처럼 칸 가운데의 것도 읽되,
+ *  ‘|’로 칸을 나눈 줄의 넷째 칸부터는 칸의 맨 앞에 붙은 것만 읽는다(속마음·날씨에 섞인 ‘장소: 허도’는 지금 있는 곳이 아니다) */
+function seatIn(s, strict) {
+  if (!s) return null;
+  const field = fieldsOf(s);
+  SEAT_RX.lastIndex = 0;
+  for (let m; (m = SEAT_RX.exec(s));) {
+    const f = field(m.index);
+    if ((m.index - f.start <= 40 && !/[\p{L}\p{N}]/u.test(s.slice(f.start, m.index).replace(SEAT_LEAD, ''))) || (!strict && f.pipes <= 2)) return { val: m[1], end: m.index + m[0].length };
+  }
+  return null;
+}
+const PIN_AT = /(?:^|[\n|｜])[^\p{L}\p{N}\n|｜]{0,12}📍[^\p{L}\p{N}\n|｜]*([^\n]{1,300})/u;
+/* 날짜 뒤에 적은, 이름 없는 장소 칸(같은 줄). 지도에 있는 곳일 때만 장소로 본다. 모르겠으면 비워 둔다(지도에 현재 위치를 그리지 않는다) */
+const restLine = (s, from) => s.slice(from, from + 400).split(/[\r\n]/)[0].replace(/<[^<>]*>/g, '');
+const placeOk = (c, isPlace) => { const k = c.search(/[:：=]/); return isPlace(k < 0 ? c : c.slice(0, k)); }; // ‘Time: …’처럼 이름이 붙은 칸은 장소가 아니다(‘하비: 성루’는 장소)
+/** 다음 칸(‘이름|날짜|장소|날씨’): 시각·요일 칸과 글자 없는 칸(☀️)을 건너뛴 첫 칸만 본다 */
+function placeNext(s, from, isPlace) {
+  for (const f of restLine(s, from).split(/[|｜]/).slice(1, 4)) {
+    const c = f.trim();
+    if (!/[\p{L}\p{N}]/u.test(c) || timeOnly(c)) continue;
+    return placeOk(c, isPlace) ? c : '';
+  }
+  return '';
+}
+/** 날짜 칸 안(‘… pm 2:00 · ☀️ / 하비 성루’): ‘/’·‘·’ 뒤의 글 */
+function placeIn(s, from, isPlace) {
+  for (const f of restLine(s, from).split(/[|｜]/)[0].split(/[\/·]/).slice(1)) { const c = f.trim(); if (c && placeOk(c, isPlace)) return c; }
+  return '';
+}
 const CN = { '〇': 0, '零': 0, '一': 1, '二': 2, '两': 2, '兩': 2, '三': 3, '四': 4, '五': 5, '六': 6, '七': 7, '八': 8, '九': 9 };
 function cnNum(s) {
   if (!s) return null;
@@ -275,60 +449,171 @@ function cnNum(s) {
 }
 const SEASON_WORD = { 春: '봄', 夏: '여름', 秋: '가을', 冬: '겨울', 봄: '봄', 여름: '여름', 가을: '가을', 겨울: '겨울', spring: '봄', summer: '여름', autumn: '가을', fall: '가을', winter: '겨울' };
 
-export function readTime(pack, statusText, bodyText) {
+// 날짜 칸이 고정된 두 형식만 따로 본다. 부제·날씨가 ‘날짜: …’로 시작해도 현재 날짜가 아니다.
+// 원문을 바꾸지 않고 날짜 검색용 문자열에서만 다른 칸을 비운다. 위치를 찾을 때 쓸 글자 위치는 그대로다.
+function dateFieldsOnly(text) {
+  if (!text || !text.includes('|')) return text;
+  return text.replace(/^[^|\r\n]*\|[^\r\n]*/gm, line => {
+    const cells = line.split('|', 11);
+    let slot;
+    // Matcha: 이름 | 날짜 | 장소 | 날씨 | 감정. 같은 stat 태그를 쓰는 보석의 Date 칸은 일반 규칙을 따른다.
+    if (cells.length === 5 && /^(?:—|(?:[💚😊😌😠😢😨😳😲🤔🤨😑😴🥺😏😣😐] ?){1,2})$/u.test(cells[4].trim())) slot = 1;
+    // 몹싸: MM/DD | 요일 | 때 | 장소 | 날씨 | 부제 | 단계 | 곁말. 코드 블록 안에서는 태그가 남아 있다.
+    else if (cells.length >= 5 && cells.length <= 10 &&
+      /^(?:<mp100>)?(?:\d{4}[./-])?(?:\d{1,2}|\?{1,2})\/(?:\d{1,2}|\?{1,2})$/i.test(cells[0].replace(/[\s\p{Cf}]/gu, '')) &&
+      /^(?:sun|cloud|rain|snow|storm|fog|wind|맑음|흐림|비|눈|뇌우|안개|바람|晴れ|曇り|雨|雪|雷雨|霧|風)$/i.test(cells[4].replace(/[\s\p{Cf}]/gu, ''))) slot = 0;
+    else return line;
+    // ‘건안 2년 | 3월 15일’처럼 다음 칸 전체가 달·계절인 기존 표기도 허용한다.
+    const part = cells[2].trim();
+    const match = slot === 1 && PART_FIRST.exec(part);
+    const split = match && match[0] === part;
+    return cells.map((c, i) => i === slot || (split && i === 2) ? c : ' '.repeat(c.length)).join('|');
+  });
+}
+
+export function readTime(pack, statusText, bodyText, opt) {
+  // opt.more: 날짜를 읽을 때만 상태창으로 치는 글(splitMessage의 more). opt.isPlace(글): 지도에 있는 곳인가
+  const more = (opt && opt.more) || '', isPlace = opt && opt.isPlace;
   const eras = list(pack.calendar, 'eras');
   const names = new Map();
   eras.forEach(e => uniq([e.ko, e.traditional, e.simplified].filter(Boolean)).forEach(n => (names.get(n) || names.set(n, []).get(n)).push(e)));
   if (!names.size) return null;
   const alt = [...names.keys()].sort((a, b) => b.length - a.length).map(escRe).join('|');
-  const re = new RegExp(`(${alt})\\s*(元|원|[〇零一二两兩三四五六七八九十廿卅]{1,4}|\\d{1,3})\\s*(?:年|년)`);
-  const pick = (text, src) => {
-    const m = re.exec(text || '');
-    if (!m) return null;
+  const reSrc = `(${alt})\\s*(元|원|[〇零一二两兩三四五六七八九十廿卅]{1,4}|\\d{1,3})\\s*(?:年|년)`;
+  const re = new RegExp(reSrc), reAll = new RegExp(reSrc, 'g');
+  const inRange = y => y >= YEAR_MIN && y <= YEAR_MAX;
+  // 연호 표기 하나를 해로 바꾼다. ‘건안 0년’처럼 쓸 수 없는 표기면 null
+  const eraOf = (m, text, src) => {
     const n = cnNum(m[2]);
     if (!n) return null;
     let c = names.get(m[1]).map(e => ({ e, y: e.firstEraYearCE + n - 1 }));
     const fit = c.filter(x => x.e.lastEraYearCE == null || x.y <= x.e.lastEraYearCE);
     if (fit.length) c = fit;
-    return { year: c[0].y, eraKo: c[0].e.ko, eraHan: c[0].e.traditional, court: c[0].e.court, eraYear: n, alts: c.slice(1).map(x => ({ year: x.y, court: x.e.court })), at: m.index, len: m[0].length, text: text || '', src };
+    return { year: c[0].y, eraKo: c[0].e.ko, eraHan: c[0].e.traditional, court: c[0].e.court, eraYear: n, alts: c.slice(1).map(x => ({ year: x.y, court: x.e.court })), at: m.index, len: m[0].length, text, src };
   };
-  let t = pick(statusText, 'status') || pick(bodyText, 'body');
-  if (!t) {
-    for (const [text, src] of [[statusText, 'status'], [bodyText, 'body']]) {
-      const m = /(?:公元|西元|서기|기원후|AD)\s*(\d{3})/i.exec(text || '');
-      if (m && +m[1] >= 180 && +m[1] <= 285) { t = { year: +m[1], at: m.index, len: m[0].length, text, src, alts: [] }; break; }
-    }
-  }
-  const st = String(statusText || '');
+  // ① 날짜 자리(칸의 맨 앞이거나 날짜를 뜻하는 이름 뒤)에 적은 날짜. 앞에 적힌 날짜 칸이 먼저다. 같은 칸 안에서는 연호·公元이 먼저이고,
+  //    없으면 서기 연도(‘197년 3월’, ‘year: 197’)와 숫자 날짜(‘0197/03/15’) 가운데 앞에 나온 것. 다른 칸(출생·수령·속마음·메모)과 문장 속의 수는 읽지 않는다.
+  //    ‘|’로 칸을 나눈 줄의 넷째 칸부터는(속마음·날씨·소지품 같은 글이 오는 자리) 이름표가 붙은 날짜만 본다
+  const dated = text => {
+    const s = text || '';
+    if (!s) return null;
+    // c: { at, len, want(칸 이름이 맞아야 할 꼴), rest(뒤에 달·날이 이어질 수 있는가), t(읽은 값을 만든다. 못 쓰는 표기면 null) }. limit: 이 자리보다 앞의 것만 찾는다
+    const first = (rx, read, limit) => {
+      if (!limit) return null;
+      const src = limit < s.length ? s.slice(0, limit) : s, field = fieldsOf(s);
+      rx.lastIndex = 0;
+      for (let m; (m = rx.exec(src));) {
+        const c = read(m);
+        if (!c) continue;
+        const end = c.at + c.len;
+        if (trails(s, c.rest ? restEnd(s, end) : end)) continue;
+        const f = field(c.at), lab = dateLabel(s, f.start, c.at, c.want);
+        if (lab == null || (!lab && f.pipes > 2)) continue;
+        const t = c.t();
+        if (t) return { ...t, at: c.at, len: c.len, text: s, src: 'status', pos: true, fs: f.start, piped: f.piped };
+      }
+      return null;
+    };
+    const yearAt = (m, y, skip, want) => inRange(y) && { at: m.index + skip, len: m[0].length - skip, want, rest: true, t: () => ({ year: y, alts: [] }) };
+    let best = first(new RegExp(reSrc + YEAR_TAIL, 'gi'), m => ({ at: m.index, len: m[0].length, want: DATE_LABEL, rest: true, t: () => eraOf(m, s, 'status') }), Infinity);
+    best = first(AD_AT, m => yearAt(m, +m[1], 0, DATE_LABEL), best ? best.fs : Infinity) || best;
+    const lim = best ? best.fs : Infinity; // 연호·公元이 든 칸보다 앞 칸에 적힌 서기 연도·숫자 날짜만 그것을 이긴다
+    const bare = first(YEAR_BARE, m => yearAt(m, +m[2], m[1].length, m[3] ? DATE_LABEL : YEAR_LABEL), lim);
+    const num = first(DATE_NUM, m => inRange(+m[2]) && +m[4] >= 1 && +m[4] <= 12 && +m[5] >= 1 && +m[5] <= 31 &&
+      { at: m.index + m[1].length, len: m[0].length - m[1].length, want: DATE_LABEL, rest: false, t: () => ({ year: +m[2], month: +m[4], day: +m[5], alts: [] }) }, lim);
+    return (bare && num ? (bare.at <= num.at ? bare : num) : bare || num) || best;
+  };
+  // ② 날짜 자리에서 못 찾았으면 rc.1처럼 읽는다: 글 어디에 있든 처음 나온 쓸 수 있는 연호(‘건안 0년’·‘公元100年’처럼 못 쓰는 표기는 넘긴다), 없으면 公元·서기.
+  //    다만 ‘|’로 칸을 나눈 줄에서는 앞의 세 칸 안이거나 날짜 이름표가 붙은 칸의 것만 읽는다(‘유비|날짜 미상|하비|건안 2년 홍수 흔적…’의 날씨 칸은 읽지 않는다)
+  const late = (s, f, at) => f.pipes > 2 && !dateLabel(s, f.start, at, DATE_LABEL);
+  const anyEra = (text, src) => {
+    const s = text || '', field = src === 'status' ? fieldsOf(s) : null;
+    reAll.lastIndex = 0;
+    for (let m; (m = reAll.exec(s));) { if (field && late(s, field(m.index), m.index)) continue; const e = eraOf(m, s, src); if (e) return e; }
+    return null;
+  };
+  const anyAd = (text, src) => {
+    const s = text || '', field = src === 'status' ? fieldsOf(s) : null, ad = /(?:公元|西元|서기|기원후|AD)\s*(\d{3})/gi;
+    for (let m; (m = ad.exec(s));) if (inRange(+m[1]) && !(field && late(s, field(m.index), m.index))) return { year: +m[1], at: m.index, len: m[0].length, text: s, src, alts: [] };
+    return null;
+  };
+  // 날짜만 읽는 글(more)에서는 ①만 본다. 본문에서는 연호·公元만 읽는다
+  const statusDates = dateFieldsOnly(statusText), moreDates = dateFieldsOnly(more), bodyDates = dateFieldsOnly(bodyText);
+  const t = dated(statusDates) || dated(moreDates) || anyEra(statusDates, 'status') || anyEra(bodyDates, 'body') || anyAd(statusDates, 'status') || anyAd(bodyDates, 'body');
+  const st = t && t.src === 'status' ? t.text : String(statusDates || '');
   const out = t ? { year: t.year, eraKo: t.eraKo || '', eraYear: t.eraYear || 0, court: t.court || '', alts: t.alts, src: t.src } : { year: null, alts: [], src: '' };
   // 계절·달: 상태창의 season 항목 → 연호 바로 뒤 → 상태창 안
-  const near = t ? t.text.slice(t.at + t.len, t.at + t.len + (t.src === 'status' ? 40 : 10)) : '';
-  let season = null, month = null;
+  let near = t ? t.text.slice(t.at + t.len, t.at + t.len + (t.src === 'status' ? 40 : 10)) : '';
+  // 날짜 자리에서 읽은 날짜면 달·계절을 그 칸에서 찾는다. 바로 뒤 칸이 달·계절을 적은 칸이면(‘建安二年｜春｜下邳’, ‘건안 2년 | 3월 15일’, ‘월 : 4월’) 그 칸도 본다(cont).
+  // 시각·요일 칸은 건너뛴다(‘건안 2년 | 시각: 정오 | 三月十五日’). 다른 칸의 글에 섞인 것(‘6월의 장마’, ‘五月亭’)은 읽지 않는다
+  const cont = [];
+  if (t && t.pos) {
+    const parts = near.split(t.piped ? PIPE_SPLIT : FIELD_SPLIT);
+    near = parts[0];
+    for (let i = 1; i < parts.length; i++) {
+      const p = parts[i];
+      if (!/[\p{L}\p{N}]/u.test(p) || timeOnly(p) || timeOnly(p.replace(/^[^:：=]{1,12}[:：=]/, ''))) continue;
+      const m = PART_FIRST.exec(p);
+      if (!m || trails(p, m[0].length)) break;
+      cont.push(p);
+    }
+  }
+  let season = null, month = (t && t.month) || null;
   const sk = /(?:season|季节|季節|계절|时节|時節)\s*[:：=]\s*([^\s◆|,，;；]+)/i.exec(st);
   if (sk) for (const [w, v] of Object.entries(SEASON_WORD)) if (sk[1].toLowerCase().includes(w)) { season = v; break; }
-  const mm = /(正|元|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})\s*月(?![亮光色下余餘])/.exec(near) || /(\d{1,2})\s*월/.exec(near) ||
+  const monthIn = x => /(正|元|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})\s*月(?![亮光色下余餘])/.exec(x) || /(\d{1,2})\s*월/.exec(x);
+  const mm = monthIn(near) || cont.map(monthIn).find(Boolean) ||
     /(?:month|月份|달)\s*[:：=]\s*(正|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})/i.exec(st);
-  if (mm) { const n = cnNum(mm[1]); if (n >= 1 && n <= 12) month = n; }
-  // 날짜를 따로 적는 추적 줄(예: ‘건안 2년(197년) 3월 15일 | 정오 | …’): 해를 적은 줄에서 달·날을 읽는다
-  let day = null;
-  if (out.year) for (const line of st.split(/\n/)) {
-    const ym = re.exec(line) || new RegExp('(?:^|\\D)' + out.year + '\\s*(?:年|년)').exec(line);
-    if (!ym) continue;
-    // 해 바로 뒤에 붙은 달·날만 읽는다(같은 줄의 다른 글에 섞인 ‘○월’은 지난 일을 적은 것일 수 있다)
-    const tail = line.slice(ym.index + ym[0].length, ym.index + ym[0].length + 26).replace(/^\s*[(（][^)）]{0,10}[)）]/, '');
+  if (mm && !month) { const n = cnNum(mm[1]); if (n >= 1 && n <= 12) month = n; }
+  // 해 바로 뒤에 붙은 달·날만 읽는다(같은 줄의 다른 글에 섞인 ‘○월’은 지난 일을 적은 것일 수 있다)
+  // 해와 달 사이의 괄호 풀이(‘(197년)’), 가름 기호, 계절 낱말(‘봄 3월’, ‘· 3월’)은 건너뛴다
+  let day = (t && t.day) || null;
+  const monthDay = tail => {
+    tail = tail.replace(/^\s*[(（][^)）]{0,10}[)）]/, '').replace(/^[\s·・,，]*(?:(?:[春夏秋冬]|봄|여름|가을|겨울)[\s·・,，]*)?/, '');
     const dm = /^\s*(\d{1,2})\s*월\s*(?:(\d{1,2})\s*일)?/.exec(tail) || /^\s*(正|元|腊|臘|[一二三四五六七八九十]{1,3}|\d{1,2})\s*月(?![亮光色下余餘])\s*(?:([一二三四五六七八九十廿卅]{1,3}|\d{1,2})\s*[日号號])?/.exec(tail);
-    if (!dm) continue;
-    const n = cnNum(dm[1]);
-    if (!(n >= 1 && n <= 12)) continue;
+    const n = dm ? cnNum(dm[1]) : 0;
+    if (!(n >= 1 && n <= 12)) return false;
     if (!month) month = n;
     if (month === n && dm[2]) { const dd = cnNum(dm[2]); if (dd >= 1 && dd <= 31) day = dd; }
-    break;
+    return true;
+  };
+  // 읽은 날짜의 바로 뒤를 먼저 보고, 없으면 날짜를 따로 적은 추적 줄(예: ‘건안 2년(197년) 3월 15일 | 정오 | …’)에서 찾는다
+  const after = out.year && !day && t.src === 'status' && (monthDay(st.slice(t.at + t.len, t.at + t.len + 26).split(/[\r\n]/)[0]) ||
+    cont.some(p => monthDay(p.replace(/^[^\p{L}\p{N}]*(?:(?:월|달|月份?|month)\s*[:：=]\s*)?/iu, ''))));
+  if (out.year && !day && !after) for (const line of st.split(/\n/)) {
+    const ym = re.exec(line) || new RegExp('(?:^|\\D)0?' + out.year + '\\s*(?:年|년)').exec(line);
+    if (ym && monthDay(line.slice(ym.index + ym[0].length, ym.index + ym[0].length + 26))) break;
   }
-  if (!season) { const sm = /[春夏秋冬]|봄|여름|가을|겨울/.exec(near); if (sm) season = SEASON_WORD[sm[0]]; }
+  if (!season && !(t && t.month)) { const sm = /[春夏秋冬]|봄|여름|가을|겨울/.exec(near) || /[春夏秋冬]|봄|여름|가을|겨울/.exec(cont.join(' ')); if (sm) season = SEASON_WORD[sm[0]]; }
   if (!season && month) season = seasonOfMonth(month);
   out.season = season; out.month = month; out.day = day;
-  const seat = /(?:seat|location|loc|place|where|地点|地點|位置|所在地?|场所|場所|现在位置|현재\s*위치|장소|위치)\s*[:：=]\s*([^\n◆|]+)/i.exec(st);
-  out.seat = seat ? seat[1].trim() : '';
+  // 장소. 모르겠으면 비워 둔다(지도에 현재 위치를 그리지 않는다). 날짜를 읽은 상태창에서는 ‘이름|날짜|장소|날씨’처럼 이름 없는 장소 칸과 📍 줄도 읽는다(지도에 있는 곳일 때만)
+  const hit = (rx, text) => { const m = rx.exec(text || ''); return m ? m[1] : ''; };
+  const dateEnd = t ? t.at + t.len : 0, pos = !!(out.year && isPlace && t.src === 'status');
+  let seat = '';
+  if (out.year) {
+    // 칸의 맨 앞에 이름표가 붙은 장소. 장소 글의 끝은 rc.1과 같게 둔다(‘｜’에서 끊는 것은 새 꼴에서만)
+    let from = String(statusText || ''), a = seatIn(from, true);
+    if (!a) { from = more; a = seatIn(from, true); }
+    if (a) {
+      let end = a.end;
+      seat = a.val;
+      if (from === more) { const k = seat.indexOf('｜'); if (k >= 0) { end -= seat.length - k; seat = seat.slice(0, k); } }
+      // 장소 글이 지도에 없는데 바로 뒤 칸이 이름표 없는 지명이면 그 칸을 쓴다(‘Location: 성루 | 하비 | Weather: 잔비’)
+      if (isPlace && !isPlace(seat)) { const nx = /^[|｜]([^|｜\n:：=]{1,80})(?=[|｜\n]|$)/.exec(from.slice(end, end + 90)); if (nx && isPlace(nx[1])) seat = nx[1]; }
+    }
+  }
+  const original = st === statusDates ? String(statusText || '') : more;
+  if (!seat && pos) seat = placeNext(original, dateEnd, isPlace) || placeIn(original, dateEnd, isPlace);
+  if (!seat) { const a = seatIn((out.year ? statusText : statusDates) || '', false); if (a) seat = a.val; } // rc.1: 날짜가 없어도 장소만 읽는다
+  if (!seat && out.year) {
+    // 📍 뒤의 글(그 줄 끝까지). 날짜 뒤에 나온 것을 먼저 본다(본문에 섞인 ‘📍 허도 사공부’가 상태창의 📍보다 앞에 있을 수 있다).
+    // ‘|’·‘◆’로 나뉘어 있으면 첫 조각을 보고(‘·’로 또 나뉘면 지도에 있는 쪽), 거기 없으면 이름표 없는 바로 뒤 조각까지 본다(‘📍 성루 | 하비’)
+    const segs = ((t.src === 'status' && hit(PIN_AT, original.slice(dateEnd))) || hit(PIN_AT, statusText) || hit(PIN_AT, more)).split(/[|｜◆]/);
+    const cand = segs[0].split(/[·・]/).concat(segs.length > 1 && !/[:：=]/.test(segs[1]) ? [segs[1]] : []).map(x => x.trim()).filter(Boolean);
+    seat = (isPlace && cand.find(x => isPlace(x))) || cand[0] || '';
+  }
+  out.seat = seat.trim();
   return (out.year || out.seat) ? out : null;
 }
 
@@ -511,7 +796,7 @@ function buildGeo(map) {
     const loc = { lv: 'city', city: c.name, region: regs[c.region].id, areas: [areas[c.macro].id] };
     addScoped(c.name, loc); addScoped(c.hanja, loc);
   }
-  const locateScope = (name, scope) => Object.hasOwn(scopedNames, scope) ? scopedNames[scope].get(simp(String(name || '').trim())) || null : null;
+  const locateScope = (name, scope) => hasOwn(scopedNames, scope) ? scopedNames[scope].get(simp(String(name || '').trim())) || null : null;
   /** 이름이 사전에 그대로 실려 있을 때에만 그 곳. locate와 달리 글 속에서 이름을 찾아내지 않는다(‘하비와 소패 사이’는 어느 곳도 아니다) */
   const locateExact = name => { const s = String(name || '').trim(); return (s && (ko.get(s) || han.get(s) || han.get(simp(s)))) || null; };
   /** 한 곳을 가리키는 모든 이름(한글·한자). 로그에서 그 곳을 찾을 때 쓴다 */
