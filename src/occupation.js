@@ -7,11 +7,14 @@ ruler는 관리 임면권을 가진 수장의 한국어 이름, 건국 후에는
 점령: 점령이 성립하거나 해당 직위에 임명되면 적용한다. 명목·부임·실효 여부는 따지지 않는다. 주목 임명이나 주 자체를 장악하면 행정구역 전체다. 형주목으로 임명돼 양양에 부임했다면 place "형주" 한 건이다. 부임지나 배경 지명은 별도 점령이 아니다.
 특정 거점이나 권역을 차지한 경우 그곳만 적는다. 형주의 양양을 점령하면 "양양", 남양을 차지하면 "남양", 지도상 형주 권역만이면 "형주 권역". 揚州와 涼州는 한자를 구분하고 불분명하면 추측하지 않는다.
 제외할 권역·거점은 except 배열에 적는다. 남양 제외 형주는 place "형주", except ["남양"]. 하비 제외 서주는 place "서주", except ["하비"]. 제외가 없으면 [].
-일부: 형주의 절반처럼 경계가 불명확하면 해당 범위 전체에 빗금만 추가한다. 특정 성을 짐작하지 않는다.
+일부: 경계가 불명확한 부분 점령은 특정 성을 짐작하지 말고 다음처럼 적는다.
+- A가 일부를 차지했다는 말뿐이면 A의 "일부" 한 건만 적는다. 나머지에 대한 언급이 없으면 기존 지배가 유지된다.
+- A와 B가 나눠 가졌거나 "나머지는 여전히 B가 다스린다"면 B가 기존 주인이어도 A와 B 각각 같은 범위에 "일부"로 적는다.
+- 원문이 나머지 땅의 지배자가 누구인지 모른다고 명시한 경우에만 A의 "일부"에 "restUnknownQuote"를 추가해 그 근거 문장을 같은 메시지에서 그대로 인용한다. 예: "其余地方由谁掌握也没有人知道。" 이전 주인을 추측해 적지 않는다. 경계·구체적인 군현·점령 비율을 모른다는 말이나 단순한 언급 누락에는 이 필드를 쓰지 않는다.
 상실: 그 곳에서 해당 주체가 지배를 잃었고 새 주인이 불명이면 비운다. 패배: 그 범위에서 패한 주체의 빗금만 없앤다.
 몰락: 사망·멸망·분열로 주체가 사라지면 place "전체"로 해당 주체의 지배를 없앤다. 후계는 추론하지 않는다. 나라가 계속되면 군주 사망으로 없애지 않는다.
 건국: place "전체", ruler에 종전 수장, country에 새 국호를 적는다.
-단순 등장·주둔·보급·협력·전투·포위·공격·계획·소문·회고는 점령이 아니다. 이미 적힌 사실을 다시 적지 않는다. 직접 정정은 해당 메시지 끝의 값이고 이후 새 사건은 반영한다.`;
+단순 등장·주둔·보급·협력·전투·포위·공격·계획·소문·회고는 점령이 아니다. 새로 확인된 분할의 당사자 외에 이미 적힌 사실은 되풀이하지 않는다. 직접 정정은 해당 메시지 끝의 값이고 이후 새 사건은 반영한다.`;
 
 const unique = list => [...new Set(list)];
 export const clean = x => typeof x === 'string' && /^[\p{L}\p{N} ·()（）-]{1,20}$/u.test(x.trim()) ? x.trim() : '';
@@ -127,7 +130,13 @@ export function createMap(data) {
     }
     const selected = targets.filter(id => !except.has(id));
     if (!selected.length) return null;
-    return {at, type, quote, ruler, ids:selected, ...(type === '건국' && {country:clean(raw.country)})};
+    const record = {at, type, quote, ruler, ids:selected};
+    if (type === '건국') record.country = clean(raw.country);
+    // The capture and an unknown remainder are separate claims. Never erase
+    // the previous holder on the basis of a missing or unverified second quote.
+    if (type === '일부' && exact(segs.get(at).text, raw.restUnknownQuote))
+      record.restUnknownQuote = raw.restUnknownQuote;
+    return record;
   }
 
   // Stable ordering preserves two transfers in the same message. A manual edit wins ties.
@@ -145,6 +154,12 @@ export function createMap(data) {
           changed.add(id);
           cell.stripes = [];
         } else if (r.type === '일부') {
+          if (r.restUnknownQuote) {
+            // Only this scope, from this message on. Older records stay intact.
+            cell.owner = '';
+            cell.stripes = [];
+            changed.add(id);
+          }
           cell.stripes = unique([...cell.stripes,r.ruler]);
         } else {
           // Keep the lands held at the event. Also apply a ruler's end or
@@ -177,7 +192,8 @@ export function createMap(data) {
       const groups = new Map();
       for (const z of a.zones) {
         const c = cells.get(z.id);
-        const key = (c.owner || '미상')+(c.stripes.length ? '+빗금 '+c.stripes.join('/') : '');
+        const key = c.stripes.length > 1 ? '분할 '+c.stripes.join('/')
+          : (c.owner || '미상')+(c.stripes.length ? '+빗금 '+c.stripes[0] : '');
         if (!groups.has(key)) groups.set(key, []);
         groups.get(key).push(z.name);
       }
