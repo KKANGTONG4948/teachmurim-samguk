@@ -84,12 +84,13 @@ export function initSamguk(api, D, M, pack, lex, O) {
     if (!c) return null;
     const ko = koScene(root, c);
     if (c.al && c.al.text === ko.text) return c.al;
+    const score = D.createPairScorer(lex);
     const KL = Math.max(1, ko.text.length), ZL = Math.max(1, c.full.length);
     const link = (A, B, tA, tB, pA, pB, nearA, nearB, sep) => {
       if (!A.length) return [];
-      const s11 = (i, j) => D.pairScore(lex, tA(i), tB(j), pA(i), pB(j));
-      const s21 = (i, j) => (nearA(i) ? D.pairScore(lex, tA(i) + ' ' + tA(i + 1), tB(j), pA(i), pB(j)) : -1);
-      const s12 = (i, j) => (nearB(j) ? D.pairScore(lex, tA(i), tB(j) + tB(j + 1), pA(i), pB(j)) : -1);
+      const s11 = (i, j) => score(tA(i), tB(j), pA(i), pB(j));
+      const s21 = (i, j) => (nearA(i) ? score(tA(i) + ' ' + tA(i + 1), tB(j), pA(i), pB(j)) : -1);
+      const s12 = (i, j) => (nearB(j) ? score(tA(i), tB(j) + tB(j + 1), pA(i), pB(j)) : -1);
       const mp = B.length ? D.alignSeq(A.length, B.length, s11, s21, s12) : new Array(A.length).fill(null);
       const equal = A.length === B.length && mp.every((x, i) => x && x.kind === '1:1' && x.j[0] === i);
       const near = (i, x) => {

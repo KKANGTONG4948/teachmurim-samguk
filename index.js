@@ -3,7 +3,7 @@
 // 이 판(삼국지 독해·형세도)은 원작의 기능을 그대로 두고 삼국지 자료집 사전·대사 각주·추가 해설·형세도를 더한 것이다.
 // 기본 용어 추가: dictionary.json 에 "용어": ["분류","한자","뜻","각주(선택)"] 한 줄 추가 (줄 끝 쉼표 주의)
 (async () => { try {
-  const VERSION = '1.8.1-sam.13-rc.2';
+  const VERSION = '1.8.1-sam.13-rc.3';
   const ctx = () => SillyTavern.getContext();
   const CATS = ['무공','경지','문파','호칭','병기','강호','무림인','삼국지','선협'];
   const CAT_COLOR = { 무공: '#e5675c', 경지: '#e6a23c', 문파: '#5aa9e6', 호칭: '#b48ae6', 병기: '#9aa5b1', 강호: '#4cc38a', 무림인: '#e68ab8', 삼국지: '#d4a017', 선협: '#a875d4' };
@@ -340,37 +340,87 @@
     });
     el.insertBefore(fn, el.querySelector(':scope > .wx-lookup'));
   };
+  const paintMessage = el => {
+    const record = candidates.get(messageFor(el));
+    const pending = record?.text === messageFor(el)?.mes ? record?.terms : null;
+    for (const span of el.querySelectorAll('.wx-candidate')) {
+      const key = span.dataset.k;
+      if (!pending?.has(key) || ALL[key] || !categoryEnabled(pending.get(key).c)) {
+        span.replaceWith(document.createTextNode(span.textContent));
+      }
+    }
+    walk(el);
+    const keys = pending ? [...pending.keys()].filter(k => !ALL[k] && categoryEnabled(pending.get(k).c)) : [];
+    if (keys.length) walk(el, new RegExp(keys.sort((a, b) => b.length - a.length).map(esc).join('|'), 'g'), pending);
+    if (commonRe) walk(el, commonRe, null, true);
+    el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
+    hookFrames(el);
+    if (SAMUI) { try { SAMUI.decorate(el); } catch (err) { console.error('[무협 용어 사전] 대사 각주 실패', err); } }
+    if (!CFG.ONCE) notes(el);
+  };
+
+  // 한 번에 긴 채팅 전체를 대조하면 입력과 스크롤도 멈춘다. 글 사이에 브라우저로 제어를 돌려준다.
+  const pendingPaint = new Set();
+  let paintTimer = null, notePass = null;
+  const stillHere = el => el.isConnected && el.closest('#chat');
+  function schedulePaint() {
+    if (paintTimer === null) paintTimer = setTimeout(paintSlice, 0);
+  }
+  function enqueue(el) {
+    pendingPaint.add(el);
+    notePass = null;
+    schedulePaint();
+  }
+  function paintSlice() {
+    paintTimer = null;
+    if (!CFG.ON) { pendingPaint.clear(); notePass = null; return; }
+    const until = performance.now() + 8;
+    try {
+      for (const el of pendingPaint) {
+        pendingPaint.delete(el);
+        if (!stillHere(el)) continue;
+        paintMessage(el);
+        if (performance.now() >= until) break;
+      }
+      // '채팅 전체에서 한 번만'은 화면 밖의 앞글까지 원래 순서대로 세어야 한다.
+      if (CFG.ONCE && !pendingPaint.size) {
+        if (!notePass) notePass = { all: document.querySelectorAll('#chat .mes_text'), i: 0, seen: new Map() };
+        const pass = notePass, win = Number(CFG.ONCE_WIN) || 0;
+        while (pass.i < pass.all.length && performance.now() < until) {
+          const i = pass.i++, el = pass.all[i];
+          if (stillHere(el)) notes(el, pass.seen, i, win);
+        }
+        if (pass.i >= pass.all.length) notePass = null;
+      }
+    } finally {
+      // 이 동기 작업이 직접 붙인 색칠·각주를 새 번역으로 보고 같은 글을 다시 읽지 않는다.
+      observer.takeRecords();
+      if (pendingPaint.size || notePass) schedulePaint();
+    }
+  }
+  const nearby = typeof IntersectionObserver === 'function' ? new IntersectionObserver(entries => {
+    for (const entry of entries) {
+      if (!entry.isIntersecting) continue;
+      nearby.unobserve(entry.target);
+      if (CFG.ON && stillHere(entry.target)) enqueue(entry.target);
+    }
+  }, { rootMargin: '240px 0px', scrollMargin: '240px 0px' }) : null;
   const run = (messages = document.querySelectorAll('#chat .mes_text')) => {
     if (!CFG.ON) return;
+    const lazy = nearby && !CFG.ONCE && document.querySelectorAll('#chat .mes_text').length > 6;
     messages.forEach(el => {
-      if (!el.isConnected || !el.closest('#chat')) return;
-      const record = candidates.get(messageFor(el));
-      const pending = record?.text === messageFor(el)?.mes ? record?.terms : null;
-      for (const span of el.querySelectorAll('.wx-candidate')) {
-        const key = span.dataset.k;
-        if (!pending?.has(key) || ALL[key] || !categoryEnabled(pending.get(key).c)) {
-          span.replaceWith(document.createTextNode(span.textContent));
-        }
-      }
-      walk(el);
-      const keys = pending ? [...pending.keys()].filter(k => !ALL[k] && categoryEnabled(pending.get(k).c)) : [];
-      if (keys.length) walk(el, new RegExp(keys.sort((a, b) => b.length - a.length).map(esc).join('|'), 'g'), pending);
-      if (commonRe) walk(el, commonRe, null, true);
-      el.querySelectorAll(':scope > .wx-lookup').forEach(x => x.remove()); // 이전 버전의 본문 속 검색창 제거
+      if (!stillHere(el)) return;
       ensureMesButton(el);
-      hookFrames(el); // 선택지·상태 화면처럼 메시지 안에 끼워진 화면에서 고른 글도 읽을 수 있게
-      if (SAMUI) { try { SAMUI.decorate(el); SAMUI.addMesButton(el); } catch (err) { console.error('[무협 용어 사전] 대사 각주 실패', err); } }
+      if (SAMUI) { try { SAMUI.addMesButton(el); } catch (err) { console.error('[무협 용어 사전] 형세도 단추 실패', err); } }
+      if (lazy) nearby.observe(el);
+      else enqueue(el);
     });
-    // 각주·반복 표시: 채팅 전체에서 한 번만이면 처음 메시지부터 차례로, 아니면 메시지마다 따로
-    if (CFG.ONCE) {
-      const seen = new Map(), win = Number(CFG.ONCE_WIN) || 0;
-      document.querySelectorAll('#chat .mes_text').forEach((el, i) => notes(el, seen, i, win));
-    } else {
-      messages.forEach(el => { if (el.isConnected && el.closest('#chat')) notes(el); });
-    }
   };
   // 본문 표시를 모두 걷어 내고 다시 칠한다 (설정 변경 시)
   const recolor = () => {
+    nearby?.disconnect();
+    pendingPaint.clear();
+    notePass = null;
     hideSheet();
     document.querySelectorAll('#chat .wx-n,#chat .wx-fn,#chat .tm-un').forEach(e => e.remove());
     document.querySelectorAll('#chat .wx[data-k],#chat .wx-ambiguous').forEach(e => e.replaceWith(document.createTextNode(e.textContent)));
@@ -617,23 +667,37 @@
 
   let timer;
   const changedMessages = new Set();
+  const forgetMessage = el => {
+    nearby?.unobserve(el);
+    pendingPaint.delete(el);
+    changedMessages.delete(el);
+  };
   const observer = new MutationObserver(records => {
     if (!CFG.ON) return;
-    for (const { target, addedNodes } of records) {
+    let dirty = false;
+    const mark = el => { changedMessages.add(el); dirty = true; };
+    for (const { target, addedNodes, removedNodes } of records) {
       const el = target.nodeType === 1 ? target : target.parentElement;
       if (el?.closest('.wx-lookup,.wx-fn,.wx-n')) continue;
       const message = el?.closest('#chat .mes_text');
       if (message) {
-        changedMessages.add(message);
+        mark(message);
         continue;
+      }
+      // 지난 채팅의 화면 밖 글을 관찰자가 계속 붙잡아 두지 않도록 한다.
+      for (const node of removedNodes) {
+        if (node.nodeType !== 1 || node.isConnected) continue;
+        if (node.matches('.mes_text')) forgetMessage(node);
+        node.querySelectorAll('.mes_text').forEach(forgetMessage);
       }
       for (const node of addedNodes) {
         if (node.nodeType !== 1) continue;
-        if (node.matches('#chat .mes_text')) changedMessages.add(node);
-        node.querySelectorAll('#chat .mes_text').forEach(message => changedMessages.add(message));
+        if (node.matches('#chat .mes_text')) mark(node);
+        node.querySelectorAll('#chat .mes_text').forEach(mark);
       }
     }
-    if (!changedMessages.size) return;
+    // 다른 메뉴·알림이 바뀌어도 본문에 걸어 둔 타이머를 계속 뒤로 미루지 않는다.
+    if (!dirty || !changedMessages.size) return;
     clearTimeout(timer);
     timer = setTimeout(() => {
       const batch = [...changedMessages];

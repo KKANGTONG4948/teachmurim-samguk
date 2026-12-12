@@ -253,32 +253,57 @@ export function hash53(str, seed = 0) {
   return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
 }
 const bigrams = t => { const out = new Set(); for (let i = 0; i < t.length - 1; i++) out.add(t.substr(i, 2)); return out; };
-/** 한국어 조각(ko)과 원문 조각(zh)이 같은 대목일 가능성 0~1. pa·pb는 글 안에서의 상대 위치(0~1) */
-export function pairScore(lex, ko, zh, pa = 0, pb = 0) {
-  const k = String(ko || '').replace(/\s+/g, ''), z = String(zh || '').replace(/\s+/g, '');
+// 문장 비교표의 한 행이나 열에서 계속 쓰는 값이다. 상대 위치에 따른 점수는 매번 계산한다.
+const compact = text => String(text || '').replace(/\s+/g, '');
+function koreanPart(text) {
+  const k = compact(text);
+  return { k, han: (k.match(/[㐀-鿿]{2,}/g) || []).map(x => simp(x)), ask: /[?？]/.test(k.slice(-2)) };
+}
+function originalPart(lex, text) {
+  const z = compact(text);
+  if (!z || (z.match(/[㐀-鿿]/g) || []).length <= z.length * 0.3) return { z };
+  const terms = lex ? scanHan(lex, z, 10).map(h => {
+    const forms = [];
+    for (const key of h.keys) {
+      forms.push(compact(key));
+      for (const f of lex.formsByKey.get(key) || []) forms.push(compact(f));
+    }
+    return forms;
+  }) : [];
+  return { z, terms, simple: simp(z), ask: /[?？吗嗎乎耶]/.test(z.slice(-2)) };
+}
+function compareParts(left, right, pa, pb) {
+  const { k } = left, { z, terms } = right;
   if (!k || !z) return 0;
   const pos = 1 - Math.min(1, Math.abs(pa - pb) * 3);
-  const zhLike = (z.match(/[㐀-鿿]/g) || []).length > z.length * 0.3;
-  if (!zhLike) { // 원문도 한국어인 채팅: 글자가 얼마나 겹치는지만 본다
+  if (!terms) { // 원문도 한국어인 채팅
     if (k === z) return 1;
-    const a = bigrams(k), b = bigrams(z);
+    const a = left.grams || (left.grams = bigrams(k)), b = right.grams || (right.grams = bigrams(z));
     let n = 0;
     a.forEach(x => { if (b.has(x)) n++; });
     return 0.8 * (n / Math.max(1, Math.min(a.size, b.size))) + 0.2 * pos;
   }
-  // 한국어 번역문은 한문 글자 수의 1.5~2.3배쯤 된다
   const len = Math.exp(-Math.abs(Math.log(k.length / (z.length * 1.9))) * 1.1);
-  let seen = 0, hit = 0;
-  if (lex) for (const h of scanHan(lex, z, 10)) {
-    seen++;
-    if (h.keys.some(key => k.includes(String(key).replace(/\s+/g, '')) || (lex.formsByKey.get(key) || []).some(f => k.includes(f.replace(/\s+/g, ''))))) hit++;
-  }
-  // 번역문에 병기된 한자가 원문에 그대로 있으면 강한 단서
-  const sz = simp(z);
-  (k.match(/[㐀-鿿]{2,}/g) || []).forEach(x => { if (sz.includes(simp(x))) hit += 1.5; });
+  const seen = terms.length;
+  let hit = 0;
+  for (const forms of terms) if (forms.some(f => k.includes(f))) hit++;
+  for (const x of left.han) if (right.simple.includes(x)) hit += 1.5;
   const anc = seen || hit ? Math.min(1, hit / Math.max(1, Math.min(seen, 3))) : 0;
-  const ask = /[?？]/.test(k.slice(-2)) === /[?？吗嗎乎耶]/.test(z.slice(-2)) ? 1 : 0;
+  const ask = left.ask === right.ask ? 1 : 0;
   return Math.min(1, 0.4 * len + 0.22 * pos + 0.28 * anc + 0.1 * ask + (seen && !hit && k.length > 12 ? -0.06 : 0));
+}
+/** 드래그 풀이 등 한 쌍만 비교할 때. */
+export function pairScore(lex, ko, zh, pa = 0, pb = 0) {
+  return compareParts(koreanPart(ko), originalPart(lex, zh), pa, pb);
+}
+/** 한 메시지의 대사·문단 대조가 끝나면 두 표도 함께 해제된다. */
+export function createPairScorer(lex) {
+  const left = new Map(), right = new Map();
+  return (ko, zh, pa = 0, pb = 0) => {
+    if (!left.has(ko)) left.set(ko, koreanPart(ko));
+    if (!right.has(zh)) right.set(zh, originalPart(lex, zh));
+    return compareParts(left.get(ko), right.get(zh), pa, pb);
+  };
 }
 /** 순서를 지키며 두 줄(n개 ↔ m개)을 잇는다. 1:1, 둘↔하나, 하나↔둘, 건너뛰기를 허용한다.
  *  → map[i] = { j:[원문 순번…], s:점수, kind:'1:1'|'2:1'|'1:2' } | null */
